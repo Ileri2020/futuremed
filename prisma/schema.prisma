@@ -1,0 +1,752 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URL")
+}
+
+model User {
+  id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
+  name                      String?
+  email                     String                     @unique
+  password                  String? // Optional — OAuth users (Google, etc.) have no password
+  providerid                String?
+  role                      String                     @default("customer") // customer, professional, wholesaler, admin, staff
+  professionalType          String? // pharmacist, doctor, nurse
+  regNumber                 String? // professional registration number
+  licenseImage              String? // practice licence image URL
+  facilityName              String? // For wholesalers/reps
+  facilityAddress           String? // For wholesalers/reps
+  facilityRegNumber         String? // For wholesalers/reps
+  verificationStatus        String                     @default("unverified") // unverified, pending, verified, rejected
+  cart                      Cart[]
+  //orders   Order[]
+  reviews                   Review[]
+  priceFeedbacks            PriceFeedback[]
+  addresses                 ShippingAddress[]
+  post                      Post[]
+  notification              Notification[]
+  avatarUrl                 String?                    @default("https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png")
+  contact                   String?                    @default("xxxx-xxx-xxxx")
+  walletBalance             Float                      @default(0.0)
+  walletCurrency            String                     @default("NGN")
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  wishlist                  Wishlist[]
+  sentMessages              Message[]                  @relation("SentMessages")
+  receivedMessages          Message[]                  @relation("ReceivedMessages")
+  heavilyDiscountedProducts HeavilyDiscountedProduct[]
+  acceptedTerms             Boolean                    @default(false)
+  acceptedPrivacy           Boolean                    @default(false)
+  acceptedReturns           Boolean                    @default(false)
+  affiliate                 Affiliate?
+}
+
+model Post {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String?
+  description String?
+  contentUrl  String?
+  type        String   @default("image") // image, video, article
+  category    String   @default("General") // Pharmaceutical, Wellness, Research, News
+  author      User     @relation(fields: [authorId], references: [id])
+  authorId    String   @db.ObjectId
+  // product    Product?     @relation(fields: [productId], references: [id])
+  // productId   String?  @db.ObjectId
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @db.ObjectId
+  message   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String    @unique
+  description String?
+  image       String?
+  //slug     String   @unique
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  version     Int       @default(0)
+}
+
+model Product {
+  id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
+  name                      String
+  description               String?
+  category                  Category                   @relation(fields: [categoryId], references: [id])
+  categoryId                String                     @db.ObjectId
+  activeIngredientIds       String[]                   @db.ObjectId
+  activeIngredients         ActiveIngredient[]         @relation(fields: [activeIngredientIds], references: [id])
+  scarce                    Boolean?
+  for                       String[] //patients like oncology/cancer, hiv, etc
+  brandId                   String?                    @db.ObjectId
+  brand                     Brand?                     @relation(fields: [brandId], references: [id])
+  price                     Float
+  /// Health concerns this product addresses e.g. ["Pain Relief", "Gut Health"]
+  healthConcernIds          String[]                   @db.ObjectId
+  healthConcerns            HealthConcern[]            @relation(fields: [healthConcernIds], references: [id])
+  stock                     Stock[] //@relation(fields: [stockId], references: [id])
+  //stockId  String?   @db.ObjectId
+  reviews                   Review[]
+  priceFeedbacks            PriceFeedback[]
+  cartItems                 CartItem[]
+  Featured                  FeaturedProduct?
+  images                    String[]
+  //orderItems OrderItem[]
+  regulatoryClassification  String?                    @default("OTC") // "Prescription Medicine", "OTC", "Pharmacy Only Medicine", "Controlled Medicine"
+  requiresPrescription      Boolean                    @default(false)
+  weight                    String? // e.g. "500mg", "10 caps", "100ml"
+  numberPcs                 String? // e.g. "60 (capsules)", "150ml", "12*4"
+  form                      String? // e.g. "capsule", "liquid", "powder", "counting"
+  vendors                   ProductVendor[]
+  bulkPrices                BulkPrice[]
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  version                   Int                        @default(0)
+  wishlist                  Wishlist[]
+  heavilyDiscountedProducts HeavilyDiscountedProduct[]
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([createdAt])
+  @@index([price])
+}
+
+//for inputing available product, after sales, deduct the quantity
+//one to one relationship with a product, notice the unique then objectid
+model Stock {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  product         Product  @relation(fields: [productId], references: [id])
+  productId       String   @db.ObjectId
+  addedQuantity   Int?
+  costPerProduct  Int?
+  pricePerProduct Int? //not yet implemented to determine profit and dysplayed price
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  version         Int      @default(0)
+
+  @@index([productId])
+  @@index([createdAt])
+}
+
+model Inventory {
+  id        String           @id @default(auto()) @map("_id") @db.ObjectId
+  localSyncId String?        @unique
+  staffName String?
+  type      String
+  date      DateTime?
+  rangeFrom DateTime?
+  rangeTo   DateTime?
+  total     Float      @default(0)
+  amountPaid Float     @default(0)
+  paymentMethod String?
+  cashPaid Float?
+  posPayment Float?
+  change Float?
+  sales     InventorySale[]
+  stocks    InventoryStock[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  version   Int              @default(0)
+
+  @@index([type])
+  @@index([date])
+  @@index([rangeFrom, rangeTo])
+}
+
+model InventorySale {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  inventory       Inventory @relation(fields: [inventoryId], references: [id])
+  inventoryId     String    @db.ObjectId
+  sn              Int?
+  customerSn      Int?
+  customerName    String?
+  productName     String
+  carton          Boolean   @default(false)
+  cartonQty       Int?
+  packsPerCarton  Int?
+  pack            Boolean   @default(false)
+  wholesale       Boolean   @default(false)
+  pcsCount        Int?
+  packQty         Int?
+  pcsQty          Int?
+  totalPcs        Int?
+  qty             Int?
+  costPrice       Float?
+  packSalesPrice  Float?
+  pcsSalesPrice   Float?
+  price           Float?
+  total           Float?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model VitalReading {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  customerName String
+  recordedAt   DateTime
+  systolic     Int
+  diastolic    Int
+  pulse        Int
+  bloodSugar   Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([customerName, recordedAt])
+}
+
+model InventoryStock {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  inventory       Inventory @relation(fields: [inventoryId], references: [id])
+  inventoryId     String    @db.ObjectId
+  sn              Int?
+  productName     String
+  companyName     String?
+  repName         String?
+  carton          Boolean   @default(false)
+  cartonQty       Int?
+  packsPerCarton  Int?
+  pack            Boolean   @default(false)
+  pcsCount        Int?
+  packQty         Int?
+  pcsQty          Int?
+  totalPcs        Int?
+  qty             Int?
+  costPrice       Float?
+  cartonCostPrice Float?
+  packCostPrice   Float?
+  pcsCostPrice    Float?
+  cartonSalesPrice Float?
+  packSalesPrice  Float?
+  pcsSalesPrice   Float?
+  wholesaleCartonSalesPrice Float?
+  wholesalePackSalesPrice   Float?
+  wholesalePcsSalesPrice    Float?
+  expiry          DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model ProductShelf {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  productName String   @unique
+  shelfId     String?  @db.ObjectId
+  shelfName   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Shelf {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  number          String?
+  rowFrom         Int?
+  rowTo           Int?
+  columnFrom      Int?
+  columnTo        Int?
+  stockCounts     StockCount[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([name])
+}
+
+model StockCount {
+  id              String           @id @default(auto()) @map("_id") @db.ObjectId
+  localSyncId     String?          @unique
+  staffName       String?
+  date            DateTime
+  shelf           Shelf?           @relation(fields: [shelfId], references: [id])
+  shelfId         String?          @db.ObjectId
+  shelfName       String?
+  note            String?
+  normalized      Boolean          @default(false)
+  normalizedAt    DateTime?
+  lines           StockCountLine[]
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([date])
+  @@index([shelfId])
+}
+
+model StockCountLine {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  count           StockCount  @relation(fields: [countId], references: [id], onDelete: Cascade)
+  countId         String      @db.ObjectId
+  productName     String
+  shelfName       String?
+  countOrder      Int?
+  expectedPcs     Int         @default(0)
+  countedPcs      Int?
+  countedPacks    Int?
+  differencePcs   Int?
+  expiry          DateTime?
+  packsPerCarton  Int?
+  piecesPerPack   Int?
+  normalizedPcs   Int?
+  normalizedAt    DateTime?
+  normalizedById  String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([productName])
+  @@index([countId])
+}
+
+model Expense {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  date      DateTime
+  total     Float         @default(0)
+  items     ExpenseItem[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([date])
+}
+
+model ExpenseItem {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  expense   Expense  @relation(fields: [expenseId], references: [id])
+  expenseId String   @db.ObjectId
+  name      String
+  amount    Float
+  span      Boolean  @default(false)
+  spanFrom  DateTime?
+  spanTo    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BulkPrice {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String   @db.ObjectId
+  name      String // e.g. "Pack", "Dozen", "Carton"
+  quantity  Int // Number of single units in this bulk
+  price     Float // Base bulk price before role-based markup
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cart {
+  id                String     @id @default(auto()) @map("_id") @db.ObjectId
+  user              User       @relation(fields: [userId], references: [id])
+  userId            String     @db.ObjectId
+  name              String?
+  products          CartItem[]
+  total             Float
+  deliveryFee       Float?     @default(0)
+  deliveryAddressId String?    @db.ObjectId
+  payment           Payment?
+  status            String     @default("pending")
+  refund            Refund?
+  prescriptionUrl   String?
+  pharmacistSummary String?
+  couponCode        String?
+  discountAmount    Float?     @default(0)
+  affiliateId       String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model CartItem {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  cart        Cart     @relation(fields: [cartId], references: [id])
+  cartId      String   @db.ObjectId
+  product     Product? @relation(fields: [productId], references: [id])
+  productId   String?  @db.ObjectId
+  customName  String?
+  customPrice Float?
+  quantity    Int
+  bulkPriceId String?  @db.ObjectId
+  isSpecial   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Payment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  cartId    String   @unique @db.ObjectId
+  tx_ref    String   @unique
+  method    String
+  amount    Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Coupon {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  code      String    @unique
+  discount  Float
+  type      String    @default("fixed") // fixed, percentage
+  expiresAt DateTime?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model DeliveryFee {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  country   String?
+  state     String?
+  city      String?
+  region    String?
+  price     Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([country, state, city, region])
+}
+
+model ShippingAddress {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @db.ObjectId
+  address   String?
+  city      String?
+  state     String?
+  zip       String?
+  country   String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+//one to one relation with cart, not d unique to avoid error
+model Refund {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  cartId    String   @unique @db.ObjectId
+  amount    Float
+  reason    String?
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FeaturedProduct {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String   @unique @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Review {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String   @db.ObjectId
+  product    Product  @relation(fields: [productId], references: [id])
+  productId  String   @db.ObjectId
+  rating     Int
+  comment    String?
+  isArchived Boolean  @default(false)
+  reply      Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model PriceFeedback {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String   @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String   @db.ObjectId
+  feedback  String // e.g. "Too Expensive", "Too Cheap"
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wishlist {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String   @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId])
+}
+
+model Message {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  content    String
+  senderId   String   @db.ObjectId
+  receiverId String   @db.ObjectId
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Brand {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String    @unique
+  order     Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  version   Int       @default(0)
+
+  @@index([order])
+}
+
+model Vendor {
+  id        String            @id @default(auto()) @map("_id") @db.ObjectId
+  name      String            @unique
+  address   String?
+  products  ProductVendor[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  version   Int               @default(0)
+}
+
+model ProductVendor {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  product         Product  @relation(fields: [productId], references: [id])
+  productId       String   @db.ObjectId
+  vendor          Vendor   @relation(fields: [vendorId], references: [id])
+  vendorId        String   @db.ObjectId
+  costPrice       Float    // Cost price from this vendor
+  isDefault       Boolean  @default(false) // Whether this is the default vendor for the product
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([productId, vendorId])
+  @@index([productId])
+  @@index([vendorId])
+}
+
+model ActiveIngredient {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  name       String    @unique
+  productIds String[]  @db.ObjectId
+  products   Product[] @relation(fields: [productIds], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model HealthConcern {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  name       String    @unique
+  productIds String[]  @db.ObjectId
+  products   Product[] @relation(fields: [productIds], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Visit {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  path      String?
+  userAgent String?
+  ip        String?
+  browserId String?
+  createdAt DateTime @default(now())
+}
+
+model Affiliate {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String   @db.ObjectId @unique
+  affiliateId String   @unique
+  name        String   @unique
+  earnings    Float    @default(0.0)
+  referrals   AffiliateReferral[]
+  payouts     AffiliatePayout[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AffiliateReferral {
+  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
+  affiliate            Affiliate @relation(fields: [affiliateIdFk], references: [id])
+  affiliateIdFk        String   @db.ObjectId
+  referredUserId       String?  @db.ObjectId
+  cartId               String?  @db.ObjectId
+  orderId              String
+  totalAmount          Float
+  affiliateCommission  Float
+  referredBonus        Float
+  status               String   @default("pending") // pending / paid
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model AffiliatePayout {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  affiliate   Affiliate @relation(fields: [affiliateIdFk], references: [id])
+  affiliateIdFk String   @db.ObjectId
+  amount      Float
+  status      String   @default("requested") // requested / paid / cancelled
+  requestedAt DateTime @default(now())
+  paidAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Advertext {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  text      String
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HeavilyDiscountedProduct {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String   @db.ObjectId
+  creator   User     @relation(fields: [creatorId], references: [id])
+  creatorId String   @db.ObjectId
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Comment {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  contentId  String   @db.ObjectId
+  userId     String   @db.ObjectId
+  username   String
+  comment    String?
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  reply      Boolean  @default(false)
+}
+
+// model Sale {
+//   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+//   product   Product  @relation(fields: [productId], references: [id])
+//   productId String
+//   quantity  Int
+//   total     Float
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// model Order {
+//   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+//   user      User     @relation(fields: [userId], references: [id])
+//   userId    String    @db.ObjectId
+//   products  CartItem[]
+//   total     Float
+//   payment Payment?
+//   status    String   @default("pending")
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// //same as cartitem, a cartitem converted after cart becomes an order
+// model OrderItem {
+//   id        String   @id @default(auto()) @map("_id") @db.ObjectId
+//   order     Order    @relation(fields: [orderId], references: [id])
+//   orderId   String    @db.ObjectId
+//   product   Product  @relation(fields: [productId], references: [id])
+//   productId String    @db.ObjectId
+//   quantity  Int
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+//function also performed by review.rating
+model Like {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  contentId String   @db.ObjectId
+  userId    String   @db.ObjectId
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, contentId])
+}
+
+//  $ prisma [command]
+
+//     Commands
+
+//                 init   Set up Prisma for your app
+//             generate   Generate artifacts (e.g. Prisma Client)
+//                   db   Manage your database schema and lifecycle
+//              migrate   Migrate your database
+//               studio   Browse your data with Prisma Studio
+//             validate   Validate your Prisma schema
+//               format   Format your Prisma schema
+//              version   Displays Prisma version info
+//                debug   Displays Prisma debug info
+//                  mcp   Starts an MCP server to use with AI development tools
+
+//     Flags
+
+//          --preview-feature   Run Preview Prisma commands
+//          --help, -h          Show additional information about a command
+
+// ┌──────────────────────────────────────────────────────────────────────────────────────┐
+// │  Optimize performance through connection pooling and caching with Prisma Accelerate  │
+// │  and capture real-time events from your database with Prisma Pulse.                  │
+// │  Learn more at https://pris.ly/cli/pdp                                               │
+// └──────────────────────────────────────────────────────────────────────────────────────┘
+
+//     Examples
+
+//       Set up a new Prisma project
+//       $ npx prisma init
+
+//       Generate artifacts (e.g. Prisma Client)
+//       $ prisma generate
+
+//       Browse your data
+//       $ prisma studio
+
+//       Create migrations from your Prisma schema, apply them to the database, generate artifacts (e.g. Prisma Client)
+//       $ prisma migrate dev
+
+//       Pull the schema from an existing database, updating the Prisma schema
+//       $ prisma db pull
+
+//       Push the Prisma schema state to the database
+//       $ prisma db push
+
+//       Validate your Prisma schema
+//       $ prisma validate
+
+//       Format your Prisma schema
+//       $ prisma format
+
+//       Display Prisma version info
+//       $ prisma version
+
+model AuditLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  model     String
+  operation String // create, update, delete
+  userId    String
+  recordId  String
+  changes   Json?     // { field: { old, new } }
+  timestamp DateTime @default(now())
+  
+  @@index([model, recordId])
+  @@index([userId, timestamp])
+  @@index([timestamp])
+}
