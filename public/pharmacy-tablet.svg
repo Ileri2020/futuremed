@@ -1,0 +1,592 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 571" width="1024" height="571" fill="none">
+  <defs>
+    <linearGradient id="leftWallGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#363D85" />
+      <stop offset="55%" stop-color="#262B66" />
+      <stop offset="100%" stop-color="#1E2254" />
+    </linearGradient>
+    <linearGradient id="mintWallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4F5E9" />
+      <stop offset="100%" stop-color="#F1FCF7" />
+    </linearGradient>
+    <linearGradient id="spotlightGrad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="counterTopGrad" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0%" stop-color="#E6AC84" />
+      <stop offset="55%" stop-color="#F0BF96" />
+      <stop offset="100%" stop-color="#DFA176" />
+    </linearGradient>
+    <linearGradient id="woodFrameGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C48258" />
+      <stop offset="100%" stop-color="#9A5F3D" />
+    </linearGradient>
+    <linearGradient id="coatGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5C5EC2" />
+      <stop offset="100%" stop-color="#4847A6" />
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#F7B18E" />
+      <stop offset="100%" stop-color="#E59573" />
+    </linearGradient>
+    <clipPath id="rightShelfBay1">
+      <polygon points="622,94 794,70 794,394 622,386" />
+    </clipPath>
+    <clipPath id="rightShelfBay2">
+      <polygon points="808,68 1024,36 1024,406 808,395" />
+    </clipPath>
+  </defs>
+
+  <!-- 1. BACKGROUND WALLS -->
+  <!-- Left Navy Wall -->
+  <rect x="0" y="0" width="180" height="470" fill="url(#leftWallGrad)" />
+  <polygon points="0,0 172,72 172,0" fill="#464E9E" opacity="0.45" />
+
+  <!-- Center Mint Room / Doorway -->
+  <rect x="250" y="0" width="250" height="465" fill="url(#mintWallGrad)" />
+  <!-- Faint Doorway Arch/Frame -->
+  <path d="M254 96 L300 96 L300 418 L254 418 Z" fill="#C4EAD9" opacity="0.55" />
+  <rect x="260" y="106" width="32" height="308" fill="#E3F8EF" opacity="0.7" />
+  <!-- Ceiling Spotlight -->
+  <polygon points="366,46 382,46 472,265 280,265" fill="url(#spotlightGrad)" />
+  <ellipse cx="374" cy="46" rx="11" ry="3.5" fill="#FFFFFF" />
+
+  <!-- Geometric Faceted Teal Wall (Right) -->
+  <g id="teal-mosaic">
+    <rect x="488" y="0" width="536" height="465" fill="#5CB5A8" />
+    <polygon points="488,24 646,0 598,108" fill="#7ACFC0" />
+    <polygon points="488,24 598,108 488,164" fill="#53A89D" />
+    <polygon points="598,108 646,0 742,74" fill="#65BEB0" />
+    <polygon points="488,164 598,108 584,230" fill="#89D7C5" />
+    <polygon points="488,164 584,230 488,278" fill="#479C91" />
+    <polygon points="584,230 598,108 690,192" fill="#4AA094" />
+    <polygon points="528,128 572,140 546,178" fill="#A0E2D0" opacity="0.6" />
+    <polygon points="488,278 584,230 612,358 488,380" fill="#77CDBB" />
+    <polygon points="488,380 612,358 612,456 488,450" fill="#4EA499" />
+  </g>
+
+  <!-- Vertical Light-Blue Architectural Pillar -->
+  <g id="pillar">
+    <!-- Top Indigo Cap -->
+    <polygon points="172,0 208,0 208,58 172,44" fill="#4A52AF" />
+    <polygon points="208,0 256,0 256,74 208,58" fill="#6872CE" />
+    <!-- Left Bevel -->
+    <polygon points="172,44 208,58 208,430 172,442" fill="#7E97DF" />
+    <polygon points="172,126 208,92 208,214 172,250" fill="#A9C1F2" opacity="0.7" />
+    <!-- Front Face -->
+    <polygon points="208,58 256,74 256,416 208,430" fill="#DCE9FA" />
+    <polygon points="208,58 256,74 256,162 208,196" fill="#C4D7F5" opacity="0.65" />
+  </g>
+
+  <!-- 2. LEFT PHARMACY SHELVING UNIT -->
+  <g id="left-shelves">
+    <polygon points="0,78 172,102 172,428 0,464" fill="#3B2335" />
+    <!-- Shelf Planks -->
+    <polygon points="0,78 172,102 172,114 0,94" fill="#BA7B53" />
+    <polygon points="0,164 172,182 172,192 0,178" fill="#C7885E" />
+    <polygon points="0,248 172,258 172,268 0,262" fill="#C7885E" />
+    <polygon points="0,332 172,334 172,344 0,346" fill="#C7885E" />
+    <polygon points="0,414 172,408 172,418 0,428" fill="#B5754F" />
+
+    <!-- Shelf 1 Bottles & Boxes -->
+    <rect x="4" y="128" width="12" height="38" rx="3" fill="#4F54A8" />
+    <rect x="6" y="122" width="8" height="6" rx="1" fill="#DDE6F5" />
+    <rect x="20" y="124" width="16" height="43" rx="3" fill="#3E9C8E" />
+    <rect x="22" y="118" width="12" height="6" rx="1" fill="#EEF5FC" />
+    <rect x="20" y="138" width="16" height="16" fill="#FFFFFF" opacity="0.85" />
+    <rect x="42" y="128" width="18" height="41" rx="4" fill="#4F54A8" />
+    <rect x="45" y="122" width="12" height="6" rx="1" fill="#DCE6F7" />
+    <rect x="42" y="142" width="18" height="14" fill="#63C7B2" />
+    <rect x="68" y="134" width="22" height="38" rx="3" fill="#43A494" />
+    <rect x="72" y="128" width="14" height="6" rx="1" fill="#EBF3FB" />
+    <rect x="74" y="144" width="16" height="18" fill="#DCEAF9" />
+    <polygon points="98,132 120,134 120,174 98,172" fill="#7FD8BE" />
+    <rect x="101" y="138" width="14" height="18" fill="#FFFFFF" />
+    <polygon points="124,135 144,137 144,176 124,174" fill="#5FC2AA" />
+    <rect x="127" y="142" width="12" height="16" fill="#FFFFFF" />
+    <polygon points="148,138 164,140 164,178 148,176" fill="#5258B0" />
+    <rect x="150" y="144" width="10" height="16" fill="#FFFFFF" />
+
+    <!-- Shelf 2 Bottles & Boxes -->
+    <rect x="6" y="212" width="22" height="39" rx="4" fill="#4E53AA" />
+    <rect x="10" y="206" width="14" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="6" y="226" width="22" height="14" fill="#6ACCB7" />
+    <rect x="34" y="208" width="24" height="45" rx="4" fill="#4E53AA" />
+    <rect x="38" y="202" width="16" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="34" y="224" width="24" height="15" fill="#4DB39E" />
+    <rect x="64" y="216" width="24" height="38" rx="4" fill="#4B51A5" />
+    <rect x="68" y="210" width="16" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="64" y="230" width="24" height="14" fill="#62C7B2" />
+    <rect x="94" y="216" width="22" height="38" rx="4" fill="#4B51A5" />
+    <rect x="98" y="210" width="14" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="94" y="230" width="22" height="14" fill="#57BDAA" />
+    <polygon points="124,214 162,217 162,256 124,254" fill="#E6EEF9" />
+    <path d="M124 236 C138 232 150 242 162 246 L162 256 L124 254 Z" fill="#5258B0" />
+    <circle cx="151" cy="227" r="4.5" fill="#55BFA9" />
+
+    <!-- Shelf 3 Bottles -->
+    <rect x="6" y="294" width="22" height="42" rx="4" fill="#4B51A5" />
+    <rect x="10" y="288" width="14" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="34" y="296" width="24" height="40" rx="4" fill="#4DB39E" />
+    <rect x="38" y="290" width="16" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="65" y="294" width="22" height="42" rx="4" fill="#4DB39E" />
+    <rect x="69" y="288" width="14" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="70" y="308" width="12" height="16" fill="#FFFFFF" opacity="0.9" />
+    <rect x="92" y="296" width="20" height="40" rx="4" fill="#4B51A5" />
+    <rect x="96" y="290" width="12" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="96" y="310" width="12" height="15" fill="#FFFFFF" opacity="0.9" />
+    <rect x="116" y="300" width="18" height="36" rx="3" fill="#5AC2AC" />
+    <rect x="120" y="294" width="10" height="6" rx="1" fill="#E6EEF9" />
+    <rect x="120" y="312" width="10" height="14" fill="#FFFFFF" />
+    <rect x="140" y="290" width="20" height="46" rx="4" fill="#4DB39E" />
+    <rect x="144" y="284" width="12" height="6" rx="1" fill="#9EB4E8" />
+    <rect x="140" y="310" width="20" height="16" fill="#DCEAF9" />
+
+    <!-- Shelf 4 Boxes -->
+    <polygon points="0,378 30,378 30,418 0,418" fill="#5DC3AD" />
+    <rect x="4" y="388" width="18" height="16" fill="#FFFFFF" />
+    <polygon points="36,374 60,374 60,416 36,416" fill="#54B7A2" />
+    <rect x="40" y="384" width="14" height="16" fill="#FFFFFF" />
+    <polygon points="64,374 88,374 88,414 64,414" fill="#4B51A5" />
+    <rect x="68" y="384" width="14" height="16" fill="#FFFFFF" />
+    <polygon points="94,370 124,370 124,412 94,412" fill="#55BDA8" />
+    <rect x="102" y="378" width="16" height="18" fill="#FFFFFF" />
+    <polygon points="128,366 158,366 158,410 128,410" fill="#4DB39E" />
+    <rect x="136" y="374" width="16" height="18" fill="#FFFFFF" />
+  </g>
+
+  <!-- 3. RIGHT TWO-BAY WOODEN PHARMACY SHELVING UNIT -->
+  <g id="right-shelves">
+    <!-- Outer Wood Frame -->
+    <polygon points="604,80 1024,14 1024,486 604,432" fill="url(#woodFrameGrad)" />
+    <!-- Recessed Dark Interiors -->
+    <polygon points="622,94 794,70 794,394 622,386" fill="#4B2831" />
+    <polygon points="808,68 1024,36 1024,406 808,395" fill="#4B2831" />
+
+    <!-- Bay 1 Shelf Planks -->
+    <polygon points="622,148 794,132 794,142 622,156" fill="#CF8F64" />
+    <polygon points="622,208 794,196 794,206 622,216" fill="#CF8F64" />
+    <polygon points="622,268 794,262 794,272 622,276" fill="#CF8F64" />
+    <polygon points="622,326 794,328 794,338 622,334" fill="#CF8F64" />
+    <polygon points="618,384 794,392 794,402 618,394" fill="#C48258" />
+
+    <!-- Bay 2 Shelf Planks -->
+    <polygon points="808,130 1024,110 1024,121 808,140" fill="#CF8F64" />
+    <polygon points="808,194 1024,184 1024,195 808,205" fill="#CF8F64" />
+    <polygon points="808,260 1024,258 1024,269 808,270" fill="#CF8F64" />
+    <polygon points="808,326 1024,334 1024,345 808,337" fill="#CF8F64" />
+    <polygon points="808,392 1024,406 1024,418 808,402" fill="#C48258" />
+
+    <!-- BAY 1 PRODUCTS -->
+    <g clip-path="url(#rightShelfBay1)">
+      <!-- Row 1 -->
+      <rect x="632" y="114" width="14" height="36" rx="3" fill="#4E54AD" />
+      <rect x="634" y="109" width="10" height="5" fill="#E3EDF9" />
+      <rect x="650" y="112" width="16" height="38" rx="3" fill="#5258B0" />
+      <rect x="653" y="107" width="10" height="5" fill="#E3EDF9" />
+      <rect x="670" y="108" width="16" height="40" rx="3" fill="#54BDA7" />
+      <rect x="673" y="103" width="10" height="5" fill="#E3EDF9" />
+      <rect x="670" y="122" width="16" height="14" fill="#FFFFFF" opacity="0.9" />
+      <rect x="690" y="106" width="18" height="42" rx="4" fill="#DCE9FA" />
+      <rect x="693" y="100" width="12" height="6" fill="#6F77C7" />
+      <rect x="690" y="120" width="18" height="14" fill="#4F9EA8" />
+      <rect x="708" y="108" width="16" height="40" rx="3" fill="#C7DDF6" />
+      <rect x="711" y="103" width="10" height="5" fill="#5A61B8" />
+      <rect x="728" y="98" width="14" height="48" fill="#54BDA7" />
+      <rect x="731" y="106" width="8" height="14" fill="#FFFFFF" />
+      <rect x="744" y="96" width="16" height="48" fill="#6ED0B9" />
+      <rect x="748" y="104" width="8" height="14" fill="#FFFFFF" />
+      <rect x="764" y="92" width="24" height="52" fill="#E3EDF9" />
+      <path d="M764 114 L788 104 L788 144 L764 144 Z" fill="#5258B0" />
+
+      <!-- Row 2 -->
+      <polygon points="632,172 678,168 678,208 632,210" fill="#F0F6FC" />
+      <path d="M632 190 C650 186 664 196 678 198 L678 208 L632 210 Z" fill="#5AC4AE" />
+      <rect x="640" y="177" width="22" height="4" fill="#4E54AD" />
+      <rect x="688" y="172" width="16" height="36" rx="3" fill="#4E54AD" />
+      <rect x="691" y="166" width="10" height="6" fill="#E3EDF9" />
+      <rect x="688" y="186" width="16" height="12" fill="#FFFFFF" />
+      <rect x="708" y="170" width="18" height="38" rx="3" fill="#4E54AD" />
+      <rect x="711" y="164" width="12" height="6" fill="#E3EDF9" />
+      <rect x="708" y="184" width="18" height="12" fill="#FFFFFF" />
+      <polygon points="732,164 768,161 768,204 732,206" fill="#F0F6FC" />
+      <path d="M732 184 C746 180 758 190 768 192 L768 204 L732 206 Z" fill="#5AC4AE" />
+      <polygon points="768,160 790,158 790,202 768,204" fill="#5258B0" />
+      <path d="M768 164 L788 164 L788 194 L768 194 Z" fill="#6FD2BA" />
+
+      <!-- Row 3 -->
+      <rect x="630" y="232" width="18" height="40" fill="#FFFFFF" />
+      <rect x="633" y="238" width="12" height="6" fill="#56BCA6" />
+      <rect x="650" y="230" width="20" height="42" fill="#54BDA7" />
+      <rect x="653" y="236" width="14" height="12" fill="#FFFFFF" />
+      <rect x="674" y="228" width="20" height="42" fill="#E3EDF9" />
+      <rect x="678" y="234" width="12" height="14" fill="#4E54AD" />
+      <rect x="696" y="226" width="26" height="44" fill="#585FB8" />
+      <path d="M696 248 C706 240 716 244 722 252 L722 270 L696 270 Z" fill="#6AD0BA" />
+      <rect x="726" y="232" width="16" height="36" rx="3" fill="#46A696" />
+      <rect x="729" y="227" width="10" height="5" fill="#E3EDF9" />
+      <rect x="746" y="230" width="16" height="38" rx="3" fill="#46A696" />
+      <rect x="749" y="225" width="10" height="5" fill="#E3EDF9" />
+      <rect x="766" y="228" width="18" height="40" rx="3" fill="#4E54AD" />
+      <rect x="769" y="223" width="12" height="5" fill="#E3EDF9" />
+      <rect x="766" y="244" width="18" height="14" fill="#5FC5B0" />
+
+      <!-- Row 4 -->
+      <rect x="630" y="294" width="16" height="36" rx="3" fill="#DCE9FA" />
+      <rect x="633" y="288" width="10" height="6" fill="#5258B0" />
+      <rect x="630" y="308" width="16" height="12" fill="#5258B0" />
+      <rect x="650" y="292" width="16" height="38" rx="3" fill="#DCE9FA" />
+      <rect x="653" y="286" width="10" height="6" fill="#5258B0" />
+      <rect x="650" y="306" width="16" height="12" fill="#5258B0" />
+      <rect x="668" y="290" width="16" height="40" rx="3" fill="#DCE9FA" />
+      <rect x="671" y="284" width="10" height="6" fill="#5258B0" />
+      <rect x="668" y="304" width="16" height="12" fill="#5258B0" />
+      <polygon points="692,286 732,286 732,330 692,330" fill="#E8F1FC" />
+      <path d="M692 310 C708 302 720 314 732 318 L732 330 L692 330 Z" fill="#5AC4AE" />
+      <rect x="742" y="292" width="16" height="38" rx="3" fill="#5258B0" />
+      <rect x="745" y="287" width="10" height="5" fill="#E3EDF9" />
+      <rect x="762" y="290" width="16" height="40" rx="3" fill="#5258B0" />
+      <rect x="765" y="285" width="10" height="5" fill="#E3EDF9" />
+      <rect x="762" y="306" width="16" height="14" fill="#FFFFFF" opacity="0.9" />
+
+      <!-- Row 5 -->
+      <rect x="630" y="352" width="22" height="36" fill="#585FB8" />
+      <rect x="634" y="360" width="14" height="14" fill="#FFFFFF" />
+      <rect x="656" y="348" width="24" height="40" fill="#54BDA7" />
+      <rect x="662" y="356" width="12" height="16" fill="#FFFFFF" />
+      <rect x="684" y="346" width="24" height="42" fill="#4FB5A0" />
+      <rect x="690" y="354" width="12" height="16" fill="#FFFFFF" />
+      <rect x="712" y="352" width="16" height="38" rx="3" fill="#E3EDF9" />
+      <rect x="715" y="346" width="10" height="6" fill="#5258B0" />
+      <rect x="732" y="350" width="18" height="40" rx="3" fill="#DCE9FA" />
+      <rect x="735" y="344" width="12" height="6" fill="#5258B0" />
+      <rect x="754" y="352" width="18" height="38" rx="3" fill="#DCE9FA" />
+      <rect x="757" y="346" width="12" height="6" fill="#5258B0" />
+      <rect x="776" y="354" width="16" height="36" rx="3" fill="#5258B0" />
+      <rect x="779" y="348" width="10" height="6" fill="#E3EDF9" />
+    </g>
+
+    <!-- BAY 2 PRODUCTS -->
+    <g clip-path="url(#rightShelfBay2)">
+      <!-- Row 1 -->
+      <polygon points="822,82 886,74 886,126 822,132" fill="#5AC4AE" />
+      <path d="M822 104 C848 94 866 108 886 112 L886 126 L822 132 Z" fill="#FFFFFF" opacity="0.9" />
+      <rect x="832" y="88" width="24" height="6" fill="#FFFFFF" />
+      <rect x="902" y="76" width="26" height="46" rx="4" fill="#46A696" />
+      <rect x="907" y="68" width="16" height="8" fill="#E3EDF9" />
+      <rect x="902" y="96" width="26" height="16" fill="#E3EDF9" />
+      <rect x="936" y="72" width="28" height="48" rx="4" fill="#4E54AD" />
+      <rect x="942" y="64" width="16" height="8" fill="#E3EDF9" />
+      <rect x="936" y="88" width="28" height="18" fill="#FFFFFF" />
+      <rect x="972" y="66" width="28" height="50" rx="4" fill="#46A696" />
+      <rect x="978" y="58" width="16" height="8" fill="#E3EDF9" />
+      <rect x="972" y="84" width="28" height="16" fill="#FFFFFF" opacity="0.9" />
+      <rect x="1006" y="60" width="24" height="54" rx="4" fill="#4E54AD" />
+      <rect x="1010" y="52" width="16" height="8" fill="#E3EDF9" />
+
+      <!-- Row 2 -->
+      <rect x="824" y="154" width="18" height="42" rx="3" fill="#46A696" />
+      <rect x="827" y="148" width="12" height="6" fill="#E3EDF9" />
+      <rect x="846" y="152" width="20" height="44" rx="3" fill="#46A696" />
+      <rect x="850" y="146" width="12" height="6" fill="#E3EDF9" />
+      <rect x="876" y="152" width="22" height="42" fill="#E3EDF9" />
+      <rect x="900" y="150" width="26" height="44" fill="#FFFFFF" />
+      <path d="M900 174 L926 164 L926 194 L900 194 Z" fill="#5258B0" />
+      <!-- White dropper / spray bottles -->
+      <rect x="942" y="150" width="16" height="42" rx="3" fill="#F0F6FC" />
+      <polygon points="945,150 955,150 952,134 948,134" fill="#FFFFFF" />
+      <rect x="966" y="148" width="18" height="44" rx="3" fill="#F0F6FC" />
+      <polygon points="970,148 980,148 977,132 973,132" fill="#FFFFFF" />
+      <rect x="992" y="146" width="18" height="44" rx="3" fill="#F0F6FC" />
+      <polygon points="996,146 1006,146 1003,130 999,130" fill="#FFFFFF" />
+      <rect x="1014" y="146" width="16" height="44" rx="3" fill="#5AC4AE" />
+
+      <!-- Row 3 -->
+      <rect x="822" y="216" width="22" height="46" fill="#FFFFFF" />
+      <rect x="827" y="226" width="12" height="18" fill="#5AC4AE" />
+      <rect x="848" y="216" width="24" height="46" fill="#F0F6FC" />
+      <rect x="853" y="226" width="14" height="18" fill="#5258B0" />
+      <rect x="884" y="232" width="28" height="30" rx="2" fill="#DCE9FA" />
+      <rect x="886" y="226" width="24" height="6" fill="#5258B0" />
+      <rect x="920" y="216" width="24" height="46" fill="#8CDAC4" />
+      <path d="M920 242 C930 232 938 236 944 244 L944 262 L920 262 Z" fill="#5AC4AE" />
+      <rect x="946" y="216" width="26" height="46" fill="#F0F6FC" />
+      <path d="M946 244 C956 234 964 238 972 244 L972 262 L946 262 Z" fill="#5258B0" />
+      <rect x="984" y="216" width="22" height="46" rx="4" fill="#46A696" />
+      <rect x="988" y="210" width="14" height="6" fill="#E3EDF9" />
+      <rect x="1010" y="216" width="20" height="46" rx="4" fill="#46A696" />
+
+      <!-- Row 4 -->
+      <rect x="822" y="294" width="18" height="36" rx="3" fill="#E6EEF9" />
+      <rect x="825" y="288" width="12" height="6" fill="#5258B0" />
+      <rect x="844" y="294" width="18" height="36" rx="3" fill="#E6EEF9" />
+      <rect x="847" y="288" width="12" height="6" fill="#5258B0" />
+      <rect x="866" y="294" width="18" height="36" rx="3" fill="#E6EEF9" />
+      <rect x="869" y="288" width="12" height="6" fill="#5258B0" />
+      <rect x="888" y="294" width="18" height="36" rx="3" fill="#E6EEF9" />
+      <rect x="891" y="288" width="12" height="6" fill="#5258B0" />
+      <rect x="916" y="290" width="22" height="42" rx="4" fill="#46A696" />
+      <rect x="920" y="284" width="14" height="6" fill="#E3EDF9" />
+      <rect x="944" y="292" width="24" height="40" rx="4" fill="#DCE9FA" />
+      <rect x="948" y="285" width="16" height="7" fill="#5258B0" />
+      <rect x="944" y="308" width="24" height="14" fill="#5258B0" />
+      <rect x="974" y="292" width="22" height="42" rx="4" fill="#4E54AD" />
+      <rect x="978" y="285" width="14" height="7" fill="#E3EDF9" />
+      <rect x="1002" y="292" width="22" height="42" rx="4" fill="#4E54AD" />
+      <rect x="1006" y="285" width="14" height="7" fill="#E3EDF9" />
+
+      <!-- Row 5 -->
+      <rect x="822" y="362" width="18" height="36" rx="3" fill="#4E54AD" />
+      <rect x="825" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="844" y="362" width="18" height="36" rx="3" fill="#4E54AD" />
+      <rect x="847" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="866" y="362" width="18" height="36" rx="3" fill="#4E54AD" />
+      <rect x="869" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="888" y="362" width="20" height="36" rx="3" fill="#46A696" />
+      <rect x="892" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="914" y="362" width="20" height="36" rx="3" fill="#46A696" />
+      <rect x="918" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="940" y="362" width="20" height="38" rx="3" fill="#4E54AD" />
+      <rect x="944" y="356" width="12" height="6" fill="#E3EDF9" />
+      <rect x="972" y="368" width="24" height="38" rx="4" fill="#F0F6FC" />
+      <rect x="976" y="361" width="16" height="7" fill="#46A696" />
+      <rect x="972" y="384" width="24" height="14" fill="#46A696" />
+      <rect x="1002" y="368" width="24" height="38" rx="4" fill="#F0F6FC" />
+      <rect x="1006" y="361" width="16" height="7" fill="#46A696" />
+      <rect x="1002" y="384" width="24" height="14" fill="#46A696" />
+    </g>
+
+    <!-- Lower Wooden Cabinet Doors -->
+    <polygon points="622,400 1024,424 1024,500 622,452" fill="#AD6F49" />
+    <line x1="690" y1="404" x2="690" y2="460" stroke="#6E412A" stroke-width="1.5" />
+    <line x1="798" y1="410" x2="798" y2="474" stroke="#6E412A" stroke-width="1.8" />
+    <line x1="910" y1="417" x2="910" y2="487" stroke="#6E412A" stroke-width="1.5" />
+  </g>
+
+  <!-- 4. MAIN PHARMACY COUNTER -->
+  <g id="main-counter">
+    <!-- Counter Top Surface -->
+    <polygon points="0,466 260,404 1024,488 1024,571 390,571 0,492" fill="url(#counterTopGrad)" />
+    <!-- Subtle Wood Grain Streaks -->
+    <line x1="485" y1="504" x2="640" y2="520" stroke="#D5956B" stroke-width="1.6" opacity="0.6" />
+    <line x1="760" y1="528" x2="950" y2="546" stroke="#D5956B" stroke-width="1.6" opacity="0.6" />
+    <!-- Counter Front Edge / Base -->
+    <polygon points="482,534 1024,562 1024,571 482,571" fill="#A66A46" opacity="0.45" />
+
+    <!-- Purple Card Holder (left behind pharmacist) -->
+    <g id="card-holder">
+      <polygon points="194,380 232,374 232,414 194,422" fill="#474BA6" />
+      <polygon points="218,376 232,374 232,414 218,416" fill="#6B75CC" />
+      <polygon points="200,368 220,366 220,382 200,384" fill="#63C7B2" />
+      <polygon points="210,366 226,365 226,380 210,382" fill="#EBF5FC" />
+    </g>
+
+    <!-- Pen on Counter -->
+    <g id="counter-pen">
+      <ellipse cx="598" cy="494" rx="44" ry="3" fill="#B87A54" opacity="0.5" />
+      <polygon points="552,487 634,480 636,486 554,493" fill="#4B51A5" />
+      <polygon points="544,491 553,487 554,493" fill="#E3EDF9" />
+      <polygon points="628,480 638,479 640,485 630,486" fill="#DCE9FA" />
+    </g>
+
+    <!-- Flat Box on Counter -->
+    <g id="counter-flat-box">
+      <polygon points="676,488 708,496 734,488 734,478 696,472 676,480" fill="#5258B0" />
+      <polygon points="676,480 708,486 734,478 702,471" fill="#70D2BC" />
+      <polygon points="708,486 734,478 734,488 708,496" fill="#449E8E" />
+    </g>
+
+    <!-- Upright Medicine Box on Counter -->
+    <g id="counter-upright-box">
+      <polygon points="718,498 734,484 794,494 776,506" fill="#B87A54" opacity="0.38" />
+      <polygon points="736,430 764,426 764,492 736,498" fill="#E8F2FC" />
+      <polygon points="764,426 782,432 782,494 764,492" fill="#4E54AD" />
+      <path d="M736 456 C748 450 756 468 764 474 L764 492 L736 498 Z" fill="#5AC4AE" />
+    </g>
+  </g>
+
+  <!-- 5. PHARMACIST & TABLET -->
+  <g id="pharmacist">
+    <!-- Hair Bun (Back) -->
+    <circle cx="324" cy="200" r="31" fill="#101847" />
+    <path d="M300 184 C308 172 324 168 338 176" stroke="#283478" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+
+    <!-- Right Arm (behind tablet) -->
+    <path d="M412 292 L456 322 L528 364 L552 340 L488 310 L440 278 Z" fill="#3D3D96" />
+
+    <!-- Lab Coat Main Torso -->
+    <path d="M294 268 C272 288 262 340 256 420 L282 436 L274 571 L478 571 L460 398 L452 292 L404 268 Z" fill="url(#coatGrad)" />
+    <!-- Coat Shading & Vertical Center Seam -->
+    <path d="M294 268 C276 294 266 350 264 416 L296 424 L314 340 L318 280 Z" fill="#43439C" />
+    <path d="M282 470 L466 470 L478 571 L274 571 Z" fill="#494AA8" opacity="0.45" />
+    <line x1="416" y1="364" x2="416" y2="571" stroke="#2D2E75" stroke-width="2" />
+
+    <!-- Inner Navy Top -->
+    <polygon points="354,242 408,244 410,362 362,324" fill="#1E255C" />
+
+    <!-- Lab Coat Collar & Lapels -->
+    <polygon points="348,236 370,256 382,324 334,284 336,252" fill="#6E72D2" />
+    <polygon points="348,236 368,256 362,282 344,264" fill="#5254B5" />
+    <polygon points="396,246 428,274 426,318 402,356" fill="#7378D8" />
+    <path d="M336 254 L334 286 L382 324" stroke="#2D2E75" stroke-width="1.6" fill="none" />
+    <path d="M396 246 L428 274 L424 316 L402 356" stroke="#2D2E75" stroke-width="1.6" fill="none" />
+
+    <!-- Name Badge -->
+    <rect x="348" y="324" width="32" height="13" rx="3" fill="#F0F6FC" />
+    <rect x="352" y="328" width="16" height="2.5" rx="1" fill="#B5C7E8" />
+
+    <!-- Coat Pockets -->
+    <path d="M300 494 L358 494 L356 571 L294 571 Z" fill="#595BBE" stroke="#2E307A" stroke-width="1.6" />
+    <rect x="300" y="494" width="58" height="9" fill="#6B6ED1" />
+    <path d="M430 498 L472 498 L476 571 L430 571 Z" fill="#5557BA" stroke="#2E307A" stroke-width="1.6" />
+
+    <!-- Neck -->
+    <path d="M360 208 L362 246 C374 268 394 274 402 256 L396 222 Z" fill="url(#skinGrad)" />
+    <path d="M366 216 C376 228 388 232 396 226 C394 218 384 212 366 216 Z" fill="#D57D5D" opacity="0.65" />
+
+    <!-- Head -->
+    <path d="M362 142 C362 114 438 112 444 154 C448 180 442 206 426 226 C412 240 388 236 372 220 C360 206 358 170 362 142 Z" fill="url(#skinGrad)" />
+    <!-- Cheek Soft Highlight -->
+    <ellipse cx="406" cy="196" rx="10" ry="6" fill="#F9BFA1" opacity="0.45" />
+
+    <!-- Hair Crown & Bangs -->
+    <path d="M366 208 C346 202 336 178 340 152 C345 122 372 104 404 106 C432 108 456 128 458 156 C459 168 454 176 446 180 C448 164 445 152 436 144 C426 164 404 174 374 176 C370 186 368 198 366 208 Z" fill="#101847" />
+    <path d="M358 134 C376 116 408 114 434 128" stroke="#2A3780" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+
+    <!-- Ear & Pearl Earring -->
+    <path d="M366 170 C356 168 354 180 358 190 C361 196 368 196 371 192" fill="#F2A480" stroke="#C77454" stroke-width="1.2" />
+    <circle cx="364" cy="197" r="4" fill="#FFFFFF" />
+
+    <!-- Face Features -->
+    <path d="M390 164 C398 161 408 161 414 166" stroke="#182154" stroke-width="2.6" stroke-linecap="round" />
+    <path d="M426 165 C432 163 438 164 442 168" stroke="#182154" stroke-width="2.4" stroke-linecap="round" />
+    <ellipse cx="403" cy="178" rx="3.4" ry="4" fill="#121942" />
+    <circle cx="404.5" cy="176.5" r="1.1" fill="#FFFFFF" />
+    <ellipse cx="432" cy="179" rx="3" ry="3.8" fill="#121942" />
+    <circle cx="433.2" cy="177.5" r="1" fill="#FFFFFF" />
+    <path d="M421 179 L426 196 C427 199 423 201 419 200" stroke="#C77454" stroke-width="1.6" stroke-linecap="round" fill="none" />
+    <path d="M402 208 C410 212 418 212 422 209" stroke="#C46A52" stroke-width="2" stroke-linecap="round" fill="none" />
+    <path d="M404 210 C410 215 416 215 420 210" fill="#DE7D62" opacity="0.8" />
+
+    <!-- Eyeglasses -->
+    <g stroke="#14224A" stroke-width="2.4" fill="none">
+      <circle cx="403" cy="178" r="13" fill="#FFFFFF" fill-opacity="0.12" />
+      <circle cx="433" cy="179" r="11.5" fill="#FFFFFF" fill-opacity="0.12" />
+      <path d="M416 177 C418 175 420 175 422 177" />
+      <line x1="368" y1="173" x2="390" y2="177" stroke-width="2.2" />
+    </g>
+
+    <!-- DIGITAL TABLET -->
+    <g id="tablet">
+      <!-- Outer Bezel -->
+      <polygon points="514,246 636,253 552,398 444,394" fill="#162244" />
+      <polygon points="512,246 518,246 448,394 442,394" fill="#2E3F6E" />
+      <!-- Screen -->
+      <polygon points="519,253 626,259 546,390 452,387" fill="#E3FAF3" />
+
+      <!-- Tablet UI Analytics -->
+      <!-- Donut Chart (Top Left) -->
+      <g transform="translate(534 284) skewX(-22)">
+        <circle cx="0" cy="0" r="18" stroke="#53B8A2" stroke-width="7" />
+        <path d="M0 -18 A18 18 0 0 1 17 5" stroke="#4D54AB" stroke-width="7" fill="none" />
+      </g>
+      <!-- Top Right Bar Chart -->
+      <g transform="translate(566 270) skewX(-22)">
+        <line x1="0" y1="30" x2="46" y2="30" stroke="#4A54A8" stroke-width="2" />
+        <line x1="0" y1="0" x2="0" y2="30" stroke="#4A54A8" stroke-width="2" />
+        <rect x="6" y="16" width="6" height="14" fill="#53B8A2" />
+        <rect x="15" y="10" width="6" height="20" fill="#4D54AB" />
+        <rect x="24" y="18" width="6" height="12" fill="#6FD2BC" />
+        <rect x="33" y="5" width="6" height="25" fill="#4D54AB" />
+        <rect x="42" y="12" width="6" height="18" fill="#53B8A2" />
+      </g>
+      <!-- Middle Left Text Bars -->
+      <g transform="translate(500 315) skewX(-22)" fill="#62C0AA">
+        <rect x="0" y="0" width="38" height="3.5" rx="1.5" />
+        <rect x="0" y="7" width="32" height="3.5" rx="1.5" />
+        <rect x="0" y="14" width="36" height="3.5" rx="1.5" />
+        <rect x="0" y="21" width="26" height="3.5" rx="1.5" />
+      </g>
+      <!-- Middle Right Area Wave Chart -->
+      <g transform="translate(544 312) skewX(-22)">
+        <rect x="0" y="0" width="46" height="28" fill="#CBEFE5" />
+        <path d="M0 28 L0 16 L12 8 L24 14 L36 6 L46 12 L46 28 Z" fill="#585FB8" />
+        <path d="M0 28 L0 21 L15 16 L28 22 L46 15 L46 28 Z" fill="#53B8A2" />
+      </g>
+      <!-- Bottom Left Bar Chart -->
+      <g transform="translate(474 348) skewX(-22)">
+        <line x1="0" y1="26" x2="40" y2="26" stroke="#4A54A8" stroke-width="2" />
+        <rect x="4" y="16" width="5" height="10" fill="#53B8A2" />
+        <rect x="12" y="12" width="5" height="14" fill="#4D54AB" />
+        <rect x="20" y="14" width="5" height="12" fill="#53B8A2" />
+        <rect x="28" y="6" width="5" height="20" fill="#4D54AB" />
+        <rect x="36" y="4" width="5" height="22" fill="#53B8A2" />
+      </g>
+      <!-- Bottom Right Dot Matrix -->
+      <g transform="translate(528 350) skewX(-22)" fill="#4D54AB">
+        <circle cx="0" cy="0" r="1.5" /><circle cx="7" cy="0" r="1.5" /><circle cx="14" cy="0" r="1.5" /><circle cx="21" cy="0" r="1.5" /><circle cx="28" cy="0" r="1.5" /><circle cx="35" cy="0" r="1.5" />
+        <circle cx="0" cy="6" r="1.5" /><circle cx="7" cy="6" r="1.5" /><circle cx="14" cy="6" r="1.5" /><circle cx="21" cy="6" r="1.5" /><circle cx="28" cy="6" r="1.5" /><circle cx="35" cy="6" r="1.5" />
+        <circle cx="0" cy="12" r="1.5" /><circle cx="7" cy="12" r="1.5" /><circle cx="14" cy="12" r="1.5" /><circle cx="21" cy="12" r="1.5" /><circle cx="28" cy="12" r="1.5" /><circle cx="35" cy="12" r="1.5" />
+        <circle cx="0" cy="18" r="1.5" /><circle cx="7" cy="18" r="1.5" /><circle cx="14" cy="18" r="1.5" /><circle cx="21" cy="18" r="1.5" /><circle cx="28" cy="18" r="1.5" /><circle cx="35" cy="18" r="1.5" />
+      </g>
+    </g>
+
+    <!-- Left Foreground Sleeve & Hand Tapping Tablet -->
+    <g id="left-arm">
+      <path d="M294 268 C272 308 260 368 256 420 C255 438 264 452 282 456 C322 464 386 436 446 392 L434 364 C394 388 346 404 316 404 L326 322 Z" fill="#5254B5" />
+      <path d="M262 396 C268 418 286 432 316 434 L436 376 L446 392 C386 436 322 464 282 456 C264 452 255 438 256 420 Z" fill="#3C3B94" />
+      <!-- Hand & Index Finger Tapping Screen -->
+      <path d="M432 362 C442 350 452 342 466 334 C470 332 473 336 468 341 L452 354 L468 348 C472 348 473 353 468 356 L454 364 L466 360 C470 360 470 366 464 369 L448 378 C440 382 432 378 430 372 Z" fill="url(#skinGrad)" />
+    </g>
+  </g>
+
+  <!-- 6. FOREGROUND DESK CORNER (BOTTOM LEFT) -->
+  <g id="foreground-desk">
+    <polygon points="0,492 388,571 0,571" fill="#EBB48C" />
+    <polygon points="0,492 388,571 364,571 0,498" fill="#F4C7A2" />
+
+    <!-- Foreground Potted Plant -->
+    <g id="fg-plant">
+      <ellipse cx="64" cy="534" rx="34" ry="5" fill="#C28862" opacity="0.55" />
+      <!-- Stems -->
+      <path d="M62 472 C58 446 48 424 38 408" stroke="#36887D" stroke-width="2.5" />
+      <path d="M64 472 C64 440 68 406 72 376" stroke="#36887D" stroke-width="2.5" />
+      <path d="M66 472 C76 444 90 422 104 406" stroke="#36887D" stroke-width="2.5" />
+      <!-- Leaves -->
+      <path d="M58 456 C38 446 22 432 14 416 C34 416 52 430 62 452 Z" fill="#399788" />
+      <path d="M60 444 C44 422 36 394 42 364 C56 384 64 414 64 444 Z" fill="#4BA998" />
+      <path d="M66 436 C60 404 64 368 78 340 C86 368 82 406 68 438 Z" fill="#5AC2AE" />
+      <path d="M70 448 C82 420 100 398 118 386 C112 412 94 436 72 450 Z" fill="#429E8F" />
+      <path d="M72 460 C92 448 112 444 128 448 C114 464 92 470 72 466 Z" fill="#388E80" />
+      <!-- Pot -->
+      <ellipse cx="64" cy="472" rx="33" ry="6" fill="#23255B" />
+      <path d="M31 472 L37 526 C38 532 50 535 64 535 C78 535 90 532 91 526 L97 472 C86 478 42 478 31 472 Z" fill="#3A3C8F" />
+      <path d="M68 477 L66 535 C79 534 90 531 91 526 L97 472 C88 475 78 477 68 477 Z" fill="#5256B5" opacity="0.45" />
+    </g>
+
+    <!-- Tall White/Blue Cylinder Bottle -->
+    <g id="desk-bottle-tall">
+      <ellipse cx="128" cy="544" rx="18" ry="4" fill="#C28862" opacity="0.5" />
+      <path d="M112 470 L144 470 L144 540 C144 544 112 544 112 540 Z" fill="#BDD2EE" />
+      <path d="M126 470 L144 470 L144 540 C144 543 136 544 126 544 Z" fill="#DCE9FA" opacity="0.6" />
+      <rect x="112" y="492" width="32" height="28" fill="#54BDA7" opacity="0.7" />
+      <rect x="128" y="492" width="16" height="28" fill="#8CDAC4" opacity="0.8" />
+      <path d="M112 456 C112 452 144 452 144 456 L144 470 C144 474 112 474 112 470 Z" fill="#EFF5FC" />
+    </g>
+
+    <!-- Small Purple/Green Bottle -->
+    <g id="desk-bottle-small">
+      <path d="M150 500 L172 500 L172 542 C172 545 150 545 150 542 Z" fill="#4B51A5" />
+      <rect x="150" y="514" width="22" height="16" fill="#6369C4" />
+      <path d="M151 488 C151 485 171 485 171 488 L171 500 C171 503 151 503 151 500 Z" fill="#55BDA8" />
+    </g>
+
+    <!-- Flat Mint Box -->
+    <g id="desk-flat-box">
+      <polygon points="154,544 196,556 226,544 226,534 184,524 154,534" fill="#6FD2BC" />
+      <polygon points="154,534 196,546 226,534 184,524" fill="#F0F8FC" />
+      <polygon points="196,546 226,534 226,544 196,556" fill="#52B5A0" />
+    </g>
+  </g>
+</svg>

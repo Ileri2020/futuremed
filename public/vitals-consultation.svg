@@ -1,0 +1,332 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 576" width="1024" height="576" fill="none">
+  <defs>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#2b2620" flood-opacity="0.08" />
+    </filter>
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF9F5" />
+      <stop offset="100%" stop-color="#F6F4EE" />
+    </linearGradient>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3EFE6" />
+      <stop offset="100%" stop-color="#F8F5EE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Room Background -->
+  <rect width="1024" height="464" fill="url(#wallGrad)" />
+  <rect y="464" width="1024" height="10" fill="#F2EFE7" />
+  <line x1="0" y1="464" x2="1024" y2="464" stroke="#E2DDD3" stroke-width="1.5" />
+  <line x1="0" y1="474" x2="1024" y2="474" stroke="#DCD6CA" stroke-width="1.5" />
+  <rect y="474" width="1024" height="102" fill="url(#floorGrad)" />
+
+  <!-- Ground Shadows -->
+  <ellipse cx="118" cy="506" rx="44" ry="8" fill="#E3DDD1" />
+  <ellipse cx="264" cy="492" rx="42" ry="7" fill="#E3DDD1" />
+  <ellipse cx="378" cy="528" rx="96" ry="14" fill="#E1DBD0" />
+  <ellipse cx="694" cy="522" rx="64" ry="11" fill="#E3DDD1" />
+  <ellipse cx="850" cy="506" rx="48" ry="8" fill="#E3DDD1" />
+
+  <!-- Left Potted Plant -->
+  <g id="left-plant" stroke="#453F38" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Stems -->
+    <path d="M116 442 C113 415 103 388 92 364" stroke="#5E7349" stroke-width="2.2" />
+    <path d="M118 442 C117 402 117 368 118 338" stroke="#5E7349" stroke-width="2.2" />
+    <path d="M120 442 C127 410 138 386 149 366" stroke="#5E7349" stroke-width="2.2" />
+    <path d="M114 442 C104 420 88 400 74 384" stroke="#5E7349" stroke-width="2" />
+    <path d="M122 442 C133 422 146 404 162 392" stroke="#5E7349" stroke-width="2" />
+
+    <!-- Leaves -->
+    <path d="M108 386 C86 382 66 368 54 348 C74 348 96 358 110 378 Z" fill="#6F8657" />
+    <path d="M100 370 C90 364 78 358 64 353" stroke="#566B41" stroke-width="1" />
+
+    <path d="M112 372 C92 350 82 326 84 300 C102 314 114 338 116 368 Z" fill="#7D9464" />
+    <path d="M108 356 C100 338 92 322 88 308" stroke="#5B7045" stroke-width="1" />
+
+    <path d="M118 358 C108 326 110 296 121 278 C132 298 134 328 122 358 Z" fill="#698051" />
+    <path d="M120 348 C120 326 121 304 121 286" stroke="#50643C" stroke-width="1" />
+
+    <path d="M124 382 C130 352 144 330 162 318 C160 342 148 366 128 384 Z" fill="#7D9464" />
+    <path d="M132 370 C142 352 150 338 158 324" stroke="#5B7045" stroke-width="1" />
+
+    <path d="M130 398 C148 384 166 376 182 374 C172 392 154 404 132 406 Z" fill="#6D8456" />
+    <path d="M110 404 C92 394 74 388 58 388 C68 402 88 412 108 412 Z" fill="#7B9262" />
+    <path d="M122 414 C140 406 162 404 176 410 C162 424 140 426 122 422 Z" fill="#698051" />
+
+    <!-- Pot -->
+    <ellipse cx="118" cy="442" rx="34" ry="5" fill="#7A614D" />
+    <path d="M84 442 L91 502 C92 507 104 510 118 510 C132 510 144 507 145 502 L152 442 C142 446 94 446 84 442 Z" fill="#EFE3D3" />
+    <path d="M84 442 C96 447 140 447 152 442 L151 450 C139 455 97 455 85 450 Z" fill="#E6D6C3" />
+    <path d="M135 446 L130 508 C139 507 144 505 145 502 L152 442 C146 444 141 445 135 446 Z" fill="#E4D4C0" stroke="none" opacity="0.55" />
+  </g>
+
+  <!-- Stadiometer (Height Rod) -->
+  <g id="stadiometer" stroke="#464A50" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Base Plate -->
+    <path d="M232 478 L272 472 L292 478 L292 487 C292 490 278 492 260 492 C242 492 232 490 232 487 Z" fill="#7B818B" />
+    <path d="M232 478 C232 481 245 483 262 483 C279 483 292 481 292 478 L292 475 C292 472 279 470 262 470 C245 470 232 472 232 475 Z" fill="#8C939E" />
+
+    <!-- Vertical Column -->
+    <rect x="246" y="42" width="16" height="436" fill="#F2F2F0" />
+    <rect x="262" y="42" width="24" height="436" fill="#FFFFFF" />
+    <rect x="246" y="42" width="6" height="436" fill="#E2E3E0" stroke="none" />
+    <line x1="262" y1="54" x2="262" y2="478" stroke="#8C9096" stroke-width="1.2" />
+
+    <!-- Ruler Tick Marks -->
+    <g stroke="#5A5E64" stroke-width="1.1">
+      <line x1="262" y1="70" x2="279" y2="70" />
+      <line x1="262" y1="80" x2="272" y2="80" />
+      <line x1="262" y1="90" x2="279" y2="90" />
+      <line x1="262" y1="100" x2="272" y2="100" />
+      <line x1="262" y1="110" x2="279" y2="110" />
+      <line x1="262" y1="120" x2="272" y2="120" />
+      <line x1="262" y1="130" x2="279" y2="130" />
+      <line x1="262" y1="140" x2="272" y2="140" />
+      <line x1="262" y1="150" x2="279" y2="150" />
+      <line x1="262" y1="160" x2="272" y2="160" />
+      <line x1="262" y1="170" x2="279" y2="170" />
+      <line x1="262" y1="180" x2="272" y2="180" />
+      <line x1="262" y1="190" x2="279" y2="190" />
+      <line x1="262" y1="200" x2="272" y2="200" />
+      <line x1="262" y1="210" x2="279" y2="210" />
+      <line x1="262" y1="220" x2="272" y2="220" />
+      <line x1="262" y1="230" x2="279" y2="230" />
+      <line x1="262" y1="240" x2="272" y2="240" />
+      <line x1="262" y1="250" x2="279" y2="250" />
+      <line x1="262" y1="260" x2="272" y2="260" />
+      <line x1="262" y1="270" x2="279" y2="270" />
+      <line x1="262" y1="280" x2="272" y2="280" />
+      <line x1="262" y1="290" x2="279" y2="290" />
+      <line x1="262" y1="300" x2="272" y2="300" />
+      <line x1="262" y1="310" x2="279" y2="310" />
+      <line x1="262" y1="320" x2="272" y2="320" />
+      <line x1="262" y1="330" x2="279" y2="330" />
+      <line x1="262" y1="340" x2="272" y2="340" />
+      <line x1="262" y1="350" x2="279" y2="350" />
+      <line x1="262" y1="360" x2="272" y2="360" />
+      <line x1="262" y1="370" x2="279" y2="370" />
+      <line x1="262" y1="380" x2="272" y2="380" />
+      <line x1="262" y1="390" x2="279" y2="390" />
+      <line x1="262" y1="400" x2="272" y2="400" />
+      <line x1="262" y1="410" x2="279" y2="410" />
+      <line x1="262" y1="420" x2="272" y2="420" />
+      <line x1="262" y1="430" x2="279" y2="430" />
+      <line x1="262" y1="440" x2="272" y2="440" />
+      <line x1="262" y1="450" x2="279" y2="450" />
+      <line x1="262" y1="460" x2="272" y2="460" />
+      <line x1="262" y1="470" x2="279" y2="470" />
+    </g>
+
+    <!-- Top Measuring Headpiece -->
+    <path d="M244 35 L270 35 C272 35 274 37 274 39 L274 44 L244 44 Z" fill="#7D838D" />
+    <path d="M244 43 L282 41 C308 41 328 45 334 49 L334 53 C326 55 300 56 266 55 L244 54 Z" fill="#F8F8F6" />
+    <path d="M266 51 C298 51 324 50 334 49 L334 53 C324 55 298 56 266 55 Z" fill="#DFE1DF" stroke="none" />
+  </g>
+
+  <!-- Weighing Scale Platform -->
+  <g id="weighing-scale" stroke="#3E4248" stroke-width="1.5" stroke-linejoin="round">
+    <!-- Feet -->
+    <path d="M290 508 L302 508 L302 515 C302 517 290 517 290 515 Z" fill="#5D646E" />
+    <path d="M342 526 L364 526 L364 534 C364 537 342 537 342 534 Z" fill="#5D646E" />
+    <path d="M438 511 L456 511 L456 518 C456 521 438 521 438 518 Z" fill="#5D646E" />
+
+    <!-- Outer Shell Bottom Side -->
+    <path d="M286 496 L286 504 C286 507 289 509 294 511 L344 527 C351 529 361 529 369 527 L462 508 C467 507 469 504 469 501 L469 492 Z" fill="#E6E7E8" />
+    <!-- Outer Shell Top Face -->
+    <path d="M287 492 L374 473 C381 472 390 472 397 474 L465 489 C470 490 470 495 464 497 L369 518 C361 520 351 520 344 518 L291 500 C285 498 285 493 287 492 Z" fill="#FFFFFF" />
+    <!-- Dark Slate Standing Pad -->
+    <path d="M298 492 L375 476 C381 475 389 475 395 477 L456 490 C460 491 460 495 455 496 L368 514 C361 516 352 516 346 514 L300 498 C295 496 295 493 298 492 Z" fill="#636A76" />
+    <path d="M304 493 L376 478 C381 477 388 477 393 479 L450 491" stroke="#858C98" stroke-width="1" fill="none" />
+  </g>
+
+  <!-- Wall BMI / Height-Weight Chart -->
+  <g id="wall-chart" filter="url(#softShadow)">
+    <rect x="448" y="92" width="198" height="236" rx="3" fill="#FFFFFF" stroke="#D5D3CD" stroke-width="1.5" />
+    <!-- Blue & Green Vertical Columns -->
+    <rect x="470" y="120" width="28" height="174" fill="#BCCFDF" />
+    <rect x="586" y="120" width="28" height="174" fill="#C4D0B0" />
+    <!-- Horizontal Healthy Range Band -->
+    <rect x="458" y="178" width="170" height="46" fill="#DDE6CB" fill-opacity="0.65" />
+    <!-- Dashed Reference Lines -->
+    <line x1="458" y1="162" x2="630" y2="162" stroke="#7A7F85" stroke-width="1.4" stroke-dasharray="4 5" />
+    <line x1="458" y1="238" x2="630" y2="238" stroke="#7A7F85" stroke-width="1.4" stroke-dasharray="4 5" />
+    <!-- Baseline -->
+    <line x1="458" y1="294" x2="630" y2="294" stroke="#8B9096" stroke-width="1.4" />
+  </g>
+
+  <!-- Male Patient -->
+  <g id="patient" stroke="#3D342C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left Leg + Foot (viewer's right, continuous seamless contour) -->
+    <path d="M362 344 L365 398 C365 412 368 426 373 442 C376 454 378 467 377 477 C375 481 375 486 377 488 C382 490 392 489 398 490 C406 492 414 493 421 491 C424 489 424 485 420 483 C411 479 401 475 392 474 C392 460 394 445 396 430 C398 416 399 402 398 386 L397 340 Z" fill="#F4C39A" />
+    <path d="M405 486 C408 487 410 488 412 490" stroke-width="1" />
+    <path d="M412 485 C415 486 417 487 418 489" stroke-width="1" />
+
+    <!-- Right Leg + Foot (viewer's left, foreground, continuous seamless contour) -->
+    <path d="M326 344 C324 374 323 398 326 420 C328 438 331 458 330 479 C327 484 328 491 332 493 C338 495 347 494 355 496 C363 498 371 499 378 497 C381 495 380 490 375 488 C366 484 356 479 347 478 C348 462 351 445 355 428 C358 414 358 400 356 386 C355 372 356 358 358 344 Z" fill="#F4C39A" />
+    <path d="M362 491 C366 492 368 493 370 495" stroke-width="1" />
+    <path d="M369 490 C372 491 374 492 375 494" stroke-width="1" />
+
+    <!-- Knee crease details -->
+    <path d="M338 394 C343 396 348 396 352 394" stroke="#B68460" stroke-width="1.2" fill="none" />
+    <path d="M377 390 C382 392 387 392 391 390" stroke="#B68460" stroke-width="1.2" fill="none" />
+
+    <!-- Shorts -->
+    <path d="M325 282 L404 282 L409 348 C396 353 380 353 367 348 L364 326 L361 348 C348 354 333 354 321 348 Z" fill="#5E646B" />
+    <path d="M364 316 L364 334" stroke="#3D342C" stroke-width="1.4" />
+    <path d="M378 300 L388 306" stroke="#474C52" stroke-width="1.2" />
+
+    <!-- Back Arm (viewer's right) -->
+    <path d="M404 202 L416 202 C418 228 419 252 420 278 C421 288 424 298 424 307 C423 315 418 320 413 318 C409 316 408 308 409 300 C406 276 404 252 402 228 Z" fill="#F4C39A" />
+    <path d="M416 306 C417 310 417 314 415 316" stroke-width="1" />
+
+    <!-- Front Arm (viewer's left) -->
+    <path d="M306 198 L330 202 C328 228 326 254 325 278 C326 290 330 302 332 312 C333 320 328 326 322 325 C315 324 310 315 309 304 C306 280 304 252 304 224 Z" fill="#F4C39A" />
+    <path d="M322 312 C324 317 325 321 323 323" stroke-width="1" />
+
+    <!-- Neck (drawn behind shirt collar and head) -->
+    <path d="M348 118 L347 142 C355 151 370 150 378 140 L376 120 Z" fill="#F4C39A" />
+    <path d="M352 124 C360 132 370 133 377 129" fill="#DEAA81" stroke="none" />
+
+    <!-- T-shirt -->
+    <path d="M346 138 C356 146 370 146 378 139 L404 150 C414 155 418 166 420 184 L422 204 L404 206 L403 284 C378 290 344 290 323 284 L323 206 L298 202 L302 170 C304 156 314 146 346 138 Z" fill="#617F9A" />
+    <path d="M342 140 C350 153 369 154 381 140" fill="none" stroke="#3D342C" stroke-width="1.5" />
+    <path d="M325 206 C327 196 329 186 330 176" stroke="#4D6880" stroke-width="1.2" fill="none" />
+    <path d="M401 180 C402 190 403 198 403 206" stroke="#4D6880" stroke-width="1.2" fill="none" />
+
+    <!-- Head (drawn over neck for clean jawline) -->
+    <path d="M346 84 C346 72 385 70 391 88 C395 102 396 116 392 127 C387 135 373 136 360 130 C350 125 344 108 346 84 Z" fill="#F4C39A" />
+    <!-- Ear -->
+    <path d="M353 99 C347 98 345 106 349 112 C352 116 356 114 357 110" fill="#F4C39A" />
+    <path d="M351 103 C350 105 350 108 352 110" stroke="#B68460" stroke-width="1" fill="none" />
+    <!-- Face Features -->
+    <path d="M372 95 C375 93 379 93 382 95" stroke="#3F342B" stroke-width="1.6" fill="none" />
+    <path d="M386 94 C388 92 391 93 393 95" stroke="#3F342B" stroke-width="1.5" fill="none" />
+    <ellipse cx="378" cy="102" rx="2.0" ry="2.5" fill="#2E2620" stroke="none" />
+    <ellipse cx="390" cy="101" rx="1.8" ry="2.3" fill="#2E2620" stroke="none" />
+    <path d="M388 100 L395 110 C396 112 393 114 390 114" fill="#F4C39A" />
+    <path d="M380 120 C384 122 388 121 391 119" stroke="#3D342C" stroke-width="1.3" fill="none" />
+
+    <!-- Hair -->
+    <path d="M345 104 C339 98 335 86 340 76 C346 66 365 65 379 68 C390 71 396 79 393 89 C388 86 382 84 374 84 C369 85 367 91 363 94 C360 97 356 96 353 99 C349 97 346 100 345 104 Z" fill="#3F342B" />
+    <path d="M358 76 C366 74 374 75 381 79" stroke="#5A4B3E" stroke-width="1.2" fill="none" />
+  </g>
+
+  <!-- Female Doctor / Pharmacist -->
+  <g id="doctor" stroke="#3D342C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Ponytail (behind head/neck) -->
+    <path d="M722 142 C736 144 744 156 743 176 C742 188 736 196 728 198 C724 184 720 164 718 148 Z" fill="#4D372A" />
+
+    <!-- Left Shoe (viewer's right, front) -->
+    <path d="M698 492 L719 494 L722 504 C724 510 723 517 716 521 L700 526 C691 528 682 524 683 517 C685 510 692 503 698 492 Z" fill="#FFFFFF" />
+    <path d="M684 518 C684 523 692 527 701 525 L718 520 C722 518 723 514 722 511 C717 516 703 521 684 518 Z" fill="#E3E1DC" />
+    <path d="M695 504 L703 506 M692 508 L700 510" stroke="#9A968F" stroke-width="1" />
+
+    <!-- Right Shoe (viewer's left) -->
+    <path d="M660 484 L678 486 L680 496 C681 502 678 507 671 508 L644 510 C634 511 628 506 631 500 C635 494 649 491 660 484 Z" fill="#FFFFFF" />
+    <path d="M631 502 C630 507 636 510 645 510 L674 507 C678 506 680 503 680 500 C668 503 646 505 631 502 Z" fill="#E3E1DC" />
+    <path d="M652 493 L658 495 M647 496 L653 498" stroke="#9A968F" stroke-width="1" />
+
+    <!-- Ankles -->
+    <path d="M663 476 L676 476 L676 488 L662 486 Z" fill="#DFAA8B" />
+    <path d="M701 482 L716 482 L717 496 L700 494 Z" fill="#DFAA8B" />
+
+    <!-- Beige Trousers -->
+    <path d="M653 306 L706 306 L719 484 L697 485 L685 376 L678 478 L658 477 C655 426 651 364 653 306 Z" fill="#E3C8AC" />
+    <path d="M684 344 L685 376" stroke="#3D342C" stroke-width="1.3" />
+    <path d="M664 388 L674 392 M702 414 L712 418" stroke="#BEA286" stroke-width="1.1" />
+
+    <!-- Inner Sage Green Top -->
+    <path d="M674 188 L714 190 L706 308 L652 306 L658 214 Z" fill="#A2B891" />
+
+    <!-- Extended Right Hand (graceful open-palm gesture toward chart) -->
+    <path d="M600 222 L584 212 C578 206 571 200 568 201 C566 202 569 207 574 211 C564 209 552 208 550 211 C549 213 560 216 570 218 C559 217 546 217 545 220 C544 222 558 224 570 224 C561 226 551 228 552 230 C553 232 564 232 574 230 C567 234 561 237 563 239 C565 241 577 238 588 234 L600 233 Z" fill="#DFAA8B" />
+
+    <!-- White Lab Coat (Left Side & Extended Sleeve) -->
+    <path d="M682 174 L658 188 L630 222 L594 208 L588 232 L630 250 C636 252 642 248 646 242 L658 224 L640 426 L670 430 L674 252 L682 198 Z" fill="#FFFFFF" />
+    <!-- Lab Coat Lapel & Pocket (Left) -->
+    <path d="M682 174 L665 190 L674 198 L664 212 L674 244" fill="none" stroke="#9EA4AC" stroke-width="1.2" />
+    <path d="M648 340 L668 340 L668 384 L645 382 Z" fill="#F8F9FA" stroke="#B6BCC4" stroke-width="1.2" />
+
+    <!-- White Lab Coat (Right Side & Back) -->
+    <path d="M708 174 L732 186 L724 432 L686 434 L692 244 L708 196 Z" fill="#FFFFFF" />
+    <path d="M708 174 L718 194 L706 202 L714 216 L694 252" fill="none" stroke="#9EA4AC" stroke-width="1.2" />
+    <path d="M694 342 L718 342 L718 386 L694 386 Z" fill="#F8F9FA" stroke="#B6BCC4" stroke-width="1.2" />
+
+    <!-- Tablet / Clipboard -->
+    <g transform="rotate(-14 690 256)">
+      <rect x="668" y="226" width="44" height="58" rx="4" fill="#466371" />
+      <line x1="673" y1="230" x2="673" y2="280" stroke="#62808E" stroke-width="1.2" />
+    </g>
+
+    <!-- Front Arm Sleeve & Hand cradling Tablet -->
+    <path d="M730 184 C742 206 750 232 754 256 C756 266 749 274 738 278 L700 286 L694 264 L728 256 L716 218 Z" fill="#FFFFFF" />
+    <path d="M697 265 C689 262 681 263 676 268 C673 272 676 278 682 280 L698 282 Z" fill="#DFAA8B" />
+    <path d="M674 269 L667 259 C664 256 660 259 663 264 L676 277" fill="#DFAA8B" />
+
+    <!-- Neck (behind head jawline) -->
+    <path d="M689 154 L689 178 C693 187 705 186 709 176 L709 152 Z" fill="#DFAA8B" />
+    <path d="M689 162 C695 168 703 168 709 163" fill="#C48E70" stroke="none" />
+
+    <!-- Head (drawn over neck) -->
+    <path d="M676 120 C676 106 715 106 719 128 C720 141 714 152 704 160 C694 165 680 163 675 154 C671 146 672 132 676 120 Z" fill="#DFAA8B" />
+    <!-- Ear -->
+    <path d="M708 134 C714 133 717 140 713 146 C710 149 706 147 705 144" fill="#DFAA8B" />
+    <!-- Face Features -->
+    <path d="M675 127 C677 125 680 125 682 127" stroke="#4D372A" stroke-width="1.5" fill="none" />
+    <path d="M687 127 C690 125 694 125 696 127" stroke="#4D372A" stroke-width="1.5" fill="none" />
+    <ellipse cx="678.5" cy="133" rx="1.8" ry="2.3" fill="#2E221B" stroke="none" />
+    <ellipse cx="691" cy="133" rx="2.0" ry="2.4" fill="#2E221B" stroke="none" />
+    <path d="M676 133 L671 142 C670 144 673 146 676 145" fill="#DFAA8B" />
+    <path d="M677 150 C681 153 686 152 689 149" stroke="#3D342C" stroke-width="1.3" fill="none" />
+
+    <!-- Hair -->
+    <path d="M674 128 C672 116 679 105 694 104 C710 103 724 114 724 132 C724 142 720 148 714 148 C714 138 710 132 705 133 C702 126 697 120 688 119 C682 119 677 122 674 128 Z" fill="#4D372A" />
+    <path d="M684 112 C694 110 705 112 712 118" stroke="#6B5040" stroke-width="1.2" fill="none" />
+  </g>
+
+  <!-- Right Monstera Plant on Wooden Stand -->
+  <g id="right-plant" stroke="#453F38" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Wooden Stand -->
+    <path d="M817 444 L806 508 L813 508 L823 444 Z" fill="#C99F72" />
+    <path d="M879 444 L890 508 L883 508 L873 444 Z" fill="#C99F72" />
+    <path d="M846 456 L846 514 L852 514 L852 456 Z" fill="#D4AC80" />
+    <rect x="814" y="454" width="70" height="6" rx="2" fill="#B68A5D" />
+    <rect x="811" y="476" width="76" height="5" rx="2" fill="#D4AC80" />
+
+    <!-- Stems -->
+    <path d="M846 398 C840 374 834 352 830 330" stroke="#6B7E54" stroke-width="2.2" />
+    <path d="M850 398 C852 378 860 356 868 338" stroke="#6B7E54" stroke-width="2.2" />
+    <path d="M842 398 C828 380 816 368 806 356" stroke="#6B7E54" stroke-width="2" />
+    <path d="M855 398 C868 384 880 374 892 366" stroke="#6B7E54" stroke-width="2" />
+
+    <!-- Ribbed White Ceramic Pot (drawn over stems) -->
+    <path d="M817 398 L881 398 L879 452 C879 457 865 460 849 460 C833 460 819 457 819 452 Z" fill="#F4F2EC" />
+    <ellipse cx="849" cy="398" rx="32" ry="4.5" fill="#7D6753" />
+    <g stroke="#DCD8CE" stroke-width="1.2">
+      <line x1="827" y1="402" x2="827" y2="454" />
+      <line x1="836" y1="403" x2="836" y2="456" />
+      <line x1="845" y1="404" x2="845" y2="457" />
+      <line x1="854" y1="404" x2="854" y2="457" />
+      <line x1="863" y1="403" x2="863" y2="456" />
+      <line x1="872" y1="402" x2="872" y2="454" />
+    </g>
+
+    <!-- Monstera Leaves with true notched fenestrations -->
+    <!-- Top Left Leaf -->
+    <path d="M830 332 C812 334 798 325 794 313 L813 311 L793 308 C793 295 807 288 823 290 C829 291 834 293 838 296 L830 307 L842 299 C849 304 854 310 854 316 L835 316 L853 320 C850 328 841 332 830 332 Z" fill="#8DA074" />
+    <path d="M824 328 C824 316 824 304 824 295" stroke="#6B7E54" stroke-width="1.1" />
+
+    <!-- Left Lower Leaf -->
+    <path d="M812 364 C795 366 782 358 779 346 L798 343 L778 340 C779 326 792 320 808 324 C812 325 815 327 818 329 L810 340 L822 333 C828 339 830 347 828 354 C824 360 818 364 812 364 Z" fill="#7D9165" />
+
+    <!-- Right Upper Leaf -->
+    <path d="M866 346 C853 344 846 333 847 321 L866 320 L848 315 C852 301 868 294 884 300 C886 301 889 302 891 304 L881 317 L895 308 C903 315 906 324 903 332 L883 328 L901 336 C895 346 880 348 866 346 Z" fill="#98AA7F" />
+    <path d="M872 342 C874 328 876 314 878 304" stroke="#6B7E54" stroke-width="1.1" />
+
+    <!-- Right Lower Leaf -->
+    <path d="M884 384 C870 384 862 374 863 364 L882 362 L864 358 C866 346 882 340 898 346 C908 350 914 358 914 366 L891 366 L913 371 C912 375 911 377 910 378 C904 386 894 386 884 384 Z" fill="#7F9367" />
+
+    <!-- Front Center Small Leaf -->
+    <path d="M848 386 C836 386 828 376 830 364 C832 352 844 348 856 352 C866 356 870 370 864 380 C860 386 854 386 848 386 Z" fill="#8DA074" />
+  </g>
+</svg>
