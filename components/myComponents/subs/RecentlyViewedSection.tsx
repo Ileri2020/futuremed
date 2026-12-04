@@ -80,9 +80,13 @@ function CompactProductCard({
   const displayPrice = getProductPrice(product, role) || 0;
 
   return (
-    <div className="group flex h-full w-40 shrink-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-200 hover:shadow-md">
-      <Link href={`/products/${product.id}`} className="flex flex-1 flex-col">
-        <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-muted/40 p-2">
+    <div className="group relative flex h-full w-40 shrink-0 flex-col overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+      />
+      <Link href={`/products/${product.id}`} className="relative z-10 flex flex-1 flex-col">
+        <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-white p-2">
           {product.images?.[0] ? (
             <img
               src={product.images[0]}
@@ -99,9 +103,9 @@ function CompactProductCard({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-1 p-2.5">
+        <div className="relative z-10 flex flex-1 flex-col gap-1 border-t border-accent/15 bg-transparent p-2.5">
           {product.categoryName && (
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="truncate text-xs text-foreground/70">
               {product.categoryName}
             </span>
           )}
@@ -111,7 +115,7 @@ function CompactProductCard({
         </div>
       </Link>
 
-      <div className="flex items-center justify-between gap-1 border-t border-border px-2.5 py-2">
+      <div className="relative z-10 flex items-center justify-between gap-1 border-t border-accent/15 bg-transparent px-2.5 py-2">
         <span className="truncate text-sm font-bold text-accent">
           {displayPrice > 0 ? `₦${formatPrice(displayPrice)}` : "Ask price"}
         </span>
@@ -334,10 +338,10 @@ export function RecentlyViewedSection() {
       className="bg-background py-8 md:py-12"
     >
       <div className="container mx-auto max-w-7xl px-4">
-        {/* Header Row */}
-        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-1 text-left">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
+        {/* Header Row (Centered by default) */}
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <div className="space-y-1.5 text-center">
+            <div className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
               {isReturningVisitor ? (
                 <>
                   <History className="h-3.5 w-3.5" />
@@ -355,14 +359,14 @@ export function RecentlyViewedSection() {
                 ? "Continue Where You Left Off"
                 : "Discover More Healthcare Essentials"}
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="mx-auto max-w-xl text-sm text-muted-foreground">
               {isReturningVisitor
                 ? "Pick up your recently viewed items, repeat purchases, and new arrivals matched to your needs."
                 : "Start exploring everyday wellness staples, vitamins, and home care products."}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {isReturningVisitor && (
               <Button
                 type="button"
@@ -440,7 +444,7 @@ export function RecentlyViewedSection() {
 
         {/* Source Filter Pills (Returning visitors) */}
         {isReturningVisitor && (
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
             {(
               [
                 { id: "all", label: "All Recommendations", show: true },
@@ -480,7 +484,7 @@ export function RecentlyViewedSection() {
             opts={{ align: "start", dragFree: true }}
             className="relative w-full"
           >
-            <CarouselContent className="-ml-3 py-1">
+            <CarouselContent className="-ml-3 py-2">
               {displayedProducts.map((product) => (
                 <CarouselItem key={`${product.source}-${product.id}`} className="basis-auto pl-3">
                   <CompactProductCard

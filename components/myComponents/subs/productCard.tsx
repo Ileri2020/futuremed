@@ -44,6 +44,8 @@ type ProductCardProps = Omit<
   product: any;
   variant?: "compact" | "default";
   showDiscount?: boolean;
+  cardClassName?: string;
+  showAmbientGlow?: boolean;
 };
 
 export function ProductCard({
@@ -54,6 +56,8 @@ export function ProductCard({
   product,
   variant = "default",
   showDiscount = false,
+  cardClassName,
+  showAmbientGlow = false,
   ...props
 }: ProductCardProps) {
   const [isHovered, setIsHovered] = React.useState(false);
@@ -284,15 +288,23 @@ export function ProductCard({
             orientation === "horizontal"
               ? "flex-row max-w-[560px] max-h-[320px] md:flex-col md:max-w-[320px] md:max-h-[600px]"
               : "flex-col max-w-[320px] max-h-[600px]",
-            isHovered && "ring-1 ring-primary/20"
+            isHovered && "ring-1 ring-primary/20",
+            cardClassName
           )}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
+          {showAmbientGlow && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-10 -right-10 z-0 h-32 w-32 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+            />
+          )}
           {/* Image */}
           <div
             className={cn(
-              "relative aspect-square overflow-hidden rounded-t-lg flex justify-center items-center bg-muted",
+              "relative aspect-square overflow-hidden rounded-t-lg flex justify-center items-center",
+              showAmbientGlow ? "bg-white" : "bg-muted",
               // 40% on mobile (horizontal), full width on md+ (flips to vertical)
               orientation === "horizontal" ? "w-[40%] md:w-full" : "w-full"
             )}
@@ -361,7 +373,7 @@ export function ProductCard({
             </Button>
           </div>
 
-          <div className="w-full flex-1">
+          <div className={cn("relative z-10 w-full flex-1", showAmbientGlow && "bg-transparent")}>
             <CardContent className="p-4 pt-2">
               <h3 className="line-clamp-2 text-base font-semibold group-hover:text-primary">
                 {product?.name || "Product Name"}

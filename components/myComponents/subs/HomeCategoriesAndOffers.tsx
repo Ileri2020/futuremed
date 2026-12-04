@@ -81,7 +81,11 @@ const CategoryCard = ({
   };
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-300 hover:shadow-lg">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 -left-10 z-0 h-32 w-32 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+      />
       {isAdmin && (
         <div className="absolute right-2 top-2 z-30 flex gap-2">
           <Dialog onOpenChange={(open) => !open && onRefresh()}>
@@ -114,9 +118,9 @@ const CategoryCard = ({
       )}
       <Link
         href={`/store?category=${encodeURIComponent(category.name)}`}
-        className="flex h-full flex-col"
+        className="relative z-10 flex h-full flex-col"
       >
-        <div className="relative aspect-square overflow-hidden bg-muted/20">
+        <div className="relative aspect-square overflow-hidden bg-white">
           {category.images.map((img: string, idx: number) => (
             <img
               key={idx}
@@ -128,11 +132,11 @@ const CategoryCard = ({
             />
           ))}
         </div>
-        <div className="mt-auto p-4 text-center">
-          <div className="truncate text-sm font-bold transition-colors group-hover:text-primary">
+        <div className="relative z-10 mt-auto border-t border-accent/20 bg-transparent p-4 text-center">
+          <div className="truncate text-sm font-bold text-foreground transition-colors group-hover:text-primary">
             {category.name}
           </div>
-          <div className="mt-1 text-xs font-medium text-muted-foreground">
+          <div className="mt-1 text-xs font-medium text-foreground/75">
             {category.productCount} Products
           </div>
         </div>
@@ -168,21 +172,19 @@ export function HomeCategoriesSection() {
   const bottomRow = carouselCategories.slice(midPoint);
 
   return (
-    <section className="overflow-hidden bg-muted/30 py-10 md:py-14">
+    <section className="relative overflow-hidden bg-muted/30 py-10 md:py-14">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="text-left">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-              Shop by Categories
-            </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground md:text-base">
-              Discover our extensive range of health and wellness collections
-            </p>
-          </div>
+        <div className="mb-8 flex flex-col items-center gap-2 text-center">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+            Shop by Categories
+          </h2>
+          <p className="max-w-xl text-sm text-muted-foreground md:text-base">
+            Discover our extensive range of health and wellness collections
+          </p>
           {isAdmin && (
             <Dialog onOpenChange={(open) => !open && fetchCategories()}>
               <DialogTrigger asChild>
-                <Button className="gap-2 bg-primary hover:bg-primary/90">
+                <Button className="mt-2 gap-2 bg-primary hover:bg-primary/90">
                   <Plus className="h-4 w-4" />
                   Add Category
                 </Button>
@@ -228,7 +230,7 @@ export function HomeCategoriesSection() {
                 plugins={[autoplay1.current]}
                 className="w-full"
               >
-                <CarouselContent className="-ml-4">
+                <CarouselContent className="-ml-4 py-2">
                   {topRow.map((category) => (
                     <CarouselItem
                       key={category.id}
@@ -250,7 +252,7 @@ export function HomeCategoriesSection() {
                   plugins={[autoplay2.current]}
                   className="w-full"
                 >
-                  <CarouselContent className="-ml-4">
+                  <CarouselContent className="-ml-4 py-2">
                     {bottomRow.map((category) => (
                       <CarouselItem
                         key={category.id}
@@ -333,20 +335,18 @@ export function HomeOffersSection() {
   };
 
   return (
-    <section className="bg-background py-10 md:py-16">
+    <section className="relative overflow-hidden bg-background py-10 md:py-16">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div className="text-left">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-              Offers
-            </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground md:text-base">
-              Curated pharmacy essentials and special offers available right now
-            </p>
-          </div>
+        <div className="mb-8 flex flex-col items-center gap-2 text-center">
+          <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+            Offers
+          </h2>
+          <p className="max-w-xl text-sm text-muted-foreground md:text-base">
+            Curated pharmacy essentials and special offers available right now
+          </p>
           <Link
             href="/store?featured=true"
-            className="flex items-center gap-1 font-semibold text-primary hover:underline"
+            className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             <span>View All</span>
             <ArrowRight className="h-4 w-4" />
@@ -372,7 +372,7 @@ export function HomeOffersSection() {
               plugins={[plugin.current]}
               className="relative w-full"
             >
-              <CarouselContent className="-ml-4">
+              <CarouselContent className="-ml-4 py-2">
                 {offers.map((product) => (
                   <CarouselItem
                     key={product.id}
@@ -380,6 +380,8 @@ export function HomeOffersSection() {
                   >
                     <ProductCard
                       className="w-full"
+                      cardClassName="rounded-2xl border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50"
+                      showAmbientGlow={true}
                       variant="default"
                       orientation="vertical"
                       product={{

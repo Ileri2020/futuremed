@@ -82,8 +82,16 @@ export function HomeAssistanceSection() {
         className="bg-background py-10 md:py-16"
       >
         <div className="container mx-auto max-w-7xl px-4">
-          <div className="rounded-2xl border border-mint-border bg-mint p-5 text-mint-foreground md:p-8">
-            <div className="mx-auto max-w-2xl text-center">
+          <div className="relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-5 text-mint-foreground shadow-md shadow-accent/40 md:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent/50 blur-3xl"
+            />
+            <div className="relative z-10 mx-auto max-w-2xl text-center">
               <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-mint-border bg-background px-3 py-1 text-xs font-semibold text-primary">
                 <Stethoscope className="h-3.5 w-3.5" />
                 <span>Human Pharmacy Support</span>
@@ -125,24 +133,28 @@ export function HomeAssistanceSection() {
             </p>
 
             {/* Three Contact Options: WhatsApp, Call Us, Email */}
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="relative z-10 mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
               {/* WhatsApp */}
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+                />
+                <div className="relative z-10 flex items-start gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
                     <FaWhatsapp className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-foreground">WhatsApp</h3>
-                    <p className="text-sm text-muted-foreground">Chat with us</p>
+                    <p className="text-sm text-foreground/75">Chat with us</p>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-semibold text-primary">
+                <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
                   <span>{PHARMACY_PHONE_DISPLAY}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -151,18 +163,22 @@ export function HomeAssistanceSection() {
               {/* Call Us */}
               <a
                 href={`tel:${PHARMACY_PHONE_TEL}`}
-                className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+                />
+                <div className="relative z-10 flex items-start gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
                     <Phone className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-foreground">Call Us</h3>
-                    <p className="text-sm text-muted-foreground">Speak to support</p>
+                    <p className="text-sm text-foreground/75">Speak to support</p>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-semibold text-primary">
+                <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
                   <span>{PHARMACY_PHONE_DISPLAY}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -171,18 +187,22 @@ export function HomeAssistanceSection() {
               {/* Email */}
               <a
                 href={mailtoUrl}
-                className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-8 -right-8 z-0 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+                />
+                <div className="relative z-10 flex items-start gap-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
                     <Mail className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-foreground">Email</h3>
-                    <p className="text-sm text-muted-foreground">Send an enquiry</p>
+                    <p className="text-sm text-foreground/75">Send an enquiry</p>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3 text-xs font-semibold text-primary">
+                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
                   <span className="truncate">{supportEmail}</span>
                   <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -190,7 +210,7 @@ export function HomeAssistanceSection() {
             </div>
 
             {/* Prescription & Qualified Pharmacy Personnel Routing Banner */}
-            <div className="mt-6 flex flex-col gap-3 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative z-10 mt-6 flex flex-col gap-3 rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3 sm:items-center">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <FileCheck2 className="h-4 w-4" />

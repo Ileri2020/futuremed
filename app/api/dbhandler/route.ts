@@ -160,6 +160,30 @@ async function saveCategoryHealthConcern(categoryId: string, healthConcern: stri
   });
 }
 
+async function findCategoryIdsByHealthConcern(term: string): Promise<string[]> {
+  try {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const catMatchRes: any = await prisma.$runCommandRaw({
+      find: "Category",
+      filter: { healthConcern: { $regex: escaped, $options: "i" } },
+      projection: { _id: 1 },
+    });
+    return (catMatchRes?.cursor?.firstBatch || [])
+      .map((doc: any) => doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : ""))
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function formatConcernLabel(raw: string): string {
+  return raw
+    .trim()
+    .split(/\s+/)
+    .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : ""))
+    .join(" ");
+}
+
 // ==================== GET ====================
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -170,6 +194,190 @@ export async function GET(req: NextRequest) {
   const minimal = searchParams.get("minimal") === "true";
   const card = searchParams.get("card") === "true";
   const picker = searchParams.get("picker") === "true";
+
+  if (model === "doYouKnow") {
+    try {
+      const dykRes: any = await prisma.$runCommandRaw({
+        find: "DoYouKnow",
+        filter: { active: { $ne: false } },
+        sort: { order: 1, createdAt: 1 },
+        limit: Math.min(limit, 50),
+      });
+      const docs: any[] = dykRes?.cursor?.firstBatch || [];
+      return NextResponse.json(
+        docs.map((doc) => ({
+          id: doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : ""),
+          title: doc.title,
+          fact: doc.fact,
+          advice: doc.advice || "",
+          categoryTag: doc.categoryTag || "Pharmacy Tip",
+          order: typeof doc.order === "number" ? doc.order : 0,
+        }))
+      );
+    } catch (error) {
+      console.error("Failed to fetch DoYouKnow items:", error);
+      return NextResponse.json({ error: "Failed to load Do You Know items" }, { status: 500 });
+    }
+  }
+
+  if (model === "healthPack") {
+    try {
+      const packRes: any = await prisma.$runCommandRaw({
+        find: "HealthPack",
+        filter: { active: { $ne: false } },
+        sort: { createdAt: 1 },
+        limit: Math.min(limit, 50),
+      });
+      const packDocs: any[] = packRes?.cursor?.firstBatch || [];
+      const allProductIds = Array.from(
+        new Set(
+          packDocs.flatMap((doc) =>
+            Array.isArray(doc.productIds)
+              ? doc.productIds.map((pid: any) => pid?.$oid || (typeof pid === "string" ? pid : "")).filter(Boolean)
+              : []
+          )
+        )
+      );
+
+      const products =
+        allProductIds.length > 0
+          ? await prisma.product.findMany({
+              where: { id: { in: allProductIds } },
+              select: getProductCardSelect(["category", "brand", "stock"]),
+            })
+          : [];
+      const productMap = new Map(products.map((p) => [p.id, p]));
+
+      const hydrated = packDocs.map((doc) => {
+        const packId = doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : "");
+        const orderedIds: string[] = Array.isArray(doc.productIds)
+          ? doc.productIds.map((pid: any) => pid?.$oid || (typeof pid === "string" ? pid : "")).filter(Boolean)
+          : [];
+        const packProducts = orderedIds.map((pid) => productMap.get(pid)).filter(Boolean) as any[];
+        const fallbackImage = packProducts.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] || "/logo.png";
+
+        return {
+          id: packId,
+          name: doc.name,
+          description: doc.description || "",
+          image: doc.image || fallbackImage,
+          customImage: doc.image || null,
+          discount: typeof doc.discount === "number" ? doc.discount : 10,
+          categoryTag: doc.categoryTag || "Health Pack",
+          products: packProducts,
+        };
+      });
+
+      return NextResponse.json(hydrated);
+    } catch (error) {
+      console.error("Failed to fetch health packs:", error);
+      return NextResponse.json({ error: "Failed to load health packs" }, { status: 500 });
+    }
+  }
+
+  if (model === "healthConcern" && searchParams.get("summary") === "true") {
+    try {
+      const [concernMap, productDocs] = await Promise.all([
+        getCategoryHealthConcernMap(),
+        prisma.product.findMany({
+          where: { images: { isEmpty: false }, price: { gt: 0 } },
+          select: { id: true, categoryId: true, images: true },
+          orderBy: { createdAt: "desc" },
+          take: 1500,
+        }),
+      ]);
+
+      const productsByCategory = new Map<string, string[]>();
+      const productCountByCategory = new Map<string, number>();
+
+      for (const prod of productDocs) {
+        const cid = prod.categoryId;
+        const firstImg = Array.isArray(prod.images) ? prod.images[0] : "";
+        productCountByCategory.set(cid, (productCountByCategory.get(cid) || 0) + 1);
+        if (firstImg) {
+          if (!productsByCategory.has(cid)) productsByCategory.set(cid, []);
+          const existing = productsByCategory.get(cid)!;
+          if (existing.length < 12 && !existing.includes(firstImg)) {
+            existing.push(firstImg);
+          }
+        }
+      }
+
+      const concernBuckets = new Map<string, { name: string; images: string[]; productCount: number }>();
+
+      for (const [categoryId, concerns] of concernMap.entries()) {
+        const catImgs = productsByCategory.get(categoryId) || [];
+        const catProdCount = productCountByCategory.get(categoryId) || 0;
+        if (catImgs.length === 0) continue;
+
+        for (const rawConcern of concerns) {
+          const key = rawConcern.trim().toLowerCase();
+          if (!key) continue;
+          if (!concernBuckets.has(key)) {
+            concernBuckets.set(key, {
+              name: formatConcernLabel(key),
+              images: [],
+              productCount: 0,
+            });
+          }
+          const bucket = concernBuckets.get(key)!;
+          bucket.productCount += catProdCount;
+          for (const img of catImgs) {
+            if (bucket.images.length < 3 && !bucket.images.includes(img)) {
+              bucket.images.push(img);
+            }
+          }
+        }
+      }
+
+      const summaries = Array.from(concernBuckets.values())
+        .filter((item) => item.images.length > 0)
+        .sort((a, b) => {
+          if (b.images.length !== a.images.length) return b.images.length - a.images.length;
+          return b.productCount - a.productCount;
+        })
+        .slice(0, Math.min(limit, 30));
+
+      return NextResponse.json(summaries);
+    } catch (error) {
+      console.error("Failed to fetch health concern summary:", error);
+      return NextResponse.json({ error: "Failed to load health concerns" }, { status: 500 });
+    }
+  }
+
+  if (model === "doYouKnow") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    try {
+      const payload = await req.json();
+      const nowIso = { $date: new Date().toISOString() };
+      const title = String(payload?.title || "").trim();
+      const fact = String(payload?.fact || "").trim();
+      if (!title || !fact) {
+        return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
+      }
+      await prisma.$runCommandRaw({
+        insert: "DoYouKnow",
+        documents: [
+          {
+            title,
+            fact,
+            advice: payload?.advice ? String(payload.advice).trim() : "",
+            categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
+            order: Number(payload?.order || 0),
+            active: payload?.active !== false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          },
+        ],
+      });
+      return NextResponse.json({ success: true, title, fact });
+    } catch (err) {
+      console.error("Failed to create DoYouKnow:", err);
+      return NextResponse.json({ error: "Creation failed" }, { status: 500 });
+    }
+  }
 
   if (!model || !modelMap[model]) return NextResponse.json({ error: "Invalid model" }, { status: 400 });
 
@@ -317,7 +525,16 @@ export async function GET(req: NextRequest) {
         if (brand) where.brand = { name: { equals: brand.trim(), mode: 'insensitive' } };
         if (categoryId) where.categoryId = categoryId;
         if (categoryName) where.category = { name: { equals: categoryName.trim(), mode: 'insensitive' } };
-        if (concern) where.category = { name: { equals: concern.trim(), mode: 'insensitive' } };
+        const andClauses: any[] = [];
+        if (concern) {
+          const concernCatIds = await findCategoryIdsByHealthConcern(concern.trim());
+          andClauses.push({
+            OR: [
+              { category: { name: { equals: concern.trim(), mode: 'insensitive' } } },
+              ...(concernCatIds.length > 0 ? [{ categoryId: { in: concernCatIds } }] : []),
+            ],
+          });
+        }
         if (featuredOnly) where.Featured = { isNot: null };
         if (discountedOnly) {
           const visibilityFilter = isStaff
@@ -330,31 +547,26 @@ export async function GET(req: NextRequest) {
 
         const searchQuery = searchParams.get("query")?.trim();
         if (searchQuery) {
-          let matchedHealthConcernCatIds: string[] = [];
-          try {
-            const escaped = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            const catMatchRes: any = await prisma.$runCommandRaw({
-              find: "Category",
-              filter: { healthConcern: { $regex: escaped, $options: "i" } },
-              projection: { _id: 1 },
-            });
-            matchedHealthConcernCatIds = (catMatchRes?.cursor?.firstBatch || [])
-              .map((doc: any) => doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : ""))
-              .filter(Boolean);
-          } catch {
-            // noop
-          }
+          const matchedHealthConcernCatIds = await findCategoryIdsByHealthConcern(searchQuery);
 
-          where.OR = [
-            { name: { contains: searchQuery, mode: 'insensitive' } },
-            { description: { contains: searchQuery, mode: 'insensitive' } },
-            { brand: { name: { contains: searchQuery, mode: 'insensitive' } } },
-            { category: { name: { contains: searchQuery, mode: 'insensitive' } } },
-            { activeIngredients: { some: { name: { contains: searchQuery, mode: 'insensitive' } } } },
-            ...(matchedHealthConcernCatIds.length > 0
-              ? [{ categoryId: { in: matchedHealthConcernCatIds } }]
-              : []),
-          ];
+          andClauses.push({
+            OR: [
+              { name: { contains: searchQuery, mode: 'insensitive' } },
+              { description: { contains: searchQuery, mode: 'insensitive' } },
+              { brand: { name: { contains: searchQuery, mode: 'insensitive' } } },
+              { category: { name: { contains: searchQuery, mode: 'insensitive' } } },
+              { activeIngredients: { some: { name: { contains: searchQuery, mode: 'insensitive' } } } },
+              ...(matchedHealthConcernCatIds.length > 0
+                ? [{ categoryId: { in: matchedHealthConcernCatIds } }]
+                : []),
+            ],
+          });
+        }
+
+        if (andClauses.length === 1) {
+          Object.assign(where, andClauses[0]);
+        } else if (andClauses.length > 1) {
+          where.AND = andClauses;
         }
 
         if (searchParams.get("requireImages") === "true") {
@@ -555,6 +767,40 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
   }
 
+  if (model === "doYouKnow") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    try {
+      const payload = await req.json();
+      const nowIso = { $date: new Date().toISOString() };
+      const title = String(payload?.title || "").trim();
+      const fact = String(payload?.fact || "").trim();
+      if (!title || !fact) {
+        return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
+      }
+      await prisma.$runCommandRaw({
+        insert: "DoYouKnow",
+        documents: [
+          {
+            title,
+            fact,
+            advice: payload?.advice ? String(payload.advice).trim() : "",
+            categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
+            order: Number(payload?.order || 0),
+            active: payload?.active !== false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          },
+        ],
+      });
+      return NextResponse.json({ success: true, title, fact });
+    } catch (err) {
+      console.error("Failed to create DoYouKnow:", err);
+      return NextResponse.json({ error: "Creation failed" }, { status: 500 });
+    }
+  }
+
   if (!model || !modelMap[model]) return NextResponse.json({ error: "Invalid model" }, { status: 400 });
 
   const prismaModel = modelMap[model];
@@ -749,6 +995,40 @@ export async function PUT(req: NextRequest) {
   const model = searchParams.get("model");
   const session = await auth();
   const role = (session?.user as any)?.role || "visitor";
+
+  if (model === "doYouKnow") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    try {
+      const payload = await req.json();
+      const nowIso = { $date: new Date().toISOString() };
+      const title = String(payload?.title || "").trim();
+      const fact = String(payload?.fact || "").trim();
+      if (!title || !fact) {
+        return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
+      }
+      await prisma.$runCommandRaw({
+        insert: "DoYouKnow",
+        documents: [
+          {
+            title,
+            fact,
+            advice: payload?.advice ? String(payload.advice).trim() : "",
+            categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
+            order: Number(payload?.order || 0),
+            active: payload?.active !== false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          },
+        ],
+      });
+      return NextResponse.json({ success: true, title, fact });
+    } catch (err) {
+      console.error("Failed to create DoYouKnow:", err);
+      return NextResponse.json({ error: "Creation failed" }, { status: 500 });
+    }
+  }
 
   if (!model || !modelMap[model]) return NextResponse.json({ error: "Invalid model" }, { status: 400 });
 
