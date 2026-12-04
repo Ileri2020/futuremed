@@ -19,4 +19,11 @@ export const SnapPrescription = dynamic(()=>import("./SnapPrescription").then(mo
 export const NotificationUI = dynamic(()=>import("./NotificationUI").then(mod => mod.NotificationUI), { ssr: false, })
 export { SpecialOrderForm } from "./SpecialOrderForm"
 export { AddressEdit } from "./AddressEdit"
+export { CompactHeaderSearch } from "./CompactHeaderSearch"
+export { HeroBannerSection } from "./hero"
+export { HomeCategoriesSection, HomeOffersSection } from "./HomeCategoriesAndOffers"
+export { RecentlyViewedSection } from "./RecentlyViewedSection"
+export { HealthPacksCarousel } from "./HealthPacksCarousel"
+export { HomeAssistanceSection } from "./HomeAssistanceSection"
+export { HomeTrustAndInfoSection } from "./HomeTrustAndInfoSection"
  

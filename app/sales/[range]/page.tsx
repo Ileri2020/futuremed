@@ -9,9 +9,6 @@ import Link from "next/link"
 import { Printer, Trash2 } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt } from "@/lib/sales-receipts"
-import { isLocalDevelopment } from "@/lib/local-sales"
-import { readLocalSalesHistory, type LocalSalesHistoryItem } from "@/lib/local-sales-history"
-import { localDataChangedEvent } from "@/data/env"
 
 type SaleHistoryRow = {
   productName: string
@@ -41,8 +38,6 @@ type SaleHistory = {
   cashPaid?: number | null
   posPayment?: number | null
   change?: number | null
-  isLocal?: boolean
-  localSaleId?: string
 }
 
 export default function SalesHistoryPage({ params }: { params: Promise<{ range: string }> }) {
@@ -62,20 +57,14 @@ export default function SalesHistoryPage({ params }: { params: Promise<{ range: 
         .then((response) => response.json())
         .then((data) => {
           if (!active) return
-          const databaseSales = Array.isArray(data) ? data : []
-          const localSales: LocalSalesHistoryItem[] = isLocalDevelopment() ? readLocalSalesHistory(from || undefined, to || undefined) : []
-          setSales([...databaseSales, ...localSales])
+          setSales(Array.isArray(data) ? data : [])
         })
-        .catch(() => { if (active) setSales(isLocalDevelopment() ? readLocalSalesHistory(from || undefined, to || undefined) : []) })
+        .catch(() => { if (active) setSales([]) })
         .finally(() => { if (active) setLoading(false) })
     }
     loadSales()
-    window.addEventListener(localDataChangedEvent, loadSales)
-    window.addEventListener("storage", loadSales)
     return () => {
       active = false
-      window.removeEventListener(localDataChangedEvent, loadSales)
-      window.removeEventListener("storage", loadSales)
     }
   }, [from, to])
 
@@ -170,9 +159,9 @@ export default function SalesHistoryPage({ params }: { params: Promise<{ range: 
           <TableHeader><TableRow><TableHead className="w-[120px] max-w-[120px]">Date</TableHead><TableHead className="min-w-[180px]">Customer name</TableHead><TableHead className="min-w-[240px]">Products</TableHead><TableHead>Total</TableHead><TableHead>Payment</TableHead><TableHead>Cash</TableHead><TableHead>POS</TableHead><TableHead>Change</TableHead><TableHead>Receipt</TableHead>{isAdmin ? <TableHead>Delete</TableHead> : null}</TableRow></TableHeader>
           <TableBody>
             {loading ? <TableRow><TableCell colSpan={isAdmin ? 10 : 9}>Loading sales...</TableCell></TableRow> : sales.length === 0 ? <TableRow><TableCell colSpan={isAdmin ? 10 : 9}>No sales found.</TableCell></TableRow> : sales.map((sale, index) => (
-              <TableRow key={`${sale.id}-${index}`} role={isAdmin && !sale.isLocal ? "link" : undefined} tabIndex={isAdmin && !sale.isLocal ? 0 : undefined} className={sale.isLocal ? "bg-amber-500/[0.03]" : isAdmin ? "cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "hover:bg-muted/50"} onClick={() => { if (isAdmin && !sale.isLocal) router.push(`/sales?edit=${encodeURIComponent(sale.id)}`) }} onKeyDown={(event) => { if (isAdmin && !sale.isLocal && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); router.push(`/sales?edit=${encodeURIComponent(sale.id)}`) } }}>
+              <TableRow key={`${sale.id}-${index}`} role={isAdmin ? "link" : undefined} tabIndex={isAdmin ? 0 : undefined} className={isAdmin ? "cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "hover:bg-muted/50"} onClick={() => { if (isAdmin) router.push(`/sales?edit=${encodeURIComponent(sale.id)}`) }} onKeyDown={(event) => { if (isAdmin && event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); router.push(`/sales?edit=${encodeURIComponent(sale.id)}`) } }}>
                 <TableCell className="w-[120px] max-w-[120px] truncate">{sale.date ? format(new Date(sale.date), "MMM d, yyyy") : sale.rangeFrom && sale.rangeTo ? `${format(new Date(sale.rangeFrom), "MMM d, yyyy")} - ${format(new Date(sale.rangeTo), "MMM d, yyyy")}` : "-"}</TableCell>
-                <TableCell>{sale.customerName || "-"}{sale.isLocal ? <span className="ml-2 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-700">Local · pending sync</span> : null}</TableCell>
+                <TableCell>{sale.customerName || "-"}</TableCell>
                 <TableCell>{sale.products.join(", ") || "-"}</TableCell>
                 <TableCell>₦{Number(sale.total || 0).toLocaleString()}</TableCell>
                 <TableCell>{sale.paymentMethod || "-"}</TableCell>
@@ -181,11 +170,9 @@ export default function SalesHistoryPage({ params }: { params: Promise<{ range: 
                 <TableCell>₦{Number(sale.change || 0).toLocaleString()}</TableCell>
                 <TableCell><Button type="button" size="sm" variant="outline" onClick={(event) => { event.stopPropagation(); printSale(sale) }}><Printer className="mr-2 h-4 w-4" />Print</Button></TableCell>
                 {isAdmin ? <TableCell>
-                  {!sale.isLocal ? <>
                   <button type="button" title="Delete sale" className="rounded p-2 text-destructive hover:bg-destructive/10" onClick={(event) => { event.stopPropagation(); deleteSale(sale.id) }}>
                     <Trash2 className="h-4 w-4" />
                   </button>
-                  </> : <span className="text-xs text-muted-foreground">Sync first</span>}
                 </TableCell> : null}
               </TableRow>
             ))}

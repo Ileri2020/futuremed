@@ -4,6 +4,7 @@ import { CiShoppingCart, } from "react-icons/ci"
 import { IoMdHelp } from "react-icons/io";
 import { VscAccount } from "react-icons/vsc";
 import { IoFastFoodOutline } from "react-icons/io5";
+import { MdOutlineLocalGroceryStore } from "react-icons/md";
 
 export default {Links : [
     {
@@ -15,6 +16,11 @@ export default {Links : [
       name: <AiOutlineShop />,
       title: "Store",
       path: "/store",
+    },
+    {
+      name: <MdOutlineLocalGroceryStore />,
+      title: "Supermarket",
+      path: "/supermarket",
     },
     {
       name: <AiOutlineInfoCircle />,

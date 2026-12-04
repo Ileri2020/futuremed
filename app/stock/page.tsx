@@ -11,9 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tables, TableColumn, TableRow } from "@/components/myComponents/tables"
 import { toast } from "sonner"
 import { Check, Loader2, X } from "lucide-react"
-import { useLocalOperationMode } from "@/lib/local-operation-mode"
-import { readLocalProductCatalog } from "@/lib/local-sales"
-import { saveLocalStock } from "@/lib/local-stocks"
 
 const stockColumns: TableColumn[] = [
   { key: "sn", label: "S/N", type: "number", required: true, className: "w-10" },
@@ -92,7 +89,6 @@ const createBlankStockRow = () => ({
 })
 
 const StockPage = () => {
-  const { isLocal: localDev, mode: operationMode, ready: modeReady } = useLocalOperationMode()
   const [tableRows, setTableRows] = useState<TableRow[]>(
     () => Array.from({ length: 4 }, createBlankStockRow)
   )
@@ -122,14 +118,6 @@ const StockPage = () => {
   )
 
   useEffect(() => {
-    if (!modeReady) return
-    if (localDev && operationMode === "offline") {
-      const catalog = readLocalProductCatalog()
-      setCachedProducts(catalog?.productNames ?? [])
-      setSavedStockPricing(Object.fromEntries(Object.entries(catalog?.stockPricing ?? {}).map(([key, value]) => [key, value])))
-      setLoadingProducts(false)
-      return
-    }
     loadInventoryProducts()
     fetch("/api/inventory/stock")
       .then((response) => response.json())
@@ -157,7 +145,7 @@ const StockPage = () => {
       .then((res) => res.json())
       .then((data) => setCompanies(Array.isArray(data) ? data : []))
       .catch(() => setCompanies([]))
-  }, [localDev, operationMode, modeReady])
+  }, [])
 
   useEffect(() => {
     if (!Object.keys(savedStockPricing).length) return
@@ -426,7 +414,7 @@ const StockPage = () => {
     setTableRows(normalizedRows)
   }
 
-  const handleSubmit = async (saveMode: "online" | "offline" = operationMode) => {
+  const handleSubmit = async () => {
     if (saveState === "saving") return
     const validRows = tableRows.filter((row) => row.productName)
     const invalidRow = validRows.find((row) => {
@@ -447,21 +435,13 @@ const StockPage = () => {
 
     setSaveState("saving")
     try {
-      const saveOffline = localDev && saveMode === "offline" && !editId
-      if (saveOffline) {
-        const localId = typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`
-        saveLocalStock({ localId, savedAt: new Date().toISOString(), payload })
-      } else {
-        const result = await fetch(editId ? `/api/inventory/stock/${editId}` : "/api/inventory/stock", {
-          method: editId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        })
-        if (!result.ok) throw new Error("Failed to save stock")
-      }
-      toast.success(saveOffline ? "Stock intake saved locally. Sync it when online." : editId ? "Stock purchase updated" : "Stock saved successfully")
+      const result = await fetch(editId ? `/api/inventory/stock/${editId}` : "/api/inventory/stock", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      if (!result.ok) throw new Error("Failed to save stock")
+      toast.success(editId ? "Stock purchase updated" : "Stock saved successfully")
       setSaveState("saved")
       if (editId) {
         router.push("/stock")
@@ -637,17 +617,9 @@ const StockPage = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {localDev && !editId ? <>
-          <Button type="button" variant="default" onClick={() => void handleSubmit()} disabled={saveState === "saving" || saveState === "saved"}>
-            {saveState === "saving" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : saveState === "error" ? <X className="mr-2 h-4 w-4" /> : saveState === "saved" ? <Check className="mr-2 h-4 w-4" /> : null}
-            {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? `Retry ${operationMode}` : `Save stock ${operationMode}`}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void handleSubmit(operationMode === "online" ? "offline" : "online")} disabled={saveState === "saving" || saveState === "saved"}>
-            {saveState === "saving" ? "Saving…" : `Save ${operationMode === "online" ? "offline" : "online"} instead`}
-          </Button>
-        </> : <Button
+        <Button
           type="button"
-          onClick={() => void handleSubmit("online")}
+          onClick={() => void handleSubmit()}
           disabled={saveState === "saving" || saveState === "saved"}
           className={saveState === "error" ? "bg-red-600 text-white hover:bg-red-700" : saveState === "saved" ? "bg-green-600 text-white hover:bg-green-700" : ""}
         >
@@ -655,7 +627,7 @@ const StockPage = () => {
           {saveState === "saved" ? <><Check className="mr-2 h-4 w-4" />Saved</> : null}
           {saveState === "error" ? <><X className="mr-2 h-4 w-4" />{editId ? "Retry edit" : "Retry save"}</> : null}
           {saveState === "idle" ? (editId ? "Edit stock" : "Save stock") : null}
-        </Button>}
+        </Button>
         <span className="text-sm text-muted-foreground">Selected: {currentLabel}</span>
         <span className="text-sm font-medium">Total: ₦{tableRows.reduce((sum, row) => sum + (Number(row.costPrice) || 0), 0).toLocaleString()}</span>
         <Label htmlFor="amount-paid">Amount paid</Label>

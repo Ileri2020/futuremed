@@ -3,11 +3,10 @@ import React from "react";
 import { Facebook, Instagram, Linkedin, Twitter, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SEO_CONFIG } from "../../../app/layout";
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button";
 import { AffiliateDialog } from "./AffiliateDialog";
-import { appNameLower, instagramUrl, supportEmail } from "@/data/env";
+import { appNameLower, instagramUrl, SEO_CONFIG, supportEmail } from "@/data/env";
 
 export function Footer({ className }: { className?: string }) {
   const pathname = usePathname();

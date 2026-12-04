@@ -104,6 +104,62 @@ async function handleUpload(file: File | string) {
   return await cloudinary.v2.uploader.upload(dataURI, { resource_type: "auto" });
 }
 
+function parseHealthConcernList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return Array.from(
+      new Set(value.map((v) => String(v).trim().toLowerCase()).filter(Boolean))
+    );
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parseHealthConcernList(parsed);
+      } catch {
+        // Fallback to comma separation
+      }
+    }
+    return Array.from(
+      new Set(trimmed.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean))
+    );
+  }
+  return [];
+}
+
+async function getCategoryHealthConcernMap(): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  try {
+    const res: any = await prisma.$runCommandRaw({
+      find: "Category",
+      projection: { _id: 1, healthConcern: 1 },
+    });
+    const docs = res?.cursor?.firstBatch || [];
+    for (const doc of docs) {
+      const id = doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : "");
+      if (id) {
+        map.set(id, Array.isArray(doc.healthConcern) ? doc.healthConcern : []);
+      }
+    }
+  } catch (err) {
+    console.error("Failed to load category healthConcern map:", err);
+  }
+  return map;
+}
+
+async function saveCategoryHealthConcern(categoryId: string, healthConcern: string[]) {
+  await prisma.$runCommandRaw({
+    update: "Category",
+    updates: [
+      {
+        q: { _id: { $oid: categoryId } },
+        u: { $set: { healthConcern } },
+      },
+    ],
+  });
+}
+
 // ==================== GET ====================
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -224,14 +280,23 @@ export async function GET(req: NextRequest) {
       }
 
       if (model === "category") {
-        return NextResponse.json(await prisma.category.findMany({
-          take: limit,
-          skip: offset,
-          include: { 
-            products: { take: 3, select: { images: true } },
-            _count: { select: { products: true } }
-          }
-        }));
+        const [cats, concernMap] = await Promise.all([
+          prisma.category.findMany({
+            take: limit,
+            skip: offset,
+            include: { 
+              products: { take: 3, select: { images: true } },
+              _count: { select: { products: true } }
+            }
+          }),
+          getCategoryHealthConcernMap(),
+        ]);
+        return NextResponse.json(
+          cats.map((cat) => ({
+            ...cat,
+            healthConcern: concernMap.get(cat.id) ?? [],
+          }))
+        );
       }
 
       if (model === "product") {
@@ -242,8 +307,13 @@ export async function GET(req: NextRequest) {
         const includeParams = searchParams.get("include")?.split(",");
         const featuredOnly = searchParams.get("featured") === "true";
         const discountedOnly = searchParams.get("discounted") === "true";
+        const idsParam = searchParams.get("ids");
         
         const where: any = {};
+        if (idsParam) {
+          const ids = idsParam.split(",").map((s) => s.trim()).filter(Boolean);
+          if (ids.length > 0) where.id = { in: ids };
+        }
         if (brand) where.brand = { name: { equals: brand.trim(), mode: 'insensitive' } };
         if (categoryId) where.categoryId = categoryId;
         if (categoryName) where.category = { name: { equals: categoryName.trim(), mode: 'insensitive' } };
@@ -260,12 +330,30 @@ export async function GET(req: NextRequest) {
 
         const searchQuery = searchParams.get("query")?.trim();
         if (searchQuery) {
+          let matchedHealthConcernCatIds: string[] = [];
+          try {
+            const escaped = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const catMatchRes: any = await prisma.$runCommandRaw({
+              find: "Category",
+              filter: { healthConcern: { $regex: escaped, $options: "i" } },
+              projection: { _id: 1 },
+            });
+            matchedHealthConcernCatIds = (catMatchRes?.cursor?.firstBatch || [])
+              .map((doc: any) => doc?._id?.$oid || (typeof doc?._id === "string" ? doc._id : ""))
+              .filter(Boolean);
+          } catch {
+            // noop
+          }
+
           where.OR = [
             { name: { contains: searchQuery, mode: 'insensitive' } },
             { description: { contains: searchQuery, mode: 'insensitive' } },
             { brand: { name: { contains: searchQuery, mode: 'insensitive' } } },
             { category: { name: { contains: searchQuery, mode: 'insensitive' } } },
             { activeIngredients: { some: { name: { contains: searchQuery, mode: 'insensitive' } } } },
+            ...(matchedHealthConcernCatIds.length > 0
+              ? [{ categoryId: { in: matchedHealthConcernCatIds } }]
+              : []),
           ];
         }
 
@@ -314,11 +402,20 @@ export async function GET(req: NextRequest) {
       }
 
       if (model === "category") {
-        return NextResponse.json(await prisma.category.findMany({
-          take: limit,
-          include: { _count: { select: { products: true } } },
-          orderBy: { name: 'asc' }
-        }));
+        const [cats, concernMap] = await Promise.all([
+          prisma.category.findMany({
+            take: limit,
+            include: { _count: { select: { products: true } } },
+            orderBy: { name: 'asc' }
+          }),
+          getCategoryHealthConcernMap(),
+        ]);
+        return NextResponse.json(
+          cats.map((cat) => ({
+            ...cat,
+            healthConcern: concernMap.get(cat.id) ?? [],
+          }))
+        );
       }
 
       if (model === "brand") {
@@ -626,7 +723,20 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json(await prismaModel.create({ data: body }));
+    let pendingCategoryHealthConcern: string[] | null = null;
+    if (model === "category" && body.healthConcern !== undefined) {
+      pendingCategoryHealthConcern = parseHealthConcernList(body.healthConcern);
+      delete body.healthConcern;
+    }
+
+    const created = await prismaModel.create({ data: body });
+    if (model === "category" && created?.id) {
+      const concernsToSave = pendingCategoryHealthConcern ?? [];
+      await saveCategoryHealthConcern(created.id, concernsToSave);
+      return NextResponse.json({ ...created, healthConcern: concernsToSave });
+    }
+
+    return NextResponse.json(created);
   } catch (error) {
     console.error("Database POST error:", error);
     return NextResponse.json({ error: "Creation failed" }, { status: 500 });
@@ -770,11 +880,22 @@ export async function PUT(req: NextRequest) {
       };
     }
   }
+  let pendingCategoryHealthConcern: string[] | null = null;
+  if (model === "category" && updatedData.healthConcern !== undefined) {
+    pendingCategoryHealthConcern = parseHealthConcernList(updatedData.healthConcern);
+    delete updatedData.healthConcern;
+  }
+
   try {
-    return NextResponse.json(await prismaModel.update({
+    const updated = await prismaModel.update({
       where: { id: String(id) },
       data: updatedData,
-    }));
+    });
+    if (model === "category" && updated?.id && pendingCategoryHealthConcern !== null) {
+      await saveCategoryHealthConcern(updated.id, pendingCategoryHealthConcern);
+      return NextResponse.json({ ...updated, healthConcern: pendingCategoryHealthConcern });
+    }
+    return NextResponse.json(updated);
   } catch (error) {
     console.error("Database PUT error:", error);
     return NextResponse.json({ error: "Update failed" }, { status: 500 });

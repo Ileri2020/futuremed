@@ -26,9 +26,6 @@ import {
 } from "@/components/ui/table"
 import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge } from "lucide-react"
 import { toast } from "sonner"
-import { readLocalProductCatalog, readLocalStaffName } from "@/lib/local-sales"
-import { useLocalOperationMode } from "@/lib/local-operation-mode"
-import { readLocalCountCatalog, readLocalCountForDate, readLocalCounts, saveLocalDailyCount, saveLocalCountCatalog } from "@/lib/local-counts"
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
@@ -66,76 +63,7 @@ type ShelfItem = {
   columnTo?: number
 }
 
-type CachedStockRow = {
-  productName: string
-  carton?: boolean
-  cartonQty?: number | null
-  packsPerCarton?: number | null
-  pack?: boolean
-  packQty?: number | null
-  pcsCount?: number | null
-  pcsQty?: number | null
-  totalPcs?: number | null
-  pcsSalesPrice?: number | null
-  packSalesPrice?: number | null
-  cartonSalesPrice?: number | null
-  expiry?: string | null
-}
-
 const countProductKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
-
-function addOfflineStockProducts(products: ProductCountItem[], stockRows: CachedStockRow[]): ProductCountItem[] {
-  const byName = new Map(products.map((product) => [countProductKey(product.productName), { ...product }]))
-  const packSizes = new Map<string, number>()
-  const quantities = new Map<string, number>()
-
-  stockRows.forEach((stock) => {
-    const name = stock.productName?.trim()
-    const key = name ? countProductKey(name) : ""
-    if (!key) return
-    if (!byName.has(key)) {
-      byName.set(key, {
-        productName: name,
-        availablePieces: 0,
-        shortestExpiry: stock.expiry ?? null,
-        shelfId: null,
-        shelfName: null,
-        packsPerCarton: 0,
-        piecesPerPack: 0,
-        cartonEnabled: false,
-        packEnabled: false,
-        pcsSalesPrice: stock.pcsSalesPrice ?? undefined,
-        packSalesPrice: stock.packSalesPrice ?? undefined,
-        cartonSalesPrice: stock.cartonSalesPrice ?? undefined,
-        countedPcs: "",
-      })
-    }
-    const currentQuantity = quantities.get(key) ?? 0
-    const rowPieces = Number(stock.totalPcs) > 0
-      ? Number(stock.totalPcs)
-      : (Number(stock.cartonQty) || 0) * (Number(stock.packsPerCarton) || 1) * (Number(stock.pcsCount) || 1)
-        + (Number(stock.packQty) || 0) * (Number(stock.pcsCount) || 1)
-        + (Number(stock.pcsQty) || 0)
-    quantities.set(key, currentQuantity + rowPieces)
-    if (!packSizes.has(key) && stock.pack && Number(stock.packQty) > 0 && Number(stock.pcsCount) > 0) {
-      packSizes.set(key, Number(stock.pcsCount))
-    }
-  })
-
-  stockRows.forEach((stock) => {
-    const key = countProductKey(stock.productName || "")
-    const product = byName.get(key)
-    if (!product) return
-    if (product.availablePieces === 0) product.availablePieces = quantities.get(key) ?? 0
-    const piecesPerPack = packSizes.get(key) ?? product.piecesPerPack ?? 0
-    if (piecesPerPack > 0) {
-      product.piecesPerPack = piecesPerPack
-      product.packEnabled = true
-    }
-  })
-
-  return [...byName.values()].sort((left, right) => left.productName.localeCompare(right.productName))
-}
 
 function formatPcsToUnits(pcs: number, ppc: number, pCount: number, cartonEnabled: boolean, packEnabled: boolean): string {
   const absPcs = Math.abs(pcs)
@@ -166,9 +94,7 @@ function formatPcsToUnits(pcs: number, ppc: number, pCount: number, cartonEnable
 
 export default function StockCountPage() {
   const { data: session } = useSession()
-  const { isLocal: localDev, mode: operationMode, ready: modeReady } = useLocalOperationMode()
   const canMergeProducts = session?.user?.role === "admin" || session?.user?.role === "staff"
-    || (localDev && operationMode === "offline")
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get("edit")
@@ -216,37 +142,13 @@ export default function StockCountPage() {
   const tableTopRef = useRef<HTMLDivElement>(null)
   const nextCountOrderRef = useRef(0)
 
-  useEffect(() => { if (modeReady) void loadCountData() }, [editId, countDate, selectedShelfFilter, localDev, operationMode, modeReady])
+  useEffect(() => { void loadCountData() }, [editId, countDate, selectedShelfFilter])
 
   const loadCountData = async () => {
     setLoading(true)
     setDailyCountSaved(false)
     setEditingSavedCount(Boolean(editId))
     try {
-      if (localDev && operationMode === "offline" && !editId) {
-        const dateKey = format(countDate, "yyyy-MM-dd")
-        const cached = readLocalCountCatalog(dateKey, selectedShelfFilter) ?? readLocalCountCatalog(dateKey, ALL_PRODUCTS_OPTION)
-        const savedStocks = readLocalProductCatalog()?.stockRows ?? []
-        if (!cached && !savedStocks.length) throw new Error("No locally saved stock catalog. Use Get products while online to download products and stock pack sizes.")
-        const localCount = readLocalCountForDate(dateKey)
-        const savedLines = new Map(localCount?.payload.lines.map((line) => [line.productName.trim().toLowerCase(), line]) ?? [])
-        const cachedProducts = addOfflineStockProducts((cached?.products ?? []) as ProductCountItem[], savedStocks).map((item) => {
-          const product = item as ProductCountItem
-          const saved = savedLines.get(product.productName.trim().toLowerCase())
-          return {
-            ...product,
-            countOrder: saved?.countOrder ?? product.countOrder ?? null,
-            countedPcs: saved?.countedPcs ?? product.savedCountedPcs ?? "",
-            countedPacks: saved?.countedPacks ?? product.savedCountedPacks ?? null,
-            expiryInput: saved?.expiry?.slice(0, 10) || product.expiryInput || product.shortestExpiry?.split("T")[0] || "",
-          }
-        })
-        setProducts(cachedProducts)
-        setShelves((cached?.shelves ?? []) as ShelfItem[])
-        setDailyCountSaved(Boolean(localCount || cachedProducts.some((product) => product.countedPcs !== "" && product.countedPcs != null)))
-        nextCountOrderRef.current = Math.max(Number(cached?.maxCountOrder) || 0, ...cachedProducts.map((product) => Number(product.countOrder) || 0))
-        return
-      }
       let loadedShelves: ShelfItem[] = []
       const shelvesResponse = await fetch("/api/inventory/shelves")
       if (shelvesResponse.ok) {
@@ -259,14 +161,11 @@ export default function StockCountPage() {
         const response = await fetch(`/api/inventory/count?date=${format(countDate, "yyyy-MM-dd")}`)
         if (!response.ok) throw new Error("Unable to load count data")
         const data = await response.json()
-        const localCount = readLocalCountForDate(format(countDate, "yyyy-MM-dd"))
         const savedLines = new Map<string, any>()
         data.savedCount?.lines?.forEach((line: any) => savedLines.set(line.productName.trim().toLowerCase(), line))
-        localCount?.payload.lines.forEach((line) => savedLines.set(line.productName.trim().toLowerCase(), line))
-        const localOrders = getLocalCountOrders(format(countDate, "yyyy-MM-dd"))
         let nextProducts = (data.products || []).map((p: ProductCountItem) => ({
           ...p,
-          countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? localOrders.get(p.productName.trim().toLowerCase()) ?? null,
+          countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? null,
           countedPcs: savedLines.get(p.productName.trim().toLowerCase())?.countedPcs ?? p.savedCountedPcs ?? "",
           countedPacks: savedLines.get(p.productName.trim().toLowerCase())?.countedPacks ?? p.savedCountedPacks ?? null,
           expiryInput: (savedLines.get(p.productName.trim().toLowerCase())?.expiry || p.savedExpiry || p.shortestExpiry)?.split("T")[0] ?? "",
@@ -300,15 +199,9 @@ export default function StockCountPage() {
         }
         const nextShelves = Array.isArray(data.shelves) ? data.shelves : loadedShelves
         setProducts(nextProducts)
-        setDailyCountSaved(Boolean(data.savedCount || localCount))
-        nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0), ...[...localOrders.values()])
-        saveLocalCountCatalog({
-          date: format(countDate, "yyyy-MM-dd"),
-          shelfFilter: selectedShelfFilter,
-          products: nextProducts,
-          shelves: nextShelves,
-          maxCountOrder: Number(data.maxCountOrder) || 0,
-        })
+        setShelves(nextShelves)
+        setDailyCountSaved(Boolean(data.savedCount))
+        nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0))
         setLoading(false)
         return
       }
@@ -319,18 +212,15 @@ export default function StockCountPage() {
       const response = await fetch(`/api/inventory/count?${query.toString()}`)
       if (!response.ok) throw new Error("Unable to load count data")
       const data = await response.json()
-      const localCount = readLocalCountForDate(format(countDate, "yyyy-MM-dd"))
       const savedLines = new Map<string, any>()
       data.savedCount?.lines?.forEach((line: any) => savedLines.set(line.productName.trim().toLowerCase(), line))
-      localCount?.payload.lines.forEach((line) => savedLines.set(line.productName.trim().toLowerCase(), line))
-        const localOrders = getLocalCountOrders(format(countDate, "yyyy-MM-dd"))
-        let nextProducts = (data.products || []).map((p: ProductCountItem) => ({
-          ...p,
-          countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? localOrders.get(p.productName.trim().toLowerCase()) ?? null,
-          countedPcs: savedLines.get(p.productName.trim().toLowerCase())?.countedPcs ?? p.savedCountedPcs ?? "",
-          countedPacks: savedLines.get(p.productName.trim().toLowerCase())?.countedPacks ?? p.savedCountedPacks ?? null,
-          expiryInput: (savedLines.get(p.productName.trim().toLowerCase())?.expiry || p.savedExpiry || p.shortestExpiry)?.split("T")[0] ?? "",
-        }))
+      let nextProducts = (data.products || []).map((p: ProductCountItem) => ({
+        ...p,
+        countOrder: savedLines.get(p.productName.trim().toLowerCase())?.countOrder ?? p.countOrder ?? null,
+        countedPcs: savedLines.get(p.productName.trim().toLowerCase())?.countedPcs ?? p.savedCountedPcs ?? "",
+        countedPacks: savedLines.get(p.productName.trim().toLowerCase())?.countedPacks ?? p.savedCountedPacks ?? null,
+        expiryInput: (savedLines.get(p.productName.trim().toLowerCase())?.expiry || p.savedExpiry || p.shortestExpiry)?.split("T")[0] ?? "",
+      }))
       if (editId) {
         const savedResponse = await fetch(`/api/inventory/count?id=${editId}`)
         if (savedResponse.ok) {
@@ -359,38 +249,12 @@ export default function StockCountPage() {
         }
       }
       setProducts(nextProducts)
-      setDailyCountSaved(Boolean(data.savedCount || localCount))
-      nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0), ...[...localOrders.values()])
+      setDailyCountSaved(Boolean(data.savedCount))
+      nextCountOrderRef.current = Math.max(Number(data.maxCountOrder) || 0, ...nextProducts.map((product: ProductCountItem) => Number(product.countOrder) || 0))
       const nextShelves = Array.isArray(data.shelves) ? data.shelves : loadedShelves
       setShelves(nextShelves)
-      saveLocalCountCatalog({
-        date: format(countDate, "yyyy-MM-dd"),
-        shelfFilter: selectedShelfFilter,
-        products: nextProducts,
-        shelves: nextShelves,
-        maxCountOrder: Number(data.maxCountOrder) || 0,
-      })
     } catch {
-      const countDateKey = format(countDate, "yyyy-MM-dd")
-      const cached = readLocalCountCatalog(countDateKey, selectedShelfFilter)
-        ?? readLocalCountCatalog(countDateKey, ALL_PRODUCTS_OPTION)
-      if (cached) {
-        const localCount = readLocalCountForDate(countDateKey)
-        const savedLines = new Map(localCount?.payload.lines.map((line) => [line.productName.trim().toLowerCase(), line]) ?? [])
-        setProducts(cached.products.map((product) => ({
-          ...(product as ProductCountItem),
-          countOrder: savedLines.get((product as ProductCountItem).productName.trim().toLowerCase())?.countOrder ?? (product as ProductCountItem).countOrder ?? null,
-          countedPcs: savedLines.get((product as ProductCountItem).productName.trim().toLowerCase())?.countedPcs ?? (product as ProductCountItem).countedPcs ?? "",
-          countedPacks: savedLines.get((product as ProductCountItem).productName.trim().toLowerCase())?.countedPacks ?? (product as ProductCountItem).countedPacks ?? null,
-          expiryInput: savedLines.get((product as ProductCountItem).productName.trim().toLowerCase())?.expiry?.slice(0, 10) || (product as ProductCountItem).expiryInput || ((product as ProductCountItem).shortestExpiry ? (product as ProductCountItem).shortestExpiry!.split("T")[0] : ""),
-        })))
-        setDailyCountSaved(Boolean(localCount || cached.products.some((product) => (product as ProductCountItem).countedPcs !== "" && (product as ProductCountItem).countedPcs != null)))
-        nextCountOrderRef.current = Math.max(Number(cached.maxCountOrder) || 0, ...cached.products.map((product) => Number((product as ProductCountItem).countOrder) || 0), ...[...(localCount?.payload.lines.map((line) => line.countOrder ?? 0) ?? [])])
-        setShelves(cached.shelves as ShelfItem[])
-        toast.info(`Using locally cached stock data from ${new Date(cached.updatedAt).toLocaleString()}`)
-      } else {
-        toast.error("Unable to load stock products. Connect to the database once to cache count data for offline use.")
-      }
+      toast.error("Unable to load stock products")
     } finally {
       setLoading(false)
     }
@@ -451,8 +315,7 @@ export default function StockCountPage() {
   const handleCountChange = (productName: string, val: string, unit: "pcs" | "pack" = "pcs") => {
     setSaveState("idle")
     const currentProduct = products.find((product) => product.productName === productName)
-    const localOrder = getLocalCountOrders(format(countDate, "yyyy-MM-dd")).get(productName.trim().toLowerCase())
-    const countOrder = currentProduct?.countOrder ?? localOrder ?? (val !== "" ? ++nextCountOrderRef.current : null)
+    const countOrder = currentProduct?.countOrder ?? (val !== "" ? ++nextCountOrderRef.current : null)
     setProducts((prev) => prev.map((product) => {
       if (product.productName !== productName) return product
       const piecesPerPack = Number(product.piecesPerPack) || 0
@@ -472,19 +335,6 @@ export default function StockCountPage() {
   }
 
   const normalizeProductSearch = (value: string) => value.toLocaleLowerCase().replace(/[^a-z0-9]/g, "")
-
-  const getLocalCountOrders = (dateText: string) => {
-    const orders = new Map<string, number>()
-    readLocalCounts().filter((count) => count.payload.date === dateText).forEach((count) => {
-      count.payload.lines.forEach((line) => {
-        if (line.countOrder != null) {
-          const key = line.productName.trim().toLowerCase()
-          if (!orders.has(key) || (orders.get(key) ?? Number.MAX_SAFE_INTEGER) > line.countOrder) orders.set(key, line.countOrder)
-        }
-      })
-    })
-    return orders
-  }
 
   const handleShelfAssign = (productName: string, shelfId: string) => {
     const targetShelf = shelves.find((s) => s.id === shelfId)
@@ -568,7 +418,7 @@ export default function StockCountPage() {
     }
   }
 
-  const handleSaveStockCount = async (saveMode: "online" | "offline" = operationMode) => {
+  const handleSaveStockCount = async () => {
     setSaving(true)
     setSaveState("saving")
     try {
@@ -602,31 +452,17 @@ export default function StockCountPage() {
       const shelfName = selectedShelfFilter !== ADD_TO_SHELF_OPTION && selectedShelfFilter !== ALL_PRODUCTS_OPTION ? selectedShelfFilter : undefined
       const shelfId = shelfName ? shelves.find((shelf) => shelf.name === shelfName)?.id : undefined
       const payload = { date: format(countDate, "yyyy-MM-dd"), shelfName, shelfId, lines }
-      const saveOffline = saveMode === "offline" && localDev
-
-      if (saveOffline) {
-        const localId = typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`
-        saveLocalDailyCount({
-          localId,
-          savedAt: new Date().toISOString(),
-          staffName: readLocalStaffName() || session?.user?.name || "Local Staff",
-          payload,
-        })
-      } else {
-        const response = await fetch("/api/inventory/count", {
-          method: editId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: editId || undefined, ...payload }),
-        })
-        if (!response.ok) throw new Error()
-      }
+      const response = await fetch("/api/inventory/count", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editId || undefined, ...payload }),
+      })
+      if (!response.ok) throw new Error()
 
       setSaveState("saved")
       setDailyCountSaved(true)
       setEditingSavedCount(false)
-      toast.success(saveOffline ? "Stock count saved locally. Sync it when the database is available." : "Stock count session saved successfully")
+      toast.success("Stock count session saved successfully")
       if (editId) router.push(`/count/${format(countDate, "yyyy-MM-dd")}`)
     } catch {
       setSaveState("error")
@@ -1039,14 +875,7 @@ export default function StockCountPage() {
           <Button type="button" onClick={() => { setEditingSavedCount(true); setSaveState("idle") }} className="h-12 gap-2 rounded-full px-6 shadow-xl">
             <Check className="h-4 w-4" />Edit count for this day
           </Button>
-        ) : localDev ? <>
-          <Button type="button" variant="default" onClick={() => void handleSaveStockCount()} disabled={saving || saveState === "saved"} className="h-12 rounded-full px-5 shadow-xl">
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{editingSavedCount ? `Save edits ${operationMode}` : `Save ${operationMode}`}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void handleSaveStockCount(operationMode === "online" ? "offline" : "online")} disabled={saving || saveState === "saved"} className="h-12 gap-2 rounded-full px-5 shadow-xl">
-            {saving ? "Saving…" : `Save ${operationMode === "online" ? "offline" : "online"} instead`}
-          </Button>
-        </> : <Button type="button" onClick={() => void handleSaveStockCount("online")} disabled={saving || saveState === "saved"} className="h-12 gap-2 rounded-full px-6 shadow-xl">
+        ) : <Button type="button" onClick={() => void handleSaveStockCount()} disabled={saving || saveState === "saved"} className="h-12 gap-2 rounded-full px-6 shadow-xl">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{editingSavedCount ? "Save count edits" : "Save count"}
         </Button>}
       </div>

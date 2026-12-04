@@ -11,6 +11,7 @@ import { toast } from "sonner"
 import { HeartPulse, Loader2, MessageCircle, ShoppingCart } from "lucide-react"
 import { useAppContext } from "@/hooks/useAppContext"
 import { getProductPrice, PRICE_MARKUPS, formatPrice } from "@/lib/stock-pricing"
+import { recordViewedProduct } from "@/lib/browsing-history"
 import { Badge } from "@/components/ui/badge"
 import { FileText, AlertCircle, Star } from "lucide-react"
 import { ProductReviews } from "@/components/myComponents/subs/productReviews"
@@ -48,6 +49,7 @@ const Description = () => {
         const res = await fetch(`/api/dbhandler?model=product&id=${id}`);
         const data = await res.json();
         setProduct(data);
+        recordViewedProduct(data);
 
         // Fetch similar products (same category or brand)
         let simUrl = `/api/dbhandler?model=product`;

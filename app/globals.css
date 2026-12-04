@@ -41,8 +41,17 @@ body {
     --muted-foreground: 215 16% 47%;
     /* Dark forest green from logo as light mode accent */
     --accent: 142 44% 24%;
+    --accent-green: 142 44% 24%;
+    --accent-yellow: 43 83% 55%;
+    --mint: 143 44% 96%;
+    --mint-foreground: 142 44% 22%;
+    --mint-tint: 143 42% 91%;
+    --mint-border: 143 35% 90%;
+    --forest: 142 44% 24%;
+    --forest-deep: 144 46% 17%;
+    --forest-foreground: 210 40% 98%;
     /* Supporting sky blue accent for contrast */
-    --accent-secondary: 199 89% 48%;
+    --accent-secondary: 43 83% 55%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
@@ -73,7 +82,16 @@ body {
     --muted-foreground: 215 20% 70%;
     /* Bright golden yellow from logo as dark mode accent */
     --accent: 43 83% 55%;
-    --accent-secondary: 199 89% 66%;
+    --accent-green: 142 52% 45%;
+    --accent-yellow: 43 83% 55%;
+    --mint: 145 28% 12%;
+    --mint-foreground: 142 45% 90%;
+    --mint-tint: 145 30% 16%;
+    --mint-border: 145 25% 22%;
+    --forest: 142 44% 20%;
+    --forest-deep: 144 48% 13%;
+    --forest-foreground: 210 40% 98%;
+    --accent-secondary: 142 44% 24%;
     --accent-foreground: 222 47% 10%;
     --destructive: 0 65% 40%;
     --destructive-foreground: 210 40% 98%;

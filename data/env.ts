@@ -2,7 +2,7 @@
 export const serveraddr ="https://servesucco.onrender.com"
 
 // App Name & Branding
-export const name = "HealthClique"
+export const name = "Futuremed Pharmacy"
 export const companyName = `${name} Limited`
 export const appNameUpper = name.toUpperCase()
 export const appNameLower = name.toLowerCase()
@@ -26,7 +26,14 @@ export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 export const supportEmail = "healthcliquespecialties@gmail.com"
 export const instagramUrl = "https://www.instagram.com/healthclique_specialties?utm_source=qr"
 
-// Storage & Event Prefixes
-export const localDataChangedEvent = `${appSlug}:local-data-changed`
-export const localSalesChangedEvent = `${appSlug}:local-sales-changed`
-export const localModeChangedEvent = `${appSlug}:local-operation-mode-changed`
+export const SEO_CONFIG = {
+  description: "Your one stop shop for health needs",
+  fullName: name,
+  name,
+  slogan: "your health on click always",
+}
+
+export const SYSTEM_CONFIG = {
+  redirectAfterSignIn: "/dashboard/uploads",
+  redirectAfterSignUp: "/dashboard/uploads",
+}

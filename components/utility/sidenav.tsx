@@ -17,8 +17,6 @@ import { FlaskConical } from "lucide-react";
 import { useAppContext } from "@/hooks/useAppContext";
 import { signOut, useSession } from "next-auth/react";
 import { Login, Signup } from "../myComponents/subs";
-import { LocalSalesSyncButton } from "@/components/utility/LocalSalesSyncButton";
-import { LocalOperationModeToggle } from "@/components/utility/LocalOperationModeToggle";
 import { name } from "@/data/env";
 
 const inventoryLinks = [
@@ -77,7 +75,16 @@ const Sidenav = () => {
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col w-[300px] sm:w-[400px] p-0 gap-0 border-r-0 shadow-2xl">
                 <SheetHeader className="p-3 border-b bg-gradient-to-r from-primary/5 to-transparent">
-                    <SheetTitle className="text-left text-2xl font-black text-primary tracking-tighter italic">{name}</SheetTitle>
+                    <SheetTitle className="flex items-center gap-2.5 text-left text-2xl font-black text-primary tracking-tighter italic">
+                        <img
+                            src="/futuremed-icon.svg"
+                            alt={name}
+                            width={32}
+                            height={32}
+                            className="h-8 w-8 shrink-0 object-contain"
+                        />
+                        <span>{name}</span>
+                    </SheetTitle>
                 </SheetHeader>
                 
                 <div className="flex-1 overflow-y-auto px-2 md:px-4 py-2 space-y-1 scrollbar-hide">
@@ -105,8 +112,6 @@ const Sidenav = () => {
                     {/* Navigation Links */}
                     <div className="space-y-4">
                         <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground/60 px-2">Main Menu</h3>
-                        <LocalOperationModeToggle fullWidth />
-                        <LocalSalesSyncButton fullWidth />
                         <nav className="flex flex-col gap-1">
                             {navigationLinks.map((link, index) => (
                                 (() => {

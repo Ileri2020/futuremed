@@ -1,0 +1,346 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 571" width="1024" height="571" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Pharmacist consulting with customer</title>
+  <desc id="description">A male pharmacist in a white lab coat showing a digital tablet to a female customer across a pharmacy counter.</desc>
+
+  <defs>
+    <linearGradient id="wallBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7FCFA" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+    <linearGradient id="counterWood" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#DA9E79" />
+      <stop offset="60%" stop-color="#E4AE89" />
+      <stop offset="100%" stop-color="#CE8F6A" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background Wall -->
+  <rect width="1024" height="571" fill="url(#wallBg)" />
+
+  <!-- HANGING PHARMACY CROSS SIGN (Top Left) -->
+  <g id="pharmacy-sign">
+    <line x1="94" y1="0" x2="94" y2="28" stroke="#7584B5" stroke-width="4" />
+    <line x1="258" y1="0" x2="258" y2="28" stroke="#7584B5" stroke-width="4" />
+    <rect x="52" y="28" width="250" height="74" rx="10" fill="#C7E4DC" stroke="#A5CFC5" stroke-width="2" />
+    <!-- Capsule Plus Cross -->
+    <rect x="88" y="42" width="16" height="46" rx="8" fill="#2F377D" />
+    <rect x="73" y="57" width="46" height="16" rx="8" fill="#46B39B" />
+    <path d="M88 57 H104 V73 H88 Z" fill="#2A7A7B" />
+    <!-- Sign Bars -->
+    <rect x="142" y="43" width="138" height="13" rx="6.5" fill="#3B4287" />
+    <rect x="142" y="67" width="114" height="17" rx="8.5" fill="#46B39B" />
+  </g>
+
+  <!-- LEFT WALL SHELF -->
+  <g id="left-shelf">
+    <rect x="0" y="204" width="320" height="14" fill="#BFC7E2" />
+    <rect x="0" y="218" width="320" height="92" fill="#D8DEF0" />
+    <rect x="0" y="310" width="320" height="16" fill="#B6C0DC" />
+
+    <!-- Top Shelf Items -->
+    <rect x="40" y="156" width="32" height="48" rx="6" fill="#383E88" />
+    <rect x="46" y="146" width="20" height="10" rx="2" fill="#2A2F6E" />
+    <rect x="40" y="170" width="24" height="22" fill="#5D67B8" />
+
+    <rect x="86" y="152" width="32" height="52" rx="6" fill="#2E9685" />
+    <rect x="92" y="142" width="20" height="10" rx="2" fill="#237568" />
+    <rect x="98" y="166" width="20" height="24" fill="#CBECE4" />
+
+    <rect x="134" y="164" width="28" height="40" rx="5" fill="#EFE4D6" />
+    <rect x="139" y="154" width="18" height="10" rx="2" fill="#3D448C" />
+    <rect x="134" y="176" width="28" height="16" fill="#5CC0AA" />
+
+    <rect x="184" y="168" width="52" height="36" fill="#46B39B" />
+    <rect x="192" y="174" width="24" height="5" fill="#FFFFFF" />
+    <rect x="236" y="154" width="60" height="50" fill="#F2EAD9" />
+    <rect x="246" y="166" width="38" height="5" fill="#46B39B" />
+    <rect x="246" y="176" width="38" height="5" fill="#46B39B" />
+
+    <!-- Bottom Shelf Items -->
+    <rect x="28" y="246" width="58" height="64" fill="#46B39B" />
+    <path d="M28 278 C46 270 68 286 86 296 L86 310 L28 310 Z" fill="#6FD0BA" />
+    <rect x="38" y="254" width="24" height="5" fill="#FFFFFF" />
+
+    <rect x="104" y="246" width="38" height="64" fill="#F2EAD9" />
+    <polygon points="104,284 142,250 142,268 104,302" fill="#46B39B" />
+
+    <rect x="150" y="246" width="48" height="64" fill="#333A7E" />
+    <rect x="156" y="256" width="18" height="24" fill="#F2EAD9" />
+    <rect x="180" y="256" width="12" height="4" fill="#70D0BA" />
+
+    <rect x="212" y="274" width="56" height="36" fill="#46B39B" />
+    <rect x="220" y="284" width="34" height="5" fill="#FFFFFF" />
+  </g>
+
+  <!-- CENTER ARCHED PLANT ALCOVE -->
+  <g id="center-arch">
+    <path d="M472 340 L472 134 C472 78 518 32 574 32 C630 32 676 78 676 134 L676 340 Z" fill="#9DA7D3" />
+    <path d="M492 340 L492 136 C492 88 530 50 578 50 C626 50 666 88 666 136 L666 340 Z" fill="#EFF5FC" />
+    <!-- Shelf inside arch -->
+    <rect x="492" y="204" width="174" height="14" fill="#D5DDF0" />
+    <!-- Potted Plant -->
+    <path d="M548 170 L598 170 L592 204 L554 204 Z" fill="#333A7E" />
+    <rect x="546" y="168" width="54" height="10" rx="2" fill="#5D6AB0" />
+    <path d="M573 168 L573 94" stroke="#308C7B" stroke-width="3" stroke-linecap="round" />
+    <path d="M573 152 C554 146 540 132 542 114 C558 118 570 134 573 152 Z" fill="#3B9C88" />
+    <path d="M573 144 C592 138 606 126 604 108 C588 112 576 128 573 144 Z" fill="#4CB49E" />
+    <path d="M573 122 C556 116 544 102 548 86 C562 90 572 104 573 122 Z" fill="#4CB49E" />
+    <path d="M573 116 C590 110 602 96 598 80 C584 84 574 98 573 116 Z" fill="#3B9C88" />
+    <path d="M573 102 C564 86 566 68 574 56 C582 68 584 86 573 102 Z" fill="#57C0AA" />
+  </g>
+
+  <!-- RIGHT ARCHED PHARMACY SHELVING -->
+  <g id="right-arch-shelf">
+    <path d="M730 436 L730 124 C730 72 772 30 824 30 L1024 30 L1024 436 Z" fill="#A0A9D4" />
+    <path d="M750 436 L750 128 C750 82 786 44 832 44 L1024 44 L1024 436 Z" fill="#EFF5FC" />
+    <!-- Shelf Planks -->
+    <rect x="750" y="122" width="274" height="12" fill="#D5DDF0" />
+    <rect x="750" y="204" width="274" height="12" fill="#D5DDF0" />
+    <rect x="750" y="284" width="274" height="12" fill="#D5DDF0" />
+    <rect x="750" y="366" width="274" height="12" fill="#D5DDF0" />
+
+    <!-- Row 1 Items -->
+    <rect x="790" y="72" width="24" height="50" rx="5" fill="#363D88" />
+    <rect x="795" y="64" width="14" height="8" rx="2" fill="#2A2F6E" />
+    <rect x="790" y="88" width="18" height="22" fill="#6370BF" />
+
+    <rect x="824" y="74" width="28" height="48" rx="5" fill="#2E9685" />
+    <rect x="829" y="66" width="18" height="8" rx="2" fill="#363D88" />
+    <rect x="824" y="90" width="20" height="22" fill="#363D88" />
+
+    <polygon points="862,74 880,74 876,122 866,122" fill="#F2EAD9" />
+    <rect x="867" y="114" width="8" height="8" fill="#5CC0AA" />
+
+    <polygon points="894,72 918,72 924,122 888,122" fill="#D8EDE6" />
+    <ellipse cx="906" cy="94" rx="7" ry="9" fill="#57C0AA" />
+    <polygon points="928,72 952,72 958,122 922,122" fill="#333A7E" />
+    <ellipse cx="940" cy="94" rx="7" ry="9" fill="#70D0BA" />
+    <polygon points="962,72 986,72 992,122 956,122" fill="#46B39B" />
+    <ellipse cx="974" cy="94" rx="7" ry="9" fill="#F2EAD9" />
+
+    <!-- Row 2 Items -->
+    <rect x="780" y="166" width="54" height="38" fill="#F2EAD9" />
+    <rect x="786" y="174" width="26" height="5" fill="#46B39B" />
+    <circle cx="820" cy="186" r="5" fill="#46B39B" />
+    <rect x="844" y="160" width="66" height="44" fill="#46B39B" />
+    <rect x="852" y="170" width="38" height="22" fill="#DCEEE8" />
+    <circle cx="876" cy="181" r="6" fill="#363D88" />
+    <rect x="918" y="168" width="64" height="36" fill="#363D88" />
+    <rect x="926" y="176" width="40" height="16" fill="#6FD0BA" />
+
+    <!-- Row 3 Items -->
+    <rect x="794" y="256" width="16" height="28" fill="#46B39B" />
+    <polygon points="814,248 830,248 826,284 818,284" fill="#363D88" />
+    <polygon points="834,248 852,248 848,284 838,284" fill="#46B39B" />
+    <polygon points="856,248 872,248 868,284 860,284" fill="#363D88" />
+    <rect x="886" y="246" width="22" height="38" rx="4" fill="#5D67B8" />
+    <rect x="890" y="240" width="14" height="6" fill="#363D88" />
+    <rect x="914" y="246" width="22" height="38" rx="4" fill="#46B39B" />
+    <rect x="918" y="240" width="14" height="6" fill="#2E9685" />
+    <rect x="942" y="246" width="22" height="38" rx="4" fill="#363D88" />
+    <rect x="946" y="240" width="14" height="6" fill="#2A2F6E" />
+
+    <!-- Row 4 Items -->
+    <rect x="794" y="324" width="54" height="42" fill="#46B39B" />
+    <rect x="802" y="332" width="24" height="5" fill="#FFFFFF" />
+    <rect x="854" y="324" width="54" height="42" fill="#3B8D86" />
+    <path d="M854 344 C872 336 890 352 908 358 L908 366 L854 366 Z" fill="#6FD0BA" />
+    <polygon points="922,318 962,318 968,366 916,366" fill="#F2EAD9" />
+    <path d="M918 350 C936 336 952 346 968 366 L916 366 Z" fill="#363D88" />
+  </g>
+
+  <!-- MALE PHARMACIST (Standing Behind Counter) -->
+  <g id="pharmacist">
+    <!-- Dark Indigo Inner Shirt -->
+    <polygon points="326,204 384,218 422,456 322,462" fill="#363D8C" />
+
+    <!-- Right Arm (Behind Tablet) -->
+    <path d="M398 250 L460 288 L508 320 L544 334 L536 356 L490 344 L414 308 Z" fill="#E3EAF2" />
+
+    <!-- White Lab Coat Torso (extending behind counter) -->
+    <path d="M330 204 L288 226 C270 240 262 280 262 334 L264 474 L344 466 L344 268 Z" fill="#FFFFFF" />
+    <path d="M388 214 L428 236 L444 446 L396 456 L390 270 Z" fill="#FFFFFF" />
+    <!-- Coat Lapels -->
+    <polygon points="330,204 344,264 328,284 308,242 322,224" fill="#EEF3F8" stroke="#BAC5D8" stroke-width="1.2" />
+    <polygon points="388,214 398,272 416,292 424,250 408,232" fill="#EEF3F8" stroke="#BAC5D8" stroke-width="1.2" />
+
+    <!-- Neck (tucked cleanly under jawline) -->
+    <path d="M348 184 L382 184 L386 226 C374 238 354 236 342 218 Z" fill="#F3A281" />
+    <path d="M352 194 C362 204 374 206 382 200" fill="#D98366" />
+
+    <!-- Head -->
+    <path d="M352 114 C352 92 424 92 426 130 C428 158 422 184 406 200 C392 212 368 208 356 192 C346 178 348 138 352 114 Z" fill="#F3A281" />
+    <!-- Ear -->
+    <path d="M352 146 C340 144 338 160 346 168 C351 172 356 170 358 166" fill="#F3A281" stroke="#D98366" stroke-width="1.2" />
+
+    <!-- Hair -->
+    <path d="M348 162 C336 154 328 136 332 114 C336 86 364 74 396 80 C420 84 434 100 430 120 C414 114 396 112 374 118 C368 124 364 136 362 146 L354 146 C350 144 348 152 348 162 Z" fill="#1C245C" />
+    <path d="M346 106 C366 88 396 86 418 98" stroke="#303D8C" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+
+    <!-- Face Features -->
+    <path d="M376 136 C382 132 390 132 394 136" stroke="#1C245C" stroke-width="3" stroke-linecap="round" />
+    <path d="M408 138 C412 134 418 135 422 139" stroke="#1C245C" stroke-width="2.8" stroke-linecap="round" />
+    <ellipse cx="386" cy="149" rx="3.4" ry="4" fill="#1C245C" />
+    <ellipse cx="414" cy="150" rx="3.2" ry="3.8" fill="#1C245C" />
+    <!-- Nose -->
+    <path d="M404 150 L410 166 C410 169 406 170 402 169" stroke="#D17C5E" stroke-width="2" stroke-linecap="round" fill="none" />
+    <!-- Smile -->
+    <path d="M380 176 C389 180 400 180 406 176 C402 186 394 190 388 188 C382 186 380 182 380 176 Z" fill="#FFFFFF" stroke="#C96F56" stroke-width="1.2" />
+
+    <!-- Glasses -->
+    <g stroke="#202860" stroke-width="2.4" fill="none">
+      <rect x="372" y="139" width="25" height="20" rx="8" fill="#FFFFFF" fill-opacity="0.12" />
+      <rect x="403" y="140" width="22" height="19" rx="7" fill="#FFFFFF" fill-opacity="0.12" />
+      <line x1="397" y1="148" x2="403" y2="148" />
+      <line x1="354" y1="146" x2="372" y2="148" />
+    </g>
+
+    <!-- DIGITAL TABLET -->
+    <g id="tablet" transform="translate(0 -6)">
+      <polygon points="520,248 614,270 572,380 486,356" fill="#232B63" />
+      <polygon points="518,244 612,266 570,376 484,352" fill="#3AB098" />
+      <polygon points="524,254 602,272 565,368 494,348" fill="#FFFFFF" />
+      <g transform="translate(528 272) rotate(14)">
+        <rect x="0" y="0" width="16" height="16" rx="2" fill="#464E9B" />
+        <polygon points="24,16 34,0 44,16" fill="#46B39B" />
+        <circle cx="58" cy="8" r="8" fill="#464E9B" />
+
+        <circle cx="4" cy="28" r="2.5" fill="#46B39B" />
+        <rect x="10" y="26.5" width="18" height="3" rx="1.5" fill="#9BB6CE" />
+        <circle cx="4" cy="36" r="2.5" fill="#464E9B" />
+        <rect x="10" y="34.5" width="14" height="3" rx="1.5" fill="#9BB6CE" />
+        <circle cx="4" cy="44" r="2.5" fill="#46B39B" />
+        <rect x="10" y="42.5" width="20" height="3" rx="1.5" fill="#9BB6CE" />
+
+        <rect x="34" y="24" width="34" height="22" rx="3" fill="#E6F3F0" />
+        <polygon points="38,42 46,28 54,42" fill="#3A428A" />
+        <circle cx="60" cy="35" r="5" fill="#46B39B" />
+
+        <circle cx="40" cy="58" r="7" stroke="#46B39B" stroke-width="3.5" />
+        <circle cx="58" cy="58" r="7" stroke="#3A428A" stroke-width="3.5" />
+      </g>
+    </g>
+
+    <!-- Hand Holding Right Edge of Tablet -->
+    <g id="tablet-right-hand" transform="translate(0 -6)" fill="#F3A281">
+      <rect x="574" y="316" width="16" height="7" rx="3.5" transform="rotate(14 582 319)" />
+      <rect x="572" y="325" width="16" height="7" rx="3.5" transform="rotate(14 580 328)" />
+      <rect x="569" y="334" width="15" height="7" rx="3.5" transform="rotate(14 576 337)" />
+    </g>
+
+    <!-- Left Foreground Arm & Gesturing Open Hand -->
+    <g id="pharmacist-left-arm">
+      <path d="M294 236 C276 286 274 342 292 384 C300 400 318 406 340 398 L406 364 L394 336 L332 356 C322 330 320 294 324 258 Z" fill="#FFFFFF" />
+      <path d="M276 334 C284 366 300 388 340 380 L402 350 L406 364 L340 398 C318 406 300 400 292 384 Z" fill="#DCE5F0" />
+      <path d="M396 338 L418 324 C424 316 430 310 434 312 C436 314 432 320 426 326 L450 314 C455 312 458 317 452 321 L432 332 L456 324 C461 323 462 328 456 331 L434 340 L452 335 C456 335 456 340 450 343 L424 352 C414 356 404 356 398 352 Z" fill="#F3A281" />
+    </g>
+  </g>
+
+  <!-- PHARMACY COUNTER (In front of Pharmacist, behind Customer) -->
+  <g id="counter">
+    <!-- Counter Front Body -->
+    <polygon points="116,470 818,450 812,571 124,571" fill="#262869" />
+    <!-- Teal Accent Stripe under Lip -->
+    <path d="M116 470 C166 500 248 518 370 526 L816 502 L816 492 L370 516 C248 508 166 490 116 462 Z" fill="#46B39B" />
+    <!-- Right Rounded Mint Decorative Panel -->
+    <path d="M402 571 L402 544 C402 528 416 516 434 514 L782 486 C798 485 810 496 810 512 L810 571 Z" fill="#90C7B9" />
+    <path d="M412 571 L412 548 C412 534 424 524 440 522 L776 496 C790 495 800 505 800 518 L800 571 Z" fill="#C4EAE0" />
+
+    <!-- Counter Top Rounded Slab -->
+    <path d="M106 462 C104 452 118 442 152 432 L494 374 C536 368 624 370 694 378 L804 396 C826 400 834 416 822 426 L444 504 C394 514 294 512 204 494 C138 480 108 470 106 462 Z" fill="url(#counterWood)" />
+    <path d="M106 462 C110 472 140 482 204 496 C294 514 394 516 444 506 L824 426 L824 438 L444 518 C394 528 294 526 204 508 C138 494 106 482 106 472 Z" fill="#C2815D" />
+    <!-- Wood Grain Lines -->
+    <path d="M180 468 C240 456 320 464 380 482" stroke="#BC7C57" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+    <path d="M450 454 C520 442 600 452 670 436" stroke="#BC7C57" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+
+    <!-- Countertop Items (Left) -->
+    <g id="counter-vase">
+      <ellipse cx="198" cy="450" rx="16" ry="4" fill="#9E6242" opacity="0.45" />
+      <path d="M198 384 L198 332" stroke="#2E8C7A" stroke-width="2.5" stroke-linecap="round" />
+      <path d="M198 370 C180 364 170 350 172 334 C186 338 196 352 198 370 Z" fill="#46B39B" />
+      <path d="M198 362 C214 356 224 342 222 326 C208 330 200 344 198 362 Z" fill="#3B9C88" />
+      <path d="M198 340 C190 326 192 312 198 302 C206 312 208 326 198 340 Z" fill="#57C0AA" />
+      <path d="M188 386 L208 386 L216 426 C218 442 208 450 198 450 C188 450 178 442 180 426 Z" fill="#A0A8D6" />
+      <path d="M200 386 L208 386 L216 426 C218 442 208 450 198 450 Z" fill="#7D88C4" opacity="0.6" />
+    </g>
+
+    <g id="counter-tall-bottle">
+      <ellipse cx="246" cy="462" rx="17" ry="4" fill="#9E6242" opacity="0.45" />
+      <path d="M232 390 L260 390 L260 458 C260 462 232 462 232 458 Z" fill="#46B39B" />
+      <rect x="232" y="406" width="28" height="26" fill="#C7E4DC" />
+      <rect x="234" y="380" width="24" height="10" rx="2" fill="#8C97CE" />
+    </g>
+
+    <g id="counter-jar">
+      <path d="M274 432 L302 432 L302 454 C302 457 274 457 274 454 Z" fill="#353B7E" />
+      <rect x="274" y="438" width="28" height="10" fill="#F2EAD9" />
+      <rect x="276" y="424" width="24" height="8" rx="2" fill="#46B39B" />
+    </g>
+
+    <g id="counter-cube">
+      <polygon points="310,456 336,464 362,456 362,442 336,434 310,442" fill="#46B39B" />
+      <polygon points="310,442 336,450 362,442 336,434" fill="#75D4BE" />
+      <polygon points="336,450 362,442 362,456 336,464" fill="#353B7E" />
+      <circle cx="336" cy="428" r="12" fill="#D5ECE5" />
+    </g>
+
+    <g id="counter-tent">
+      <polygon points="528,450 550,424 562,454" fill="#353B7E" />
+      <polygon points="550,424 576,448 562,454" fill="#F2EAD9" />
+      <polygon points="546,434 560,448 552,452" fill="#46B39B" />
+    </g>
+  </g>
+
+  <!-- FEMALE CUSTOMER (In front of Counter) -->
+  <g id="customer">
+    <!-- Dark Navy Trousers / Lower Body -->
+    <polygon points="656,434 762,434 756,571 644,571" fill="#232964" />
+    <path d="M718 440 L762 440 L756 571 L716 571 Z" fill="#32397A" />
+
+    <!-- Hair Back Bun -->
+    <circle cx="752" cy="224" r="24" fill="#1C245C" />
+
+    <!-- Green Sweater -->
+    <path d="M684 264 L744 254 C766 258 784 282 786 324 L782 444 C742 458 682 454 644 436 L654 314 Z" fill="#46A67D" />
+    <!-- Ribbed Crew Neckline -->
+    <path d="M682 264 C698 278 726 276 746 254 L750 266 C728 292 696 292 678 274 Z" fill="#358C68" />
+    <g stroke="#297354" stroke-width="1.5">
+      <line x1="690" y1="270" x2="688" y2="280" />
+      <line x1="700" y1="274" x2="699" y2="284" />
+      <line x1="710" y1="275" x2="710" y2="285" />
+      <line x1="720" y1="273" x2="721" y2="283" />
+      <line x1="730" y1="269" x2="732" y2="278" />
+    </g>
+
+    <!-- Neck -->
+    <path d="M688 232 L724 232 L726 268 C714 280 696 278 686 264 Z" fill="#C7775E" />
+    <path d="M688 242 C698 250 712 250 724 242" fill="#A65C46" />
+
+    <!-- Head (Profile Facing Left) -->
+    <path d="M666 154 C676 138 730 138 734 178 C736 206 726 230 706 242 C688 250 666 244 656 226 C650 214 652 198 654 188 L649 195 C647 197 645 194 649 188 L656 174 C658 164 662 158 666 154 Z" fill="#C7775E" />
+    <!-- Ear & Pearl Earring -->
+    <path d="M708 198 C718 196 722 208 716 218 C712 222 706 220 704 216" fill="#C7775E" stroke="#A65C46" stroke-width="1.2" />
+    <circle cx="708" cy="222" r="4" fill="#FFFFFF" />
+
+    <!-- Hair Crown -->
+    <path d="M652 178 C646 164 652 144 672 136 C700 126 742 138 748 174 C752 198 742 216 726 222 L718 202 C714 190 704 186 694 188 C684 174 668 168 652 178 Z" fill="#1C245C" />
+    <path d="M664 150 C684 138 712 140 732 156" stroke="#303D8C" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+
+    <!-- Face Features -->
+    <path d="M658 180 C662 177 668 177 672 180" stroke="#1C245C" stroke-width="2.6" stroke-linecap="round" />
+    <ellipse cx="664" cy="191" rx="3.2" ry="3.8" fill="#1C245C" />
+    <path d="M658 214 C664 218 672 217 676 213" fill="#FFFFFF" stroke="#9C4D3A" stroke-width="1.2" />
+
+    <!-- Crossbody Purse Strap & Bag -->
+    <path d="M664 316 C684 352 704 388 718 418" stroke="#252C68" stroke-width="6" stroke-linecap="round" />
+    <g id="purse">
+      <rect x="676" y="422" width="76" height="62" rx="14" fill="#328E6A" />
+      <path d="M676 436 C676 426 686 420 698 420 L730 420 C742 420 752 426 752 436 L752 448 C734 460 694 460 676 448 Z" fill="#E9C7B5" />
+      <rect x="708" y="452" width="10" height="8" rx="2" fill="#328E6A" />
+    </g>
+
+    <!-- Customer Left Arm & Hand Resting Near Counter -->
+    <path d="M744 282 C768 308 776 352 762 396 C754 416 732 424 708 420 L654 412 L658 386 L724 388 C732 362 730 326 724 298 Z" fill="#3C9A73" />
+    <path d="M658 388 C646 382 632 384 624 390 C618 394 618 402 624 406 C632 412 646 414 656 410 Z" fill="#C7775E" />
+  </g>
+</svg>

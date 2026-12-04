@@ -58,9 +58,10 @@ import { getStoredAffiliateReferral } from '@/lib/affiliate-tracking';
 type CartClientProps = {
   className?: string;
   cart?: any;
+  trigger?: React.ReactNode;
 };
 
-export function CartClient({ className, cart: _unusedCart }: CartClientProps) {
+export function CartClient({ className, cart: _unusedCart, trigger }: CartClientProps) {
   const { items, removeItem, clearCart, subtotal, updateQuantity, itemCount } = useCart();
   const { user, setUser, checkoutData, setCheckoutData } = useAppContext();
 
@@ -742,22 +743,26 @@ export function CartClient({ className, cart: _unusedCart }: CartClientProps) {
     </div>
   );
 
+  const effectiveTrigger = trigger ?? CartTrigger;
+
   if (!isMounted) {
     return (
       <div className={cn("relative", className)}>
-        <Button
-          aria-label="Open cart"
-          className="relative h-10 w-10 rounded-full"
-          size="icon"
-          variant="outline"
-        >
-          <ShoppingCart className="h-5 w-5" />
-          {itemCount > 0 && (
-            <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-[10px] font-black" variant="default">
-              {itemCount}
-            </Badge>
-          )}
-        </Button>
+        {trigger ?? (
+          <Button
+            aria-label="Open cart"
+            className="relative h-10 w-10 rounded-full"
+            size="icon"
+            variant="outline"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {itemCount > 0 && (
+              <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-[10px] font-black" variant="default">
+                {itemCount}
+              </Badge>
+            )}
+          </Button>
+        )}
       </div>
     );
   }
@@ -766,7 +771,7 @@ export function CartClient({ className, cart: _unusedCart }: CartClientProps) {
     <div className={cn("relative", className)}>
       {isDesktop ? (
         <Sheet onOpenChange={setIsOpen} open={isOpen}>
-          <SheetTrigger asChild>{CartTrigger}</SheetTrigger>
+          <SheetTrigger asChild>{effectiveTrigger}</SheetTrigger>
           <SheetContent className="flex w-[400px] flex-col p-0">
             <SheetHeader className="hidden">
               <SheetTitle>Shopping Cart</SheetTitle>
@@ -778,7 +783,7 @@ export function CartClient({ className, cart: _unusedCart }: CartClientProps) {
         </Sheet>
       ) : (
         <Drawer onOpenChange={setIsOpen} open={isOpen}>
-          <DrawerTrigger asChild>{CartTrigger}</DrawerTrigger>
+          <DrawerTrigger asChild>{effectiveTrigger}</DrawerTrigger>
           <DrawerContent className="h-[95vh] p-0 flex flex-col">
             <DrawerHeader className="hidden">
               <DrawerTitle>Shopping Cart</DrawerTitle>

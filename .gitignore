@@ -41,9 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# inventory app
-/inventory/node_modules/
-/inventory/.next/
 /inventory/.env
 /inventory/.env.*
 !/inventory/.env.example
@@ -56,5 +53,8 @@ next-env.d.ts
 /inventory/prisma/*.db*
 inventory/prisma/*.db
 inventory/prisma/*.db-journal
+
+
+
 /bin/inventory/node_modules/
 /bin/inventory/.next/

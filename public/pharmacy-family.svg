@@ -1,0 +1,404 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 190 760 760" width="760" height="760" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Pharmacist helping a family</title>
+  <desc id="description">A pharmacist holding a clipboard speaking with a family of four in front of stocked pharmacy shelves.</desc>
+
+  <!-- Floor base shadow line -->
+  <rect x="164" y="908" width="698" height="10" rx="2" fill="#EAEAEA" />
+
+  <!-- PHARMACY SHELVING CABINET (3 BAYS) -->
+  <g id="pharmacy-cabinet">
+    <!-- Plinth / Recessed Base -->
+    <rect x="192" y="878" width="644" height="30" fill="#BABBBF" />
+    <!-- Outer Frame -->
+    <rect x="172" y="216" width="684" height="668" fill="#D5DBDB" />
+
+    <!-- 3 Recessed Blue-Teal Shelf Bays -->
+    <rect x="196" y="238" width="200" height="476" fill="#83AAB9" />
+    <rect x="416" y="238" width="200" height="476" fill="#83AAB9" />
+    <rect x="636" y="238" width="198" height="476" fill="#83AAB9" />
+
+    <!-- Shelf Planks (5 rows across all 3 bays) -->
+    <rect x="196" y="308" width="200" height="14" fill="#EFEFEF" />
+    <rect x="416" y="308" width="200" height="14" fill="#EFEFEF" />
+    <rect x="636" y="308" width="198" height="14" fill="#EFEFEF" />
+
+    <rect x="196" y="394" width="200" height="14" fill="#EFEFEF" />
+    <rect x="416" y="394" width="200" height="14" fill="#EFEFEF" />
+    <rect x="636" y="394" width="198" height="14" fill="#EFEFEF" />
+
+    <rect x="196" y="492" width="200" height="14" fill="#EFEFEF" />
+    <rect x="416" y="492" width="200" height="14" fill="#EFEFEF" />
+    <rect x="636" y="492" width="198" height="14" fill="#EFEFEF" />
+
+    <rect x="196" y="610" width="200" height="14" fill="#EFEFEF" />
+    <rect x="416" y="610" width="200" height="14" fill="#EFEFEF" />
+    <rect x="636" y="610" width="198" height="14" fill="#EFEFEF" />
+
+    <rect x="196" y="704" width="200" height="12" fill="#EFEFEF" />
+    <rect x="416" y="704" width="200" height="12" fill="#EFEFEF" />
+    <rect x="636" y="704" width="198" height="12" fill="#EFEFEF" />
+
+    <!-- Lower Cabinet Doors (2 doors per bay) -->
+    <g fill="#EFEFEF">
+      <rect x="196" y="718" width="98" height="144" />
+      <rect x="298" y="718" width="98" height="144" />
+      <rect x="416" y="718" width="98" height="144" />
+      <rect x="518" y="718" width="98" height="144" />
+      <rect x="636" y="718" width="97" height="144" />
+      <rect x="737" y="718" width="97" height="144" />
+    </g>
+    <!-- Cabinet Door Handles -->
+    <g fill="#C9CECE">
+      <rect x="282" y="768" width="6" height="36" rx="2" />
+      <rect x="308" y="768" width="6" height="36" rx="2" />
+      <rect x="502" y="768" width="6" height="36" rx="2" />
+      <rect x="528" y="768" width="6" height="36" rx="2" />
+      <rect x="721" y="768" width="6" height="36" rx="2" />
+      <rect x="747" y="768" width="6" height="36" rx="2" />
+    </g>
+
+    <!-- SHELF ITEMS: BAY 1 (x: 196..396) & BAY 2 (x: 416..616) -->
+    <!-- Row 1 Items -->
+    <g id="bay1-row1">
+      <!-- 3 Teal Bottles -->
+      <rect x="200" y="274" width="16" height="34" rx="3" fill="#62888B" />
+      <rect x="203" y="268" width="10" height="6" rx="1" fill="#EFEFEF" />
+      <rect x="200" y="284" width="16" height="14" fill="#EFEFEF" />
+      <rect x="220" y="274" width="16" height="34" rx="3" fill="#62888B" />
+      <rect x="223" y="268" width="10" height="6" rx="1" fill="#EFEFEF" />
+      <rect x="220" y="284" width="16" height="14" fill="#EFEFEF" />
+      <rect x="240" y="274" width="16" height="34" rx="3" fill="#62888B" />
+      <rect x="243" y="268" width="10" height="6" rx="1" fill="#EFEFEF" />
+      <rect x="240" y="284" width="16" height="14" fill="#EFEFEF" />
+      <!-- White Box + Wide Box + Small Vials -->
+      <rect x="266" y="274" width="22" height="34" fill="#EFEFEF" />
+      <rect x="268" y="280" width="18" height="14" fill="#62888B" />
+      <rect x="271" y="284" width="12" height="2.5" fill="#EFEFEF" />
+      <rect x="271" y="289" width="8" height="2" fill="#EFEFEF" />
+      <rect x="292" y="268" width="54" height="40" fill="#EFEFEF" />
+      <rect x="292" y="286" width="54" height="22" fill="#62888B" />
+      <rect x="304" y="275" width="30" height="5" fill="#D5DBDB" />
+      <rect x="352" y="290" width="8" height="18" rx="1" fill="#62888B" />
+      <rect x="353" y="286" width="6" height="4" fill="#EFEFEF" />
+      <rect x="364" y="290" width="8" height="18" rx="1" fill="#62888B" />
+      <rect x="365" y="286" width="6" height="4" fill="#EFEFEF" />
+    </g>
+    <use href="#bay1-row1" x="220" />
+
+    <!-- Row 1 Bay 3 (Right) -->
+    <g id="bay3-row1">
+      <rect x="688" y="268" width="54" height="40" fill="#EFEFEF" />
+      <rect x="688" y="286" width="54" height="22" fill="#62888B" />
+      <rect x="700" y="275" width="30" height="5" fill="#D5DBDB" />
+      <rect x="748" y="272" width="18" height="36" rx="3" fill="#62888B" />
+      <rect x="752" y="266" width="10" height="6" fill="#EFEFEF" />
+      <rect x="770" y="272" width="18" height="36" rx="3" fill="#62888B" />
+      <rect x="774" y="266" width="10" height="6" fill="#EFEFEF" />
+      <rect x="796" y="290" width="9" height="18" rx="1" fill="#62888B" />
+      <rect x="797" y="286" width="7" height="4" fill="#EFEFEF" />
+      <rect x="810" y="290" width="9" height="18" rx="1" fill="#62888B" />
+      <rect x="811" y="286" width="7" height="4" fill="#EFEFEF" />
+    </g>
+
+    <!-- Row 2 Items -->
+    <g id="bay1-row2">
+      <rect x="200" y="356" width="22" height="38" rx="4" fill="#EFEFEF" />
+      <rect x="204" y="348" width="14" height="8" rx="1" fill="#62888B" />
+      <rect x="228" y="356" width="22" height="38" rx="4" fill="#EFEFEF" />
+      <rect x="232" y="348" width="14" height="8" rx="1" fill="#62888B" />
+      <rect x="256" y="356" width="22" height="38" rx="4" fill="#EFEFEF" />
+      <rect x="260" y="348" width="14" height="8" rx="1" fill="#62888B" />
+      <rect x="352" y="366" width="18" height="28" fill="#EFEFEF" />
+      <rect x="355" y="372" width="12" height="16" fill="#62888B" />
+      <rect x="374" y="366" width="18" height="28" fill="#EFEFEF" />
+      <rect x="377" y="372" width="12" height="16" fill="#62888B" />
+    </g>
+    <use href="#bay1-row2" x="220" />
+
+    <!-- Row 2 Bay 3 (Right) -->
+    <g id="bay3-row2">
+      <rect x="768" y="362" width="16" height="32" fill="#EFEFEF" />
+      <rect x="771" y="368" width="10" height="18" fill="#62888B" />
+      <rect x="788" y="362" width="16" height="32" fill="#EFEFEF" />
+      <rect x="791" y="368" width="10" height="18" fill="#62888B" />
+      <rect x="808" y="362" width="18" height="32" fill="#EFEFEF" />
+      <rect x="811" y="368" width="12" height="18" fill="#62888B" />
+    </g>
+
+    <!-- Row 3 Items (Stacked Medicine Boxes) -->
+    <g id="bay1-row3">
+      <rect x="200" y="438" width="54" height="17" fill="#EFEFEF" />
+      <rect x="200" y="438" width="12" height="17" fill="#62888B" />
+      <rect x="218" y="443" width="28" height="3" fill="#62888B" />
+      <rect x="218" y="449" width="20" height="3" fill="#62888B" />
+
+      <rect x="200" y="456" width="54" height="17" fill="#EFEFEF" />
+      <rect x="200" y="456" width="12" height="17" fill="#62888B" />
+      <rect x="218" y="461" width="28" height="3" fill="#62888B" />
+      <rect x="218" y="467" width="20" height="3" fill="#62888B" />
+
+      <rect x="200" y="474" width="54" height="18" fill="#EFEFEF" />
+      <rect x="200" y="474" width="12" height="18" fill="#62888B" />
+      <rect x="218" y="479" width="28" height="3" fill="#62888B" />
+      <rect x="218" y="485" width="20" height="3" fill="#62888B" />
+    </g>
+    <use href="#bay1-row3" x="220" />
+
+    <!-- Row 3 Bay 3 (Nasal Spray Bottle) -->
+    <g id="bay3-row3">
+      <rect x="788" y="462" width="22" height="30" rx="3" fill="#62888B" />
+      <rect x="793" y="444" width="12" height="18" fill="#EFEFEF" />
+      <polygon points="796,444 802,444 800,432 798,432" fill="#EFEFEF" />
+      <rect x="780" y="458" width="14" height="4" fill="#EFEFEF" />
+    </g>
+
+    <!-- Row 4 Items -->
+    <g id="bay1-row4">
+      <rect x="200" y="566" width="20" height="44" rx="4" fill="#62888B" />
+      <rect x="204" y="558" width="12" height="8" rx="1" fill="#EFEFEF" />
+      <rect x="226" y="566" width="20" height="44" rx="4" fill="#62888B" />
+      <rect x="230" y="558" width="12" height="8" rx="1" fill="#EFEFEF" />
+      <rect x="252" y="566" width="20" height="44" rx="4" fill="#62888B" />
+      <rect x="256" y="558" width="12" height="8" rx="1" fill="#EFEFEF" />
+    </g>
+    <use href="#bay1-row4" x="220" />
+
+    <!-- Row 4 Bay 3 (Thermometer in Cup) -->
+    <g id="bay3-row4">
+      <rect x="760" y="552" width="8" height="44" rx="4" fill="#EFEFEF" transform="rotate(-24 764 574)" />
+      <circle cx="772" cy="592" r="5" fill="#D5DBDB" />
+      <polygon points="758,582 786,582 782,610 762,610" fill="#CFE1E5" opacity="0.7" />
+    </g>
+
+    <!-- Row 5 Items (Pharmacy Asterisk Bottles & Boxes) -->
+    <g id="bay1-row5">
+      <rect x="200" y="654" width="28" height="50" rx="5" fill="#62888B" />
+      <rect x="207" y="646" width="14" height="8" rx="1" fill="#4E6F72" />
+      <rect x="204" y="666" width="20" height="24" rx="2" fill="#EFEFEF" />
+      <path d="M214 671 V685 M208 678 H220 M210 674 L218 682 M218 674 L210 682" stroke="#62888B" stroke-width="2" stroke-linecap="round" />
+
+      <rect x="234" y="654" width="28" height="50" rx="5" fill="#62888B" />
+      <rect x="241" y="646" width="14" height="8" rx="1" fill="#4E6F72" />
+      <rect x="238" y="666" width="20" height="24" rx="2" fill="#EFEFEF" />
+      <path d="M248 671 V685 M242 678 H254 M244 674 L252 682 M252 674 L244 682" stroke="#62888B" stroke-width="2" stroke-linecap="round" />
+
+      <rect x="268" y="688" width="44" height="16" fill="#EFEFEF" />
+      <rect x="268" y="694" width="44" height="4" fill="#62888B" />
+    </g>
+    <use href="#bay1-row5" x="220" />
+
+    <!-- Row 5 Bay 3 (Small Vials) -->
+    <g id="bay3-row5">
+      <rect x="782" y="686" width="10" height="18" rx="1" fill="#62888B" />
+      <rect x="784" y="682" width="6" height="4" fill="#EFEFEF" />
+      <rect x="796" y="686" width="10" height="18" rx="1" fill="#62888B" />
+      <rect x="798" y="682" width="6" height="4" fill="#EFEFEF" />
+      <rect x="810" y="686" width="10" height="18" rx="1" fill="#62888B" />
+      <rect x="812" y="682" width="6" height="4" fill="#EFEFEF" />
+    </g>
+  </g>
+
+  <!-- FAMILY & PHARMACIST CHARACTERS -->
+  <!-- 1. FATHER (Back) -->
+  <g id="father">
+    <!-- Legs & Shoes -->
+    <path d="M620 622 L668 622 L658 886 L622 886 Z" fill="#6D6D73" />
+    <path d="M686 622 L732 622 L728 886 L692 886 Z" fill="#5D5E64" />
+    <path d="M620 882 L658 882 L658 908 L584 908 C584 896 604 890 620 882 Z" fill="#3B4048" />
+    <path d="M692 882 L728 882 L728 908 L658 908 C658 896 676 890 692 882 Z" fill="#32373E" />
+
+    <!-- Teal Sweater & White Collar -->
+    <path d="M614 398 L718 398 L754 450 L748 548 L734 628 L614 628 L602 440 Z" fill="#61C5BB" />
+    <polygon points="646,396 668,424 694,396 704,404 684,432 668,424 652,432 634,404" fill="#FFFFFF" />
+    <!-- Supporting Arm for Daughter -->
+    <path d="M718 416 C746 426 764 468 758 518 L734 522 C734 494 726 468 712 454 Z" fill="#54B7AD" />
+
+    <!-- Neck -->
+    <path d="M652 366 L686 366 L686 404 C676 414 662 414 652 404 Z" fill="#F29B84" />
+    <path d="M652 370 C662 378 676 378 686 370" fill="#DE826B" />
+
+    <!-- Head -->
+    <path d="M632 308 C632 280 704 280 704 316 L702 350 C700 374 682 388 666 386 C646 384 630 368 630 342 Z" fill="#F5A791" />
+    <!-- Ear -->
+    <circle cx="704" cy="336" r="9" fill="#F5A791" />
+    <!-- Hair -->
+    <path d="M626 332 C622 306 630 278 656 272 C682 266 716 276 718 308 C720 326 712 340 704 344 L700 326 C698 312 690 304 676 302 C658 300 644 306 634 322 Z" fill="#7D492D" />
+    <!-- Face -->
+    <path d="M638 320 C642 316 650 316 654 320" stroke="#573424" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M672 320 C676 316 684 316 688 320" stroke="#573424" stroke-width="3.2" stroke-linecap="round" />
+    <ellipse cx="647" cy="333" rx="4" ry="5" fill="#4A2E24" />
+    <ellipse cx="679" cy="333" rx="4" ry="5" fill="#4A2E24" />
+    <path d="M660 335 L655 348 L664 350" stroke="#D9826B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M645 358 C655 362 668 362 678 358 C675 370 668 375 661 375 C654 375 648 370 645 358 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- 2. DAUGHTER (Held by Father) -->
+  <g id="daughter">
+    <!-- Ponytail & Hair Back -->
+    <path d="M768 360 C796 362 806 392 794 434 C786 458 768 468 756 462 C762 436 764 404 756 376 Z" fill="#9A5632" />
+    <ellipse cx="774" cy="364" rx="5" ry="7" fill="#3E3633" transform="rotate(-20 774 364)" />
+
+    <!-- Bent Legs & Shoe -->
+    <path d="M708 524 L742 536 L706 588 L692 612 L674 600 L692 560 Z" fill="#2F353D" />
+    <path d="M676 596 L690 606 L682 622 C674 624 666 618 666 610 Z" fill="#3E82B3" />
+
+    <!-- Pink Long-Sleeve Top -->
+    <path d="M706 446 L768 446 L788 504 L764 514 L758 534 L702 534 L704 494 L688 504 L678 486 Z" fill="#EC5485" />
+    <path d="M680 488 L668 498 C664 502 668 508 674 506 L688 498 Z" fill="#F5A791" />
+    <path d="M768 506 L754 514 C750 518 754 524 760 522 L776 512 Z" fill="#F5A791" />
+
+    <!-- Neck -->
+    <rect x="726" y="432" width="20" height="20" rx="8" fill="#F29B84" />
+
+    <!-- Head -->
+    <path d="M708 380 C708 356 772 356 772 388 L770 412 C768 434 754 446 738 444 C720 442 706 426 706 404 Z" fill="#F5A791" />
+    <!-- Ear -->
+    <circle cx="772" cy="404" r="7" fill="#F5A791" />
+    <!-- Hair Front -->
+    <path d="M704 396 C700 374 714 352 740 350 C764 348 780 364 780 388 L772 400 C768 386 760 376 746 374 C732 378 720 388 704 396 Z" fill="#AE6438" />
+    <!-- Face -->
+    <path d="M716 392 C720 389 726 389 729 392" stroke="#573424" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M744 392 C748 389 754 389 757 392" stroke="#573424" stroke-width="2.5" stroke-linecap="round" />
+    <ellipse cx="723" cy="403" rx="3.4" ry="4.2" fill="#4A2E24" />
+    <ellipse cx="750" cy="403" rx="3.4" ry="4.2" fill="#4A2E24" />
+    <path d="M734 405 L731 414 L737 416" stroke="#D9826B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M722 423 C730 426 742 426 750 423 C747 433 741 437 736 437 C730 437 725 433 722 423 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- 3. MOTHER (Center) -->
+  <g id="mother">
+    <!-- Hair Back Silhouette -->
+    <path d="M510 356 C508 326 534 318 564 320 C596 322 612 346 610 384 L608 432 L512 432 Z" fill="#A65E2B" />
+
+    <!-- Legs & Blue Flat Shoes -->
+    <path d="M538 732 L566 732 L558 888 L536 888 Z" fill="#F5A791" />
+    <path d="M582 732 L610 732 L616 888 L594 888 Z" fill="#F29B84" />
+    <path d="M536 884 L558 884 L558 908 L502 908 C502 896 520 890 536 884 Z" fill="#3A7FB0" />
+    <path d="M594 884 L616 884 L616 908 L564 908 C564 896 580 890 594 884 Z" fill="#32709C" />
+
+    <!-- Blue Pencil Skirt -->
+    <path d="M532 586 L622 586 L628 746 C600 752 554 752 528 746 Z" fill="#4288BB" />
+
+    <!-- Sky-Blue Cardigan / Top + Collarbone Skin -->
+    <polygon points="548,434 598,434 574,484" fill="#F5A791" />
+    <path d="M524 440 L554 434 L574 474 L596 434 L622 440 L634 510 L624 588 L532 588 L522 512 Z" fill="#A6DFFA" />
+    <!-- White V-Neck Trim -->
+    <polygon points="550,434 574,474 598,434 606,438 574,488 542,438" fill="#FFFFFF" />
+    <!-- Left Arm Hanging -->
+    <path d="M524 440 L506 468 L506 606 L532 606 L534 508 Z" fill="#9BD5F3" />
+    <path d="M510 604 L528 604 L530 634 C526 644 514 644 510 632 Z" fill="#F5A791" />
+    <!-- Right Arm Reaching to Hold Son's Hand -->
+    <path d="M622 440 L654 474 L662 624 L636 624 L630 508 Z" fill="#A6DFFA" />
+    <path d="M638 622 L658 622 L660 652 C654 660 642 658 638 648 Z" fill="#F5A791" />
+
+    <!-- Neck -->
+    <path d="M554 410 L584 410 L584 442 C574 452 564 452 554 442 Z" fill="#F29B84" />
+    <path d="M554 416 C564 424 574 424 584 416" fill="#DE826B" />
+
+    <!-- Head -->
+    <path d="M518 358 C518 332 586 332 586 368 L584 396 C582 418 566 432 550 430 C532 428 518 412 518 388 Z" fill="#F5A791" />
+    <!-- Ear -->
+    <circle cx="588" cy="384" r="8" fill="#F5A791" />
+    <!-- Hair Bangs -->
+    <path d="M516 378 C512 348 528 322 556 322 C584 322 604 342 602 374 L592 384 C588 364 576 350 554 348 C538 354 526 364 516 378 Z" fill="#BA7039" />
+    <!-- Face -->
+    <path d="M524 372 C528 368 535 368 539 372" stroke="#573424" stroke-width="3" stroke-linecap="round" />
+    <path d="M554 372 C558 368 565 368 569 372" stroke="#573424" stroke-width="3" stroke-linecap="round" />
+    <ellipse cx="532" cy="383" rx="3.8" ry="4.6" fill="#4A2E24" />
+    <ellipse cx="561" cy="383" rx="3.8" ry="4.6" fill="#4A2E24" />
+    <path d="M545 385 L540 397 L548 399" stroke="#D9826B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M532 406 C541 410 554 410 564 406 C561 418 554 422 548 422 C541 422 535 418 532 406 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- 4. SON (Front Right) -->
+  <g id="son">
+    <!-- Left Arm Reaching Up to Mom -->
+    <path d="M686 650 L656 632 L642 648 L674 686 L690 672 Z" fill="#F5A791" />
+    <!-- Right Arm Outstretched -->
+    <path d="M768 686 L798 738 L814 750 C818 753 814 759 808 756 L796 748 L806 763 C808 767 802 770 798 766 L787 752 L792 766 C792 770 786 772 784 766 L772 742 L752 704 Z" fill="#F5A791" />
+
+    <!-- Gray Trousers & Sneakers -->
+    <path d="M694 742 L732 742 L724 888 L692 888 Z" fill="#9E9FA5" />
+    <path d="M730 742 L764 742 L764 888 L734 888 Z" fill="#8C8E94" />
+    <path d="M692 884 L724 884 L724 908 L664 908 C664 896 678 890 692 884 Z" fill="#777980" />
+    <rect x="664" y="902" width="60" height="6" rx="2" fill="#5A5C62" />
+    <path d="M734 884 L764 884 L764 908 L712 908 C712 896 722 890 734 884 Z" fill="#6F7178" />
+    <rect x="712" y="902" width="52" height="6" rx="2" fill="#52545A" />
+
+    <!-- Bright Yellow T-Shirt -->
+    <path d="M694 630 L758 630 L788 688 L764 698 L764 748 L692 748 L694 696 L672 686 Z" fill="#FEEE7F" />
+    <path d="M708 630 C718 646 738 646 746 630" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" />
+
+    <!-- Neck -->
+    <rect x="716" y="612" width="22" height="22" rx="8" fill="#F29B84" />
+
+    <!-- Head -->
+    <path d="M694 554 C694 530 762 530 762 566 L760 594 C758 614 742 626 726 624 C708 622 694 606 694 584 Z" fill="#F5A791" />
+    <!-- Ear -->
+    <circle cx="764" cy="582" r="8" fill="#F5A791" />
+    <!-- Hair -->
+    <path d="M692 576 C688 552 700 522 728 520 C754 518 774 536 772 566 L764 576 C760 562 750 552 736 550 C724 556 710 564 692 576 Z" fill="#8C5231" />
+    <!-- Face -->
+    <path d="M702 570 C706 566 712 566 716 570" stroke="#573424" stroke-width="2.8" stroke-linecap="round" />
+    <path d="M732 570 C736 566 742 566 746 570" stroke="#573424" stroke-width="2.8" stroke-linecap="round" />
+    <ellipse cx="709" cy="582" rx="3.8" ry="4.4" fill="#4A2E24" />
+    <ellipse cx="739" cy="582" rx="3.8" ry="4.4" fill="#4A2E24" />
+    <path d="M722 584 L718 594 L725 596" stroke="#D9826B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M710 604 C718 607 730 607 738 604 C735 614 729 618 724 618 C718 618 713 614 710 604 Z" fill="#FFFFFF" />
+  </g>
+
+  <!-- 5. PHARMACIST (Left) -->
+  <g id="pharmacist">
+    <!-- Hair Bun (Back) -->
+    <circle cx="308" cy="350" r="15" fill="#7D492D" />
+
+    <!-- Legs & Dark Flat Shoes -->
+    <path d="M312 746 L342 746 L336 888 L314 888 Z" fill="#F5A791" />
+    <path d="M366 746 L394 746 L392 888 L370 888 Z" fill="#F29B84" />
+    <path d="M312 884 L336 884 C348 892 362 898 364 908 L308 908 Z" fill="#3B4042" />
+    <path d="M370 884 L392 884 C406 892 422 898 424 908 L368 908 Z" fill="#34383A" />
+
+    <!-- Dark Charcoal Skirt -->
+    <path d="M294 612 L400 612 L398 756 C370 762 324 762 294 756 Z" fill="#3E4444" />
+
+    <!-- Lab Coat Main Body & Teal Scrub Top -->
+    <path d="M300 426 L340 416 L362 430 L382 416 L402 436 L402 722 C376 728 318 728 290 720 L290 540 Z" fill="#F3F5F5" />
+    <!-- Teal Scrub Top -->
+    <polygon points="340,418 378,418 374,514 344,514" fill="#61C5BB" />
+    <!-- Coat Lapels & Front Fold Shading -->
+    <polygon points="338,418 346,482 340,512 322,456" fill="#E3E9EC" />
+    <polygon points="380,418 394,456 376,512 372,482" fill="#E3E9EC" />
+    <line x1="358" y1="512" x2="358" y2="725" stroke="#D5DBDB" stroke-width="2" />
+
+    <!-- Left Hanging Arm & Hand -->
+    <path d="M300 426 C276 456 266 534 274 624 L298 622 C294 558 300 496 312 456 Z" fill="#F3F5F5" />
+    <path d="M276 622 L296 620 L306 654 C308 660 302 664 298 658 L292 644 L294 662 C294 666 288 668 286 662 L282 644 L280 658 C278 662 272 660 274 652 Z" fill="#F5A791" />
+
+    <!-- Blue Clipboard / Folder -->
+    <polygon points="346,506 394,498 394,586 346,596" fill="#4284B6" />
+    <polygon points="346,506 352,505 352,595 346,596" fill="#326E9C" />
+
+    <!-- Right Arm Holding Clipboard -->
+    <path d="M388 432 C410 460 418 506 410 546 L364 568 L356 544 L388 528 C388 498 384 470 378 450 Z" fill="#E9EFF1" />
+    <path d="M360 544 L344 552 C338 556 342 564 348 564 L366 564 Z" fill="#F5A791" />
+
+    <!-- Neck -->
+    <path d="M342 394 L372 394 L372 426 C362 436 352 436 342 426 Z" fill="#F29B84" />
+    <path d="M342 400 C352 408 362 408 372 400" fill="#DE826B" />
+
+    <!-- Head -->
+    <path d="M320 338 C320 310 388 310 388 346 L386 376 C384 398 368 412 352 410 C334 408 320 392 320 368 Z" fill="#F5A791" />
+    <!-- Ear & Pearl Earring -->
+    <circle cx="318" cy="364" r="8" fill="#F5A791" />
+    <circle cx="318" cy="374" r="3" fill="#FFFFFF" />
+    <!-- Hair Crown & Side-Swept Bangs -->
+    <path d="M316 358 C312 330 326 302 356 300 C384 298 402 320 400 352 L390 362 C386 342 374 328 356 326 C340 334 328 344 316 358 Z" fill="#905332" />
+    <!-- Face -->
+    <path d="M340 352 C344 348 351 348 355 352" stroke="#573424" stroke-width="2.8" stroke-linecap="round" />
+    <path d="M368 352 C372 348 378 348 382 352" stroke="#573424" stroke-width="2.8" stroke-linecap="round" />
+    <ellipse cx="348" cy="363" rx="3.8" ry="4.4" fill="#4A2E24" />
+    <ellipse cx="375" cy="363" rx="3.8" ry="4.4" fill="#4A2E24" />
+    <path d="M364 365 L368 377 L360 379" stroke="#D9826B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M344 386 C353 390 366 390 374 386 C371 398 364 402 359 402 C352 402 347 398 344 386 Z" fill="#FFFFFF" />
+  </g>
+</svg>

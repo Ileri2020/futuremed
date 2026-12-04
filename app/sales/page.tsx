@@ -12,9 +12,6 @@ import { Tables, AutocompleteOption, TableColumn, TableRow } from "@/components/
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt, type SalesReceiptLine } from "@/lib/sales-receipts"
 import { GitMerge } from "lucide-react"
 import { toast } from "sonner"
-import { readLocalProductCatalog, readLocalStaffName, saveLocalProductCatalog, saveLocalSale, saveLocalStaffName } from "@/lib/local-sales"
-import { saveLocalCountCatalog } from "@/lib/local-counts"
-import { useLocalOperationMode } from "@/lib/local-operation-mode"
 import { appDisplayDomain, appUrl, name } from "@/data/env"
 
 const salesColumns: TableColumn[] = [
@@ -108,7 +105,6 @@ const createCustomerSection = (): SalesCustomerSection => ({
 
 const SalesPage = () => {
   const { data: session, status } = useSession()
-  const { isLocal: localDev, mode: operationMode, ready: modeReady } = useLocalOperationMode()
   const isAdmin = session?.user?.role === "admin"
   const canMergeProducts = isAdmin
   const [customerSections, setCustomerSections] = useState<SalesCustomerSection[]>(() => [createCustomerSection()])
@@ -120,7 +116,6 @@ const SalesPage = () => {
   const [dateMode, setDateMode] = useState<"single" | "range">("single")
   const [selectedRange, setSelectedRange] = useState<{ from: Date | undefined; to: Date | undefined }>({ from: undefined, to: undefined })
   const [cachedProducts, setCachedProducts] = useState<InventoryProductName[]>([])
-  const [localStaffName, setLocalStaffName] = useState("")
   const [customerNames, setCustomerNames] = useState<string[]>([])
   const [customerNamesLoading, setCustomerNamesLoading] = useState(true)
   const [activeCustomerSectionId, setActiveCustomerSectionId] = useState<string | null>(null)
@@ -131,7 +126,6 @@ const SalesPage = () => {
   const [mergeSaving, setMergeSaving] = useState(false)
   const [loadingProducts, setLoadingProducts] = useState(false)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
-  const [savedLocally, setSavedLocally] = useState(false)
   const [receiptDialogOpen, setReceiptDialogOpen] = useState(false)
   const [pendingReceipts, setPendingReceipts] = useState<SalesReceipt[]>([])
   const [focusRowIndex, setFocusRowIndex] = useState<number | undefined>(undefined)
@@ -158,15 +152,6 @@ const SalesPage = () => {
   const mergeTargetSuggestions = mergeTarget.trim().length >= 3
     ? productNames.filter((name) => name.toLowerCase().includes(mergeTarget.trim().toLowerCase()) && name.toLowerCase() !== mergeSource?.toLowerCase()).slice(0, 10)
     : []
-
-  useEffect(() => {
-    setLocalStaffName(readLocalStaffName() || session?.user?.name || "Local Staff")
-    const localCatalog = readLocalProductCatalog()
-    if (localCatalog) {
-      setCachedProducts(localCatalog.productNames)
-      setStockPricing(localCatalog.stockPricing)
-    }
-  }, [session?.user?.name])
 
   useEffect(() => {
     if (editId && status !== "loading" && !isAdmin) router.replace("/sales")
@@ -230,15 +215,10 @@ const SalesPage = () => {
       if (!response.ok) throw new Error("Product request failed")
       const data = await response.json()
       const names = Array.isArray(data) ? data.filter((item): item is string => typeof item === "string") : []
-      if (names.length) {
-        setCachedProducts(names)
-        saveLocalProductCatalog({ productNames: names })
-      } else {
-        setCachedProducts(readLocalProductCatalog()?.productNames ?? [])
-      }
+      setCachedProducts(names)
     } catch (error) {
       console.error(error)
-      setCachedProducts(readLocalProductCatalog()?.productNames ?? [])
+      setCachedProducts([])
     } finally {
       setLoadingProducts(false)
     }
@@ -266,16 +246,11 @@ const SalesPage = () => {
             }
             return acc
           }, {} as typeof stockPricing)
-        if (Object.keys(pricing).length) {
-          setStockPricing(pricing)
-          saveLocalProductCatalog({ stockPricing: pricing })
-        } else {
-          setStockPricing(readLocalProductCatalog()?.stockPricing ?? {})
-        }
+        setStockPricing(pricing)
       }
     } catch (error) {
       console.error(error)
-      setStockPricing(readLocalProductCatalog()?.stockPricing ?? {})
+      setStockPricing({})
     }
   }, [])
 
@@ -292,67 +267,11 @@ const SalesPage = () => {
     }
   }, [])
 
-  const getProductsFromDatabase = async () => {
-    setLoadingProducts(true)
-    try {
-      const response = await fetch("/api/inventory/sales/catalog", { cache: "no-store" })
-      const catalog = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(catalog?.error || "Unable to get products from the database")
-      if (!Array.isArray(catalog?.productNames) || catalog.productNames.length === 0) {
-        throw new Error("The database returned no sales product names")
-      }
-
-      const names = catalog.productNames.filter((name: unknown): name is string => typeof name === "string" && Boolean(name.trim()))
-      const pricing = catalog.stockPricing && typeof catalog.stockPricing === "object" ? catalog.stockPricing : {}
-      saveLocalProductCatalog({
-        productNames: names,
-        stockPricing: pricing,
-        stockRows: Array.isArray(catalog.stockRows) ? catalog.stockRows : [],
-      })
-      setCachedProducts(names)
-      setStockPricing(pricing)
-
-      const countDate = format(new Date(), "yyyy-MM-dd")
-      const countResponse = await fetch(`/api/inventory/count?date=${countDate}`, { cache: "no-store" })
-      if (countResponse.ok) {
-        const countCatalog = await countResponse.json()
-        if (Array.isArray(countCatalog?.products)) {
-          saveLocalCountCatalog({
-            date: countDate,
-            shelfFilter: "__all_products__",
-            products: countCatalog.products.map((product: Record<string, unknown>) => ({
-              ...product,
-              countedPcs: product.savedCountedPcs ?? "",
-              expiryInput: typeof (product.savedExpiry || product.shortestExpiry) === "string"
-                ? String(product.savedExpiry || product.shortestExpiry).split("T")[0]
-                : "",
-            })),
-            shelves: Array.isArray(countCatalog.shelves) ? countCatalog.shelves : [],
-            maxCountOrder: Number(countCatalog.maxCountOrder) || 0,
-          })
-        }
-      }
-      toast.success(`${names.length} products and prices saved for offline sales and stock count`)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not get products. Check the database connection.")
-    } finally {
-      setLoadingProducts(false)
-    }
-  }
-
   useEffect(() => {
-    if (!modeReady) return
-    if (localDev && operationMode === "offline") {
-      const catalog = readLocalProductCatalog()
-      setCachedProducts(catalog?.productNames ?? [])
-      setStockPricing(catalog?.stockPricing ?? {})
-      setCustomerNamesLoading(false)
-      return
-    }
     void loadInventoryProducts()
     void loadStockPricing()
     void loadCustomerNames()
-  }, [loadInventoryProducts, loadStockPricing, loadCustomerNames, localDev, operationMode, modeReady])
+  }, [loadInventoryProducts, loadStockPricing, loadCustomerNames])
 
   const hasThreeCustomerLetters = (query: string) => (query.match(/[a-z]/gi)?.length ?? 0) >= 3
 
@@ -619,7 +538,7 @@ const SalesPage = () => {
     }
   }
 
-  const handleSubmit = async (saveMode: "online" | "offline" = operationMode) => {
+  const handleSubmit = async () => {
     if (saveState === "saving") return
     const sectionsWithRows = customerSections.map((section) => ({ ...section, validRows: section.rows.filter((row) => row.productName) }))
     const validSections = sectionsWithRows.filter((section) => section.validRows.length > 0)
@@ -667,24 +586,12 @@ const SalesPage = () => {
 
     setSaveState("saving")
     try {
-      const saveOffline = saveMode === "offline" && localDev && !editId
-      if (saveOffline) {
-        const localId = typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`
-        const staffName = localStaffName.trim() || "Local Staff"
-        saveLocalStaffName(staffName)
-        saveLocalSale({ localId, savedAt: new Date().toISOString(), staffName, payload })
-        setSavedLocally(true)
-      } else {
-        const result = await fetch(editId ? `/api/inventory/sales/${editId}` : "/api/inventory/sales", {
-          method: editId ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        })
-        if (!result.ok) throw new Error("Failed to save sales")
-        setSavedLocally(false)
-      }
+      const result = await fetch(editId ? `/api/inventory/sales/${editId}` : "/api/inventory/sales", {
+        method: editId ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      if (!result.ok) throw new Error("Failed to save sales")
 
       const receiptTimestamp = Date.now()
       const receipts = groupedSections.map((section, index): SalesReceipt => {
@@ -716,7 +623,7 @@ const SalesPage = () => {
         }
       })
 
-      toast.success(saveOffline ? "Sales saved locally. Sync them when the database is available." : editId ? "Sales updated" : "Sales saved")
+      toast.success(editId ? "Sales updated" : "Sales saved")
       setSaveState("saved")
       setPendingReceipts(receipts)
       setReceiptDialogOpen(true)
@@ -934,7 +841,7 @@ const SalesPage = () => {
       }}>
         <DialogContent className="flex max-h-[92vh] max-w-3xl flex-col overflow-hidden">
           <DialogHeader>
-            <DialogTitle>{savedLocally ? "Sales saved locally — sync when online" : "Sales saved — print receipt?"}</DialogTitle>
+            <DialogTitle>Sales saved — print receipt?</DialogTitle>
             <DialogDescription>
               {pendingReceipts.length === 1
                 ? "Review the receipt, then print it or cancel. Print opens your system dialog; choose the physical printer instead of Save as PDF."
@@ -979,16 +886,7 @@ const SalesPage = () => {
       </Dialog>
 
       <div className="flex flex-wrap items-end gap-3">
-        {localDev ? <label className="grid gap-1 text-sm"><span className="text-muted-foreground">Staff identity</span><input value={localStaffName} onChange={(event) => { setLocalStaffName(event.target.value); saveLocalStaffName(event.target.value) }} placeholder="Staff name" className="h-10 w-48 rounded-md border bg-background px-3" /></label> : null}
-        {localDev ? <div className="grid gap-1"><span className="text-xs text-muted-foreground">Download current products and retail/wholesale prices for offline sales.</span><Button type="button" variant="outline" onClick={() => void getProductsFromDatabase()} disabled={loadingProducts}>{loadingProducts ? "Getting products…" : "Get products"}</Button></div> : null}
-        {localDev && !editId ? <>
-          <Button type="button" variant="default" onClick={() => void handleSubmit()} disabled={saveState === "saving" || saveState === "saved"}>
-            {saveState === "saving" ? "Saving…" : `Save sales ${operationMode}`}
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void handleSubmit(operationMode === "online" ? "offline" : "online")} disabled={saveState === "saving" || saveState === "saved"}>
-            {saveState === "saving" ? "Saving…" : `Save ${operationMode === "online" ? "offline" : "online"} instead`}
-          </Button>
-        </> : <Button type="button" onClick={() => void handleSubmit("online")} disabled={saveState === "saving" || saveState === "saved"}>{saveState === "saving" ? "Saving..." : saveState === "saved" ? "Saved" : editId ? "Update sales" : "Save sales"}</Button>}
+        <Button type="button" onClick={() => void handleSubmit()} disabled={saveState === "saving" || saveState === "saved"}>{saveState === "saving" ? "Saving..." : saveState === "saved" ? "Saved" : editId ? "Update sales" : "Save sales"}</Button>
         <span className="text-sm text-muted-foreground">Selected: {currentLabel}</span>
         <span className="text-sm text-muted-foreground">Customers: {totalCustomers}</span>
         {loadingProducts ? <span className="text-sm">Loading products...</span> : null}
