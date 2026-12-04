@@ -66,7 +66,7 @@ export function DoYouKnowSection() {
             <Lightbulb className="h-3.5 w-3.5 text-primary" />
             <span>Pharmacist Insights</span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+          <h2 className="text-2xl font-bold tracking-tight text-accent-yellow animate-pulse md:text-3xl">
             Do You Know?
           </h2>
           <p className="max-w-xl text-sm text-muted-foreground md:text-base">
@@ -104,16 +104,16 @@ export function DoYouKnowSection() {
                           {item.categoryTag}
                         </span>
                         <div className="flex h-8 w-8 items-center justify-center rounded-full border border-accent/20 bg-background/80 text-primary">
-                          <Lightbulb className="h-4 w-4" />
+                          <Lightbulb className="h-6 w-6 font-semibold text-accent-yellow bg-accent-yellow/30 bg-blend-color-burn rounded-full animate-pulse" />
                         </div>
                       </div>
-                      <CardTitle className="text-base font-bold leading-snug text-foreground md:text-lg">
+                      <CardTitle className="text-2xl font-bold leading-snug text-foreground md:text-lg">
                         {item.title}
                       </CardTitle>
                     </CardHeader>
 
                     <CardContent className="relative z-10 flex flex-1 flex-col gap-3 px-5 py-2">
-                      <p className="text-xs leading-relaxed text-foreground/80 sm:text-sm">
+                      <p className=" leading-relaxed text-foreground/80 sm:text-sm">
                         {item.fact}
                       </p>
 
