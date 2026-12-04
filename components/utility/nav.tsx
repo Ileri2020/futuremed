@@ -38,8 +38,9 @@ const Nav = () => {
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
   const navigationLinks = inventoryMode ? inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)) : Links.Links
-  const visibleLinks = navigationLinks.slice(0, 6)
-  const overflowLinks = navigationLinks.slice(6)
+  const maxVisibleLinks = inventoryMode ? 6 : 7
+  const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
+  const overflowLinks = navigationLinks.slice(maxVisibleLinks)
   const isLinkActive = (path: string) => pathname === path || (path === "/stock" && pathname.startsWith("/stock/")) || (path === "/sales" && pathname.startsWith("/sales/")) || (path === "/count" && pathname.startsWith("/count/")) || (path === "/expenses" && pathname.startsWith("/expenses")) || (path === "/vitals" && pathname.startsWith("/vitals")) || (path === "/staff" && pathname.startsWith("/staff"))
   return (
     <nav className="flex items-center gap-6 text-xl">

@@ -32,24 +32,14 @@ import { name } from "@/data/env";
 //   weight: "100 900",
 // });
 
-const metadata: Metadata = {
+export const metadata: Metadata = {
   title: name,
   description: "Your one stop shop for health needs",
-};
-
-export const SEO_CONFIG = {
-  description:'Your one stop shop for health needs',
-  fullName: name,
-  name,
-  slogan: "your health on click always",
-};
-
-export const SYSTEM_CONFIG = {
-  redirectAfterSignIn: "/dashboard/uploads",
-  redirectAfterSignUp: "/dashboard/uploads",
-  // repoName: "relivator",
-  // repoOwner: "blefnk",
-  // repoStars: true,
+  icons: {
+    icon: [{ url: "/futuremed-icon.svg", type: "image/svg+xml" }],
+    shortcut: "/futuremed-icon.svg",
+    apple: "/futuremed-icon.svg",
+  },
 };
 
 // Local Session interface removed to use next-auth's global extension
@@ -65,7 +55,7 @@ export default async function RootLayout({
       <SessionProvider  session={session}>
         <AppContextProvider>
           <body
-            className={`font-roboto_mono antialiased`}
+            className={`font-roboto_mono antialiased w-screen overflow-x-clip p-0 m-0`}
             // ${geistSans.variable} ${geistMono.variable}
           >
             <Providers>

@@ -7,9 +7,6 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { isLocalDevelopment } from "@/lib/local-sales"
-import { readLocalSalesHistory, type LocalSalesHistoryItem } from "@/lib/local-sales-history"
-import { localDataChangedEvent } from "@/data/env"
 
 type DailySaleRow = {
   sn?: number | null
@@ -21,7 +18,6 @@ type DailySaleRow = {
 
 type DailySale = {
   id: string
-  isLocal?: boolean
   customerName?: string | null
   total?: number | null
   cashPaid?: number | null
@@ -33,7 +29,6 @@ type DailyProductSale = DailySaleRow & {
   saleId: string
   customer: string
   rowIndex: number
-  isLocal?: boolean
 }
 
 export default function DailySalesPage() {
@@ -74,27 +69,17 @@ export default function DailySalesPage() {
         .then((response) => response.json())
         .then((data) => {
           if (!active) return
-          const databaseSales = Array.isArray(data) ? data : []
-          const localSales: LocalSalesHistoryItem[] = isLocalDevelopment()
-            ? readLocalSalesHistory(filterMode === "range" ? fromDate : date, filterMode === "range" ? toDate : date)
-            : []
-          setSales([...databaseSales, ...localSales])
+          setSales(Array.isArray(data) ? data : [])
         })
         .catch(() => {
           if (!active) return
-          setSales(isLocalDevelopment()
-            ? readLocalSalesHistory(filterMode === "range" ? fromDate : date, filterMode === "range" ? toDate : date)
-            : [])
+          setSales([])
         })
         .finally(() => { if (active) setLoading(false) })
     }
     loadSales()
-    window.addEventListener(localDataChangedEvent, loadSales)
-    window.addEventListener("storage", loadSales)
     return () => {
       active = false
-      window.removeEventListener(localDataChangedEvent, loadSales)
-      window.removeEventListener("storage", loadSales)
     }
   }, [date, filterMode, fromDate, toDate])
 
@@ -106,7 +91,6 @@ export default function DailySalesPage() {
     saleId: sale.id,
     customer: row.customerName || sale.customerName || "",
     rowIndex,
-    isLocal: sale.isLocal,
   }))), [sales])
   const changeDate = (days: number) => {
     const start = new Date(`${filterMode === "range" ? fromDate : date}T00:00:00`)
@@ -166,19 +150,19 @@ export default function DailySalesPage() {
             {loading ? <TableRow><TableCell colSpan={5} className="text-center">Loading daily product sales...</TableCell></TableRow> : productSales.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center">No product sales recorded for this date.</TableCell></TableRow> : productSales.map((row, index) => (
               <TableRow
                 key={`${row.saleId}-${row.rowIndex}`}
-                role={row.isLocal ? undefined : "link"}
-                tabIndex={row.isLocal ? undefined : 0}
-                className={row.isLocal ? "bg-amber-500/[0.03]" : "cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"}
-                onClick={() => { if (!row.isLocal) router.push(`/sales?edit=${encodeURIComponent(row.saleId)}&product=${encodeURIComponent(row.productName || "")}`) }}
+                role="link"
+                tabIndex={0}
+                className="cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => { router.push(`/sales?edit=${encodeURIComponent(row.saleId)}&product=${encodeURIComponent(row.productName || "")}`) }}
                 onKeyDown={(event) => {
-                  if (!row.isLocal && (event.key === "Enter" || event.key === " ")) {
+                  if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault()
                     router.push(`/sales?edit=${encodeURIComponent(row.saleId)}&product=${encodeURIComponent(row.productName || "")}`)
                   }
                 }}
               >
                 <TableCell>{index + 1}</TableCell>
-                <TableCell>{row.customer || "-"}{row.isLocal ? <span className="ml-2 rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-700">Local · pending sync</span> : null}</TableCell>
+                <TableCell>{row.customer || "-"}</TableCell>
                 <TableCell>{row.productName || "-"}</TableCell>
                 <TableCell>{Number(row.qty || 0).toLocaleString()}</TableCell>
                 <TableCell>₦{Number(row.amount || 0).toLocaleString()}</TableCell>

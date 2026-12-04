@@ -49,6 +49,19 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--accent))',
   				foreground: 'hsl(var(--accent-foreground))',
 				secondary: "hsl(var(--accent-secondary))",
+				green: "hsl(var(--accent-green))",
+				yellow: "hsl(var(--accent-yellow))",
+  			},
+  			mint: {
+  				DEFAULT: "hsl(var(--mint))",
+  				foreground: "hsl(var(--mint-foreground))",
+  				tint: "hsl(var(--mint-tint))",
+  				border: "hsl(var(--mint-border))",
+  			},
+  			forest: {
+  				DEFAULT: "hsl(var(--forest))",
+  				deep: "hsl(var(--forest-deep))",
+  				foreground: "hsl(var(--forest-foreground))",
   			},
   			destructive: {
   				DEFAULT: 'hsl(var(--destructive))',
@@ -81,6 +94,9 @@ const config: Config = {
 		"roboto_mono" : ["roboto_mono"],
 		"roboto" : ["roboto"],
 		},
+  		height: {
+  			"60vh": "60vh",
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',

@@ -20,6 +20,9 @@ export default function CategoriesForm({ initialCategory, hideList = false }: Ca
     name: initialCategory?.name || "",
     description: initialCategory?.description || "",
     image: initialCategory?.image || "",
+    healthConcern: Array.isArray(initialCategory?.healthConcern)
+      ? initialCategory.healthConcern.join(", ")
+      : "",
   });
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -69,6 +72,7 @@ export default function CategoriesForm({ initialCategory, hideList = false }: Ca
       const data = new FormData();
       data.append("name", formData.name);
       data.append("description", formData.description);
+      data.append("healthConcern", formData.healthConcern);
 
       if (file) {
         data.append("file", file); // new upload
@@ -104,6 +108,7 @@ export default function CategoriesForm({ initialCategory, hideList = false }: Ca
       name: item.name,
       description: item.description,
       image: item.image,
+      healthConcern: Array.isArray(item.healthConcern) ? item.healthConcern.join(", ") : "",
     });
 
     setFile(null);
@@ -124,7 +129,7 @@ export default function CategoriesForm({ initialCategory, hideList = false }: Ca
   };
 
   const resetForm = () => {
-    setFormData({ id: "", name: "", description: "", image: "" });
+    setFormData({ id: "", name: "", description: "", image: "", healthConcern: "" });
     setFile(null);
     setPreview(null);
     setEditId(null);
@@ -161,6 +166,19 @@ export default function CategoriesForm({ initialCategory, hideList = false }: Ca
             value={formData.description}
             onChange={(e) =>
               setFormData({ ...formData, description: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="w-full space-y-1">
+          <Label htmlFor="cat-health-concern">Health Concerns (comma-separated)</Label>
+          <Input
+            id="cat-health-concern"
+            type="text"
+            placeholder="e.g. cold, cough, fever, pain relief"
+            value={formData.healthConcern}
+            onChange={(e) =>
+              setFormData({ ...formData, healthConcern: e.target.value })
             }
           />
         </div>
