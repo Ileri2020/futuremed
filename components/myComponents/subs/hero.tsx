@@ -343,7 +343,7 @@ export const HeroBannerSection = () => {
         {/* Quiet subtle tonal glow layers for depth */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/20 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl animate-pulse"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/20 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl animate-pulse [animation-duration:1.5s]"
         />
         <div
           aria-hidden="true"
@@ -356,13 +356,15 @@ export const HeroBannerSection = () => {
               {name} · Your Health, Our Priority
             </p>
 
-            <p className="font-roboto_mono text-5xl md:text-7xl font-bold tracking-tighter italic whitespace-nowrap">
-              <span className="text-accent-green">{brandLead}</span>
-              {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
-            </p>
-            <p className="font-roboto_mono text-5xl md:text-7xl font-semibold tracking-tighter italic whitespace-nowrap animate-pulse [animation-duration:3000ms]">
-              <span>&emsp;</span><span className="text-accent-green">Pharmacy</span>
-            </p>
+            <div className="gap-0">
+              <p className="font-roboto_mono text-5xl md:text-7xl font-bold tracking-tighter italic whitespace-nowrap">
+                <span className="text-accent-green">{brandLead}</span>
+                {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
+              </p>
+              <p className="font-roboto_mono text-5xl md:text-7xl font-semibold tracking-tighter whitespace-nowrap animate-pulse [animation-duration:3000ms]">
+                <span>&emsp;</span><span className="text-accent-green inline-block skew-x-12 ">Pharmacy</span>
+              </p>
+            </div>
 
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl text-accent">
               Better health starts with the right essentials.
@@ -417,16 +419,24 @@ export const HeroBannerSection = () => {
 
       {/* Separate compact Shopping Concierge Card directly below hero */}
       <div className="mx-auto w-full max-w-7xl px-4 pt-3.5 pb-6 md:px-6 md:pt-4 md:pb-8">
-        <div className="flex flex-col gap-3 rounded-xl border border-mint-border bg-mint p-4 text-mint-foreground sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3 sm:items-center">
+        <div className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-4 text-mint-foreground shadow-lg shadow-accent/60 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 z-0 h-44 w-44 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-12 -left-10 z-0 h-36 w-36 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent/50 blur-3xl"
+          />
+          <div className="relative z-10 flex items-start gap-3 sm:items-center">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-mint-border bg-background text-primary">
               <MessageCircle aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold leading-snug text-mint-foreground">
+              <p className="text-sm font-bold leading-snug text-foreground">
                 Need help finding something?
               </p>
-              <p className="text-xs leading-snug text-muted-foreground sm:text-sm">
+              <p className="text-xs leading-snug text-foreground/75 sm:text-sm">
                 Tell us what you’re looking for and we’ll point you to relevant products.
               </p>
             </div>
@@ -442,7 +452,7 @@ export const HeroBannerSection = () => {
             <DialogTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start whitespace-nowrap rounded-lg border border-mint-border bg-background px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+                className="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start whitespace-nowrap rounded-lg border border-mint-border bg-background px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
               >
                 <span>Find a product</span>
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />

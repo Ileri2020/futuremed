@@ -557,6 +557,31 @@ model HealthConcern {
   updatedAt  DateTime  @updatedAt
 }
 
+model HealthPack {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  description String?
+  image       String?
+  productIds  String[] @db.ObjectId
+  discount    Float    @default(10)
+  categoryTag String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model DoYouKnow {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String   @unique
+  fact        String
+  advice      String?
+  categoryTag String?
+  active      Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model Visit {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   path      String?
