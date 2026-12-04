@@ -357,25 +357,38 @@ export async function GET(req: NextRequest) {
       if (!title || !fact) {
         return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
       }
-      await prisma.$runCommandRaw({
-        insert: "DoYouKnow",
-        documents: [
+      const itemId = String(payload?.id || "").trim();
+      if (!itemId) {
+        return NextResponse.json({ error: "Do You Know item ID is required" }, { status: 400 });
+      }
+      const result: any = await prisma.$runCommandRaw({
+        update: "DoYouKnow",
+        updates: [
           {
-            title,
-            fact,
-            advice: payload?.advice ? String(payload.advice).trim() : "",
-            categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
-            order: Number(payload?.order || 0),
-            active: payload?.active !== false,
-            createdAt: nowIso,
-            updatedAt: nowIso,
+            q: { _id: { $oid: itemId } },
+            u: {
+              $set: {
+                title,
+                fact,
+                advice: payload?.advice ? String(payload.advice).trim() : "",
+                categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
+                order: Number(payload?.order || 0),
+                active: payload?.active !== false,
+                updatedAt: nowIso,
+              },
+            },
+            upsert: false,
+            multi: false,
           },
         ],
       });
-      return NextResponse.json({ success: true, title, fact });
+      if (!result?.n) {
+        return NextResponse.json({ error: "Do You Know item not found" }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, id: itemId, title, fact });
     } catch (err) {
-      console.error("Failed to create DoYouKnow:", err);
-      return NextResponse.json({ error: "Creation failed" }, { status: 500 });
+      console.error("Failed to update DoYouKnow:", err);
+      return NextResponse.json({ error: "Update failed" }, { status: 500 });
     }
   }
 
@@ -1008,25 +1021,38 @@ export async function PUT(req: NextRequest) {
       if (!title || !fact) {
         return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
       }
-      await prisma.$runCommandRaw({
-        insert: "DoYouKnow",
-        documents: [
+      const itemId = String(payload?.id || "").trim();
+      if (!itemId) {
+        return NextResponse.json({ error: "Do You Know item ID is required" }, { status: 400 });
+      }
+      const result: any = await prisma.$runCommandRaw({
+        update: "DoYouKnow",
+        updates: [
           {
-            title,
-            fact,
-            advice: payload?.advice ? String(payload.advice).trim() : "",
-            categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
-            order: Number(payload?.order || 0),
-            active: payload?.active !== false,
-            createdAt: nowIso,
-            updatedAt: nowIso,
+            q: { _id: { $oid: itemId } },
+            u: {
+              $set: {
+                title,
+                fact,
+                advice: payload?.advice ? String(payload.advice).trim() : "",
+                categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
+                order: Number(payload?.order || 0),
+                active: payload?.active !== false,
+                updatedAt: nowIso,
+              },
+            },
+            upsert: false,
+            multi: false,
           },
         ],
       });
-      return NextResponse.json({ success: true, title, fact });
+      if (!result?.n) {
+        return NextResponse.json({ error: "Do You Know item not found" }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, id: itemId, title, fact });
     } catch (err) {
-      console.error("Failed to create DoYouKnow:", err);
-      return NextResponse.json({ error: "Creation failed" }, { status: 500 });
+      console.error("Failed to update DoYouKnow:", err);
+      return NextResponse.json({ error: "Update failed" }, { status: 500 });
     }
   }
 
