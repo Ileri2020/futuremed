@@ -1,26 +1,19 @@
 "use client";
 
-import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Button } from "@/components/ui/button";
-import { Phone, MessageCircle, Clock, ShieldCheck, HeartPulse, Search, Camera, ArrowRight, ArrowLeft, Pill, Activity, Sparkles, Cross, Loader2 } from "lucide-react";
+import { Phone, MessageCircle, Clock, ShieldCheck, HeartPulse, Camera, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import React, { useState, useEffect, useRef } from "react";
-import axios from "axios";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import { name } from "@/data/env";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import Image from "next/image";
 import landingimg from '@/public/pharmacist.png'
 import { RiseAndFadeText } from "./textctrl";
 import { GlobalSearch, SpecialOrderForm } from "./index";
 import { SnapPrescription } from "./SnapPrescription";
 import { FlaskConical } from "lucide-react";
 import { useAppContext } from "@/hooks/useAppContext";
+import ContactPouch from "./ContactPouch";
 import {
   Dialog,
   DialogContent,
@@ -187,72 +180,6 @@ const Hero = () => {
   );
 };
 
-interface ConciergeProduct extends ProductWithStock {
-  images?: string[];
-  brand?: { name?: string } | null;
-  category?: { name?: string } | null;
-}
-
-interface ConciergeCategory {
-  id: string;
-  label: string;
-  searchQuery: string;
-  summary: string;
-  education: string;
-  quickTopics: string[];
-  icon: "vitamins" | "devices" | "personal" | "firstaid";
-}
-
-const CONCIERGE_CATEGORIES: ConciergeCategory[] = [
-  {
-    id: "vitamins",
-    label: "Vitamins",
-    searchQuery: "Vitamin",
-    summary: "Daily nutrition, immunity, bone & energy support",
-    education:
-      "General wellness supplements complement balanced meals. Check labels for daily recommended intake and consult a pharmacist if you take regular medications.",
-    quickTopics: ["Vitamin C", "Multivitamin", "Vitamin D", "Zinc"],
-    icon: "vitamins",
-  },
-  {
-    id: "devices",
-    label: "Medical devices",
-    searchQuery: "Monitor",
-    summary: "Blood pressure monitors, thermometers & home checks",
-    education:
-      "Home monitoring devices help you track readings consistently over time. Follow cuff sizing or placement instructions on the packaging for accurate tracking.",
-    quickTopics: ["Blood Pressure", "Thermometer", "Glucometer", "Oximeter"],
-    icon: "devices",
-  },
-  {
-    id: "personal",
-    label: "Personal care",
-    searchQuery: "Care",
-    summary: "Gentle skincare, oral hygiene & daily wellness",
-    education:
-      "Look for fragrance-free or dermatologist-tested options if you have sensitive skin. Daily hygiene essentials support comfort without harsh irritants.",
-    quickTopics: ["Moisturizer", "Oral Care", "Sanitizer", "Sunscreen"],
-    icon: "personal",
-  },
-  {
-    id: "firstaid",
-    label: "First aid",
-    searchQuery: "Bandage",
-    summary: "Wound care, antiseptics & home emergency kits",
-    education:
-      "Keep minor cuts clean with gentle antiseptic solutions and breathable sterile dressings. Seek medical care promptly for deep wounds or signs of infection.",
-    quickTopics: ["Bandage", "Antiseptic", "Gauze", "Plaster"],
-    icon: "firstaid",
-  },
-];
-
-function ConciergeCategoryIcon({ kind }: { kind: ConciergeCategory["icon"] }) {
-  if (kind === "vitamins") return <Pill className="h-5 w-5 text-primary" />;
-  if (kind === "devices") return <Activity className="h-5 w-5 text-primary" />;
-  if (kind === "personal") return <Sparkles className="h-5 w-5 text-primary" />;
-  return <Cross className="h-5 w-5 text-primary" />;
-}
-
 const ROTATING_NEEDS = [
   "Everyday wellness",
   "Home health",
@@ -261,17 +188,11 @@ const ROTATING_NEEDS = [
 ] as const;
 
 export const HeroBannerSection = () => {
-  const { user } = useAppContext();
   const brandWord = name.split(" ")[0] || name;
   const hasMedSuffix = brandWord.toLowerCase().endsWith("med") && brandWord.length > 3;
   const brandLead = hasMedSuffix ? brandWord.slice(0, -3) : brandWord;
   const brandTail = hasMedSuffix ? brandWord.slice(-3) : "";
   const [activeNeedIndex, setActiveNeedIndex] = useState(0);
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<ConciergeCategory | null>(null);
-  const [activeTopic, setActiveTopic] = useState<string>("");
-  const [matchingProducts, setMatchingProducts] = useState<ConciergeProduct[]>([]);
-  const [loadingMatches, setLoadingMatches] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -300,44 +221,8 @@ export const HeroBannerSection = () => {
     };
   }, []);
 
-  const loadCategoryProducts = async (searchTerm: string) => {
-    setLoadingMatches(true);
-    try {
-      const params = new URLSearchParams({
-        model: "product",
-        query: searchTerm,
-        include: "category,brand,stock",
-      });
-      const res = await axios.get<ConciergeProduct[]>(`/api/dbhandler?${params.toString()}`);
-      setMatchingProducts(Array.isArray(res.data) ? res.data.slice(0, 4) : []);
-    } catch (error) {
-      console.error("Concierge product lookup error:", error);
-      setMatchingProducts([]);
-    } finally {
-      setLoadingMatches(false);
-    }
-  };
-
-  const handleSelectCategory = (category: ConciergeCategory) => {
-    setSelectedCategory(category);
-    setActiveTopic(category.searchQuery);
-    loadCategoryProducts(category.searchQuery);
-  };
-
-  const handleSelectTopic = (topic: string) => {
-    setActiveTopic(topic);
-    loadCategoryProducts(topic);
-  };
-
-  const resetAssistant = () => {
-    setSelectedCategory(null);
-    setActiveTopic("");
-    setMatchingProducts([]);
-    setLoadingMatches(false);
-  };
-
   return (
-    <section aria-label="Featured pharmacy hero and shopping concierge" className="w-full bg-background text-foreground justify-center items-center mx-auto">
+    <section aria-label="Featured pharmacy hero and pharmacist support" className="w-full bg-background text-foreground justify-center items-center mx-auto">
       {/* Full-width, text-led deep forest-green banner */}
       <div className="relative w-full overflow-clip rounded-sm bg-gradient-to-br from-transparent via-accent/20 to-accent/50">
         {/* Quiet subtle tonal glow layers for depth */}
@@ -353,17 +238,29 @@ export const HeroBannerSection = () => {
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:py-12 md:px-6 md:py-14">
           <div className="flex max-w-2xl flex-col gap-3 sm:gap-4">
             <p className="text-xs font-semibold uppercase tracking-widest">
-              {name} · Your Health, Our Priority
+              Your Health, Our Priority
             </p>
 
-            <div className="gap-0">
-              <p className="font-roboto_mono text-5xl md:text-7xl font-bold tracking-tighter italic whitespace-nowrap">
-                <span className="text-accent-green">{brandLead}</span>
-                {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
-              </p>
-              <p className="font-roboto_mono text-5xl md:text-7xl font-semibold tracking-tighter whitespace-nowrap animate-pulse [animation-duration:3000ms]">
-                <span>&emsp;</span><span className="text-accent-green inline-block skew-x-12 ">Pharmacy</span>
-              </p>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex h-20 w-20 p-1 shrink-0 items-center justify-center sm:h-20 sm:w-20 rounded-lg shadow-lg shadow-accent-green/70 bg-gradient-to-br from-transparent via-accent-yellow/10 to-accent-yellow/30 animate-pulse [animation-duration:2s]">
+                <Image
+                  src="/futuremed-pharmacy-symbol.svg"
+                  alt=""
+                  width={120}
+                  height={120}
+                  priority
+                  className="h-20 w-20 object-contain drop-shadow-lg sm:h-20 sm:w-20 md:h-24 md:w-24"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-roboto_mono font-bold /italic tracking-tighter whitespace-nowrap text-5xl md:text-7xl">
+                  <span className="text-accent-green">{brandLead}</span>
+                  {brandTail && <span className="text-accent-yellow">{brandTail}</span>}
+                </p>
+                <p className="font-roboto_mono font-semibold tracking-tighter whitespace-nowrap animate-pulse [animation-duration:3000ms] text-5xl md:text-7xl">
+                  <span className="text-accent-green inline-block skew-x-12">Pharmacy</span>
+                </p>
+              </div>
             </div>
 
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl text-accent">
@@ -392,15 +289,15 @@ export const HeroBannerSection = () => {
                 href="/store"
                 className="inline-flex h-11 w-full max-w-[200px] items-center justify-center whitespace-nowrap rounded-xl bg-accent px-6 font-semibold text-background animate-bounce transition-all duration-1500 hover:-translate-y-0.5 hover:bg-mint active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-forest motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto"
               >
-                <span>Shop all products</span>
+                <span>Pharmacy</span>
                 <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
               </Link>
 
               <Link
-                href="/store"
+                href="/supermarket"
                 className="inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-2 border-accent bg-transparent px-4 text-accent font-semibold transition-colors hover:bg-forest-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow sm:flex-none sm:text-sm"
               >
-                Explore categories
+                Supermarket
               </Link>
 
               {/* <div className="flex items-center gap-2 sm:gap-3">
@@ -417,212 +314,47 @@ export const HeroBannerSection = () => {
         </div>
       </div>
 
-      {/* Separate compact Shopping Concierge Card directly below hero */}
-      <div className="mx-auto w-full max-w-7xl px-4 pt-3.5 pb-6 md:px-6 md:pt-4 md:pb-8">
-        <div className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-4 text-mint-foreground shadow-lg shadow-accent/60 sm:flex-row sm:items-center sm:justify-between">
+      {/* Pharmacist support callout */}
+      <div className="mx-auto w-full max-w-7xl px-4 pb-2 pt-2 md:px-6 md:pb-5 md:pt-4">
+        <div className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-4 text-mint-foreground shadow-lg shadow-accent/40 sm:flex-row sm:items-center sm:justify-between md:p-5">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 z-0 h-44 w-44 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+            className="pointer-events-none absolute -right-10 -top-10 z-0 h-44 w-44 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/30 to-accent/35 blur-3xl"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-12 -left-10 z-0 h-36 w-36 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent/50 blur-3xl"
+            className="pointer-events-none absolute -bottom-12 -left-10 z-0 h-36 w-36 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent-secondary/30 blur-3xl"
           />
           <div className="relative z-10 flex items-start gap-3 sm:items-center">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-mint-border bg-background text-primary">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-background/70 text-primary shadow-sm">
               <MessageCircle aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold leading-snug text-foreground">
-                Need help finding something?
+              <p className="text-sm font-bold leading-snug text-foreground sm:text-base">
+                Have a symptom or need help choosing a product?
               </p>
               <p className="text-xs leading-snug text-foreground/75 sm:text-sm">
-                Tell us what you’re looking for and we’ll point you to relevant products.
+                Tell a pharmacist what you're experiencing and get free, confidential guidance on suitable products.
               </p>
             </div>
           </div>
 
-          <Dialog
-            open={assistantOpen}
-            onOpenChange={(open) => {
-              setAssistantOpen(open);
-              if (!open) resetAssistant();
-            }}
+          <Link
+            href="/pharmacist"
+            className="relative z-10 inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start whitespace-nowrap rounded-xl bg-accent px-4 text-sm font-bold text-accent-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow sm:self-center"
           >
-            <DialogTrigger asChild>
-              <button
-                type="button"
-                className="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start whitespace-nowrap rounded-lg border border-mint-border bg-background px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
-              >
-                <span>Find a product</span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </DialogTrigger>
-
-            <DialogContent className="sm:max-w-lg rounded-2xl border border-mint-border bg-background p-0 overflow-hidden">
-              <DialogHeader className="border-b border-mint-border bg-mint p-5 text-left">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <MessageCircle className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <DialogTitle className="text-base font-bold text-mint-foreground">
-                      Shopping Concierge
-                    </DialogTitle>
-                    <p className="text-xs text-muted-foreground">
-                      Product navigation and general wellness info
-                    </p>
-                  </div>
-                </div>
-              </DialogHeader>
-
-              <div className="space-y-4 p-5 animate-in fade-in-0 duration-200 motion-reduce:animate-none">
-                {!selectedCategory ? (
-                  <>
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold text-foreground">
-                        What are you looking for?
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        Choose a category below to explore trusted products.
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      {CONCIERGE_CATEGORIES.map((category) => (
-                        <button
-                          key={category.id}
-                          type="button"
-                          onClick={() => handleSelectCategory(category)}
-                          className="flex items-start gap-3 rounded-xl border border-mint-border bg-mint/60 p-3 text-left transition-colors hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-mint-border bg-background">
-                            <ConciergeCategoryIcon kind={category.icon} />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-foreground">
-                              {category.label}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {category.summary}
-                            </p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={resetAssistant}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>All categories</span>
-                      </button>
-                      <span className="text-xs font-semibold text-mint-foreground">
-                        {selectedCategory.label}
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-mint-border bg-mint p-3 text-xs leading-relaxed text-mint-foreground">
-                      {selectedCategory.education}
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedCategory.quickTopics.map((topic) => (
-                        <button
-                          key={topic}
-                          type="button"
-                          onClick={() => handleSelectTopic(topic)}
-                          className={cn(
-                            "rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            activeTopic === topic
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-mint-border bg-background text-foreground hover:bg-mint"
-                          )}
-                        >
-                          {topic}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="space-y-2">
-                      {loadingMatches ? (
-                        <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                          <span>Finding matching products…</span>
-                        </div>
-                      ) : matchingProducts.length > 0 ? (
-                        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-                          {matchingProducts.map((product) => {
-                            const price = getProductPrice(product, user?.role) || 0;
-                            return (
-                              <li key={product.id}>
-                                <Link
-                                  href={`/products/${product.id}`}
-                                  onClick={() => setAssistantOpen(false)}
-                                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-secondary/60"
-                                >
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-foreground">
-                                      {product.name}
-                                    </p>
-                                    {product.brand?.name && (
-                                      <p className="truncate text-xs text-muted-foreground">
-                                        {product.brand.name}
-                                      </p>
-                                    )}
-                                  </div>
-                                  {price > 0 && (
-                                    <span className="shrink-0 text-xs font-semibold text-primary">
-                                      ₦{formatPrice(price)}
-                                    </span>
-                                  )}
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <div className="rounded-xl border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground">
-                          Explore more {selectedCategory.label.toLowerCase()} in our full catalog.
-                        </div>
-                      )}
-
-                      <Link
-                        href={`/store?query=${encodeURIComponent(activeTopic || selectedCategory.searchQuery)}`}
-                        onClick={() => setAssistantOpen(false)}
-                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <span>View in Store</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </>
-                )}
-
-                {/* Safe medical escalation to qualified pharmacy staff */}
-                <div className="flex flex-col gap-2 rounded-xl border border-border bg-secondary/50 p-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    Medicine or dosage question? We do not diagnose or recommend prescriptions—speak with our pharmacy team.
-                  </p>
-                  <Link
-                    href="/contact"
-                    onClick={() => setAssistantOpen(false)}
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                  >
-                    <span>Ask a Pharmacist</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+            <span>Talk to a pharmacist</span>
+            <motion.span
+              aria-hidden="true"
+              animate={{ x: [0, 5, 0, -5, 0] }}
+              transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <ArrowRight className="h-4 w-4" />
+            </motion.span>
+          </Link>
         </div>
       </div>
+      <ContactPouch />
     </section>
   );
 };

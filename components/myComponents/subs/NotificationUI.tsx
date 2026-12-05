@@ -55,7 +55,7 @@ function useUnreadCount() {
 export const NotificationBell = () => {
   const { unreadCount } = useUnreadCount();
   return (
-    <Link href="/contact" title="Messages">
+    <Link href="/pharmacist" title="Messages">
       <div className="relative p-1.5 rounded-full hover:bg-accent transition-colors cursor-pointer">
         <Bell className="w-5 h-5 text-foreground" />
         {unreadCount > 0 && (
@@ -65,6 +65,17 @@ export const NotificationBell = () => {
         )}
       </div>
     </Link>
+  );
+};
+
+export const NotificationBadge = () => {
+  const { unreadCount } = useUnreadCount();
+  if (unreadCount === 0) return null;
+
+  return (
+    <Badge className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center border border-background bg-destructive p-0 text-[9px] font-black">
+      {unreadCount > 9 ? "9+" : unreadCount}
+    </Badge>
   );
 };
 
@@ -102,7 +113,7 @@ export const NotificationUI = () => {
               </div>
             </div>
 
-            <Link href="/contact" onClick={() => setShowToast(false)}>
+            <Link href="/pharmacist" onClick={() => setShowToast(false)}>
               <Button
                 variant="secondary"
                 className="w-full h-10 rounded-xl font-black text-xs gap-2 group/btn shadow-lg"

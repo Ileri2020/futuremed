@@ -44,6 +44,7 @@ import {
   LayoutGrid,
   LayoutList,
   Users,
+  MessageCircle,
   Copy,
   Download,
   Loader2,
@@ -723,7 +724,7 @@ const Account = () => {
         </div>
 
         {/* ── Quick Links ── */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Link href="/wishlist">
             <div className="rounded-xl border bg-card shadow-sm p-4 flex items-center gap-3 hover:bg-accent/50 transition-colors cursor-pointer">
               <div className="w-9 h-9 rounded-full bg-rose-500/10 flex items-center justify-center">
@@ -744,6 +745,18 @@ const Account = () => {
               <div>
                 <p className="text-sm font-medium">Orders</p>
                 <p className="text-xs text-muted-foreground">Purchase history</p>
+              </div>
+            </div>
+          </Link>
+
+          <Link href="/pharmacist">
+            <div className="flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:bg-accent/50">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10">
+                <MessageCircle className="h-4 w-4 text-accent" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Pharmacist chat</p>
+                <p className="text-xs text-muted-foreground">Messages &amp; updates</p>
               </div>
             </div>
           </Link>

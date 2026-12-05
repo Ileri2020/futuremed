@@ -56,6 +56,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           contact: user.contact,
           role: user.role,
           avatarUrl: user.avatarUrl || undefined,
+          professionalType: user.professionalType ?? undefined,
+          verificationStatus: user.verificationStatus,
           addresses: user.addresses,
           acceptedTerms: user.acceptedTerms,
           acceptedPrivacy: user.acceptedPrivacy,
@@ -77,6 +79,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       if (token?.avatarUrl) {
         session.user.avatarUrl = token.avatarUrl as string;
+      }
+      if (token?.professionalType) {
+        session.user.professionalType = token.professionalType as string;
+      }
+      if (token?.verificationStatus) {
+        session.user.verificationStatus = token.verificationStatus as string;
       }
       if (Array.isArray(token?.addresses)) {
         session.user.addresses = token.addresses;
@@ -111,6 +119,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             token.id = dbUser.id;
             token.role = dbUser.role ?? "customer";
             token.avatarUrl = dbUser.avatarUrl;
+            token.professionalType = dbUser.professionalType ?? undefined;
+            token.verificationStatus = dbUser.verificationStatus;
             token.addresses = await prisma.shippingAddress.findMany({ where: { userId: dbUser.id } });
             token.acceptedTerms = dbUser.acceptedTerms;
             token.acceptedPrivacy = dbUser.acceptedPrivacy;
@@ -133,6 +143,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = u.id;
         token.role = u.role;
         token.avatarUrl = u.avatarUrl;
+        token.professionalType = u.professionalType;
+        token.verificationStatus = u.verificationStatus;
         token.addresses = u.addresses;
         token.acceptedTerms = u.acceptedTerms;
         token.acceptedPrivacy = u.acceptedPrivacy;

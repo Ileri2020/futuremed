@@ -9,6 +9,8 @@ declare module "next-auth" {
       id?: string
       role?: string
       avatarUrl?: string
+      professionalType?: string
+      verificationStatus?: string
       addresses?: any[]
       acceptedTerms?: boolean
       acceptedPrivacy?: boolean
@@ -27,6 +29,8 @@ declare module "next-auth" {
     id?: string
     role?: string
     avatarUrl?: string
+    professionalType?: string
+    verificationStatus?: string
     addresses?: any[]
     acceptedTerms?: boolean
     acceptedPrivacy?: boolean
@@ -48,6 +52,8 @@ declare module "next-auth/jwt" {
     id?: string
     role?: string
     avatarUrl?: string
+    professionalType?: string
+    verificationStatus?: string
     addresses?: any[]
     acceptedTerms?: boolean
     acceptedPrivacy?: boolean

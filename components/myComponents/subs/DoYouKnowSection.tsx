@@ -130,7 +130,7 @@ export function DoYouKnowSection() {
 
                     <CardFooter className="relative z-10 border-t border-accent/15 px-5 py-3">
                       <Link
-                        href="/contact"
+                        href="/pharmacist"
                         className="inline-flex w-full items-center justify-between text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
                       >
                         <span className="inline-flex items-center gap-1.5">

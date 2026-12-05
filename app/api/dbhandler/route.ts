@@ -86,6 +86,18 @@ const modelMap: Record<string, any> = {
   deliveryFee: prisma.deliveryFee,
 };
 
+type ChatAccount = {
+  role: string;
+  professionalType: string | null;
+  verificationStatus: string;
+};
+
+function isVerifiedPharmacist(user?: ChatAccount | null) {
+  return user?.role === "professional" &&
+    user.professionalType === "pharmacist" &&
+    user.verificationStatus === "verified";
+}
+
 // =====================
 // Utilities
 // =====================
@@ -345,53 +357,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  if (model === "doYouKnow") {
-    if (role !== "admin" && role !== "staff") {
-      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
-    }
-    try {
-      const payload = await req.json();
-      const nowIso = { $date: new Date().toISOString() };
-      const title = String(payload?.title || "").trim();
-      const fact = String(payload?.fact || "").trim();
-      if (!title || !fact) {
-        return NextResponse.json({ error: "Title and fact are required" }, { status: 400 });
-      }
-      const itemId = String(payload?.id || "").trim();
-      if (!itemId) {
-        return NextResponse.json({ error: "Do You Know item ID is required" }, { status: 400 });
-      }
-      const result: any = await prisma.$runCommandRaw({
-        update: "DoYouKnow",
-        updates: [
-          {
-            q: { _id: { $oid: itemId } },
-            u: {
-              $set: {
-                title,
-                fact,
-                advice: payload?.advice ? String(payload.advice).trim() : "",
-                categoryTag: payload?.categoryTag ? String(payload.categoryTag).trim() : "Pharmacy Tip",
-                order: Number(payload?.order || 0),
-                active: payload?.active !== false,
-                updatedAt: nowIso,
-              },
-            },
-            upsert: false,
-            multi: false,
-          },
-        ],
-      });
-      if (!result?.n) {
-        return NextResponse.json({ error: "Do You Know item not found" }, { status: 404 });
-      }
-      return NextResponse.json({ success: true, id: itemId, title, fact });
-    } catch (err) {
-      console.error("Failed to update DoYouKnow:", err);
-      return NextResponse.json({ error: "Update failed" }, { status: 500 });
-    }
-  }
-
   if (!model || !modelMap[model]) return NextResponse.json({ error: "Invalid model" }, { status: 400 });
 
   const session = await auth();
@@ -400,6 +365,14 @@ export async function GET(req: NextRequest) {
   const prismaModel = modelMap[model];
 
   try {
+    const account = sessionUser?.id && (model === "user" || model === "message")
+      ? await prisma.user.findUnique({
+          where: { id: sessionUser.id },
+          select: { role: true, professionalType: true, verificationStatus: true },
+        })
+      : null;
+    const isPharmacist = isVerifiedPharmacist(account);
+
     if (["comment", "comments", "like", "likes"].includes(model) && id) {
       return NextResponse.json(await prismaModel.findMany({
         where: { contentId: id },
@@ -441,7 +414,15 @@ export async function GET(req: NextRequest) {
       }
       if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       const users = await prisma.user.findMany({
-        where: isStaff ? {} : { role: { in: ["admin", "staff"] } },
+        where: isStaff
+          ? {}
+          : isPharmacist
+            ? { role: "customer" }
+            : {
+                role: "professional",
+                professionalType: "pharmacist",
+                verificationStatus: "verified",
+              },
         select,
         take: limit,
         skip: offset,
@@ -452,8 +433,34 @@ export async function GET(req: NextRequest) {
 
     if (model === "message" && !id) {
       if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      const customerIds = isPharmacist
+        ? (await prisma.user.findMany({ where: { role: "customer" }, select: { id: true } })).map((user) => user.id)
+        : [];
+      const pharmacySupportIds = isPharmacist
+        ? (
+            await prisma.user.findMany({
+              where: {
+                OR: [
+                  { role: "admin" },
+                  { role: "staff" },
+                  { role: "professional", professionalType: "pharmacist", verificationStatus: "verified" },
+                ],
+              },
+              select: { id: true },
+            })
+          ).map((user) => user.id)
+        : [];
       const messages = await prisma.message.findMany({
-        where: { OR: [{ senderId: sessionUser.id }, { receiverId: sessionUser.id }] },
+        where: isStaff
+          ? {}
+          : isPharmacist
+            ? {
+                OR: [
+                  { senderId: { in: customerIds }, receiverId: { in: pharmacySupportIds } },
+                  { senderId: { in: pharmacySupportIds }, receiverId: { in: customerIds } },
+                ],
+              }
+            : { OR: [{ senderId: sessionUser.id }, { receiverId: sessionUser.id }] },
         include: { sender: { select: { id: true, name: true, email: true, role: true, avatarUrl: true } } },
         take: limit,
         skip: offset,
@@ -891,8 +898,32 @@ export async function POST(req: NextRequest) {
   if (model === "cart" && (!sessionUser?.id || body.userId !== sessionUser.id)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
-  if (model === "message" && (!sessionUser?.id || body.senderId !== sessionUser.id)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  if (model === "message") {
+    if (!sessionUser?.id || body.senderId !== sessionUser.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+    const [sender, recipient] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: sessionUser.id },
+        select: { role: true, professionalType: true, verificationStatus: true },
+      }),
+      typeof body.receiverId === "string"
+        ? prisma.user.findUnique({
+            where: { id: body.receiverId },
+            select: { role: true, professionalType: true, verificationStatus: true },
+          })
+        : null,
+    ]);
+    if (!sender || !recipient) {
+      return NextResponse.json({ error: "A valid message recipient is required." }, { status: 400 });
+    }
+    const senderIsStaff = sender.role === "admin" || sender.role === "staff";
+    if (isVerifiedPharmacist(sender) && recipient.role !== "customer") {
+      return NextResponse.json({ error: "Pharmacists can only message customers." }, { status: 403 });
+    }
+    if (!senderIsStaff && !isVerifiedPharmacist(sender) && !isVerifiedPharmacist(recipient)) {
+      return NextResponse.json({ error: "Customers can only message verified pharmacists." }, { status: 403 });
+    }
   }
 
   try {

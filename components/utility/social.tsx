@@ -1,29 +1,23 @@
 "use client"
-import Link from "next/link";
-import { FaGithub, FaLinkedin, FaFacebook, FaWhatsapp, FaInstagram, FaEnvelope,} from "react-icons/fa"
-import path from 'path';
-import { BiLogoUpwork, BiArchive} from "react-icons/bi"
+import { FaLinkedin, FaFacebook, FaWhatsapp, FaInstagram, FaEnvelope } from "react-icons/fa"
+import { socials } from "@/data/env"
 
-
-const socials = [
-    { icon: <FaGithub />, path: ""},
-    { icon: <FaLinkedin />, path: "www.linkedin.com/in/ololade-adepoju-0501b9284"},
-    { icon: <FaFacebook />, path: "https://www.facebook.com/profile.php?id=100075397718948"},
-    { icon: <FaWhatsapp />, path: "https://wa.link/24rg59"},
-    { icon: <FaInstagram />, path: "https://www.instagram.com/adepoju1481?igsh=cTI4dGFzODgyd3Jy"},
-    { icon: <FaEnvelope />, path: "mailto:adepojuololade2020@gmail.com?subject=Hello%20from%20your%20resume"},
-    { icon: <BiLogoUpwork />, path: "https://www.upwork.com/freelancers/~017d60f162181ee100"},
-    { icon: <BiArchive />, path: "/admin"},
-]
+export const socialIcons = {
+  linkedin: <FaLinkedin />,
+  facebook: <FaFacebook />,
+  whatsapp: <FaWhatsapp />,
+  instagram: <FaInstagram />,
+  email: <FaEnvelope />,
+}
 
 const Social = ( prop: { containerStyles : string, iconStyles: string} ) => {
   return (
     <div className={prop.containerStyles}>
-      {socials.map((item, index) => {
+      {socials.map((item) => {
         return (
-            <Link key={index} href={item.path} className={prop.iconStyles}>
-                {item.icon}
-            </Link> 
+            <a key={item.icon} href={item.path} target="_blank" rel="noopener noreferrer" aria-label={`Visit our ${item.icon} page`} className={prop.iconStyles}>
+                {socialIcons[item.icon]}
+            </a>
         );
       })}
     </div>

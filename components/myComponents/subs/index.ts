@@ -26,6 +26,6 @@ export { HomeCategoriesSection, HomeOffersSection } from "./HomeCategoriesAndOff
 export { DoYouKnowSection } from "./DoYouKnowSection"
 export { RecentlyViewedSection } from "./RecentlyViewedSection"
 export { HealthPacksCarousel } from "./HealthPacksCarousel"
-export { HomeAssistanceSection } from "./HomeAssistanceSection"
+export { HomeAssistanceSection, ContactAssistanceSection } from "./HomeAssistanceSection"
 export { HomeTrustAndInfoSection } from "./HomeTrustAndInfoSection"
  

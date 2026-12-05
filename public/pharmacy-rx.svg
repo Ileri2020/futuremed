@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 90" role="img" aria-labelledby="title description">
+  <title id="title">Pharmacy Rx</title>
+  <desc id="description">A green letter R joined to a green and yellow x.</desc>
+  <path
+    fill="#235937"
+    fill-rule="evenodd"
+    d="M8 8h34c17 0 26 9 26 24 0 12-6 19-17 23l19 26H54L36 57H22v24H8V8Zm14 12v26h18c10 0 15-4 15-13S50 20 40 20H22Z"
+  />
+  <path d="m66 79 28-32" fill="none" stroke="#235937" stroke-linecap="round" stroke-width="5" />
+  <path d="m70 49 26 30" fill="none" stroke="#EBB62C" stroke-linecap="round" stroke-width="5" />
+</svg>
