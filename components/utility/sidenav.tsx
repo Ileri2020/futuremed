@@ -29,14 +29,24 @@ const inventoryLinks = [
     { path: "/stock/all", name: "All stock", title: "All stock", icon: Archive },
 ];
 
+const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard", icon: LayoutGrid };
+const adminPageLink = { path: "/admin", name: "Admin", title: "Admin dashboard", icon: LayoutGrid };
+const adminAnalyticsLinks = [
+    { path: "/inventory/analytics", name: "Inventory analytics", title: "Inventory analytics", icon: LayoutGrid },
+    adminDashboardLink,
+];
+
 const Sidenav = () => {
     const { user, setUser } = useAppContext();
     const { data: session } = useSession();
     const pathname = usePathname();
     const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff");
+    const isAdmin = session?.user?.role === "admin";
     const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff";
     const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff";
-    const navigationLinks = inventoryMode ? inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)) : Links.Links;
+    const navigationLinks = inventoryMode
+        ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminPageLink] : [])]
+        : [...Links.Links, ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])];
     const [concerns, setConcerns] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
     const [showAllConcerns, setShowAllConcerns] = useState(false);
@@ -63,8 +73,8 @@ const Sidenav = () => {
             <SheetTrigger className="flex justify-center items-center text-[32px] text-accent p-2 hover:bg-accent/10 rounded-xl transition-all">
                 <CiMenuFries />
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col w-[300px] sm:w-[400px] p-0 gap-0 border-r-0 bg-background shadow-2xl shadow-accent/30">
-                <SheetHeader className="relative overflow-hidden p-3 border-b border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20">
+            <SheetContent side="left" className="flex min-h-0 flex-col w-[300px] sm:w-[400px] p-0 gap-0 border-r-0 bg-background shadow-2xl shadow-accent/30">
+                <SheetHeader className="relative shrink-0 overflow-hidden p-3 border-b border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20">
                     <div
                         aria-hidden="true"
                         className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
@@ -81,7 +91,7 @@ const Sidenav = () => {
                     </SheetTitle>
                 </SheetHeader>
                 
-                <div className="flex-1 overflow-y-auto px-2 md:px-4 py-3 space-y-3 scrollbar-hide">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 md:px-4 py-3 space-y-3 scrollbar-hide">
                     {/* Cart & Talk Action */}
                     <div className="relative flex gap-2 overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-2 shadow-md shadow-accent/35">
                         <div
@@ -119,7 +129,7 @@ const Sidenav = () => {
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className={`p-2 rounded-xl border ${isActive ? "bg-white/20 border-white/30" : "bg-muted/70 border-border/60 group-hover:bg-primary/10"} transition-all`}>
-                                            {link.icon ? <link.icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : link.name}
+                                            {"icon" in link && link.icon ? <link.icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : link.name}
                                         </div>
                                         <span className="font-bold tracking-tight">{link.title}</span>
                                     </div>
@@ -168,62 +178,64 @@ const Sidenav = () => {
                     )}
                 </div>
 
-                <div className="relative overflow-hidden border-t border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20 p-2 shadow-sm shadow-accent/20">
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
-                    />
-                    <SnapPrescription>
-                        <Button className="relative z-10 w-full flex items-center gap-3 h-12 rounded-2xl bg-accent hover:bg-accent/90 shadow-md shadow-accent/35 font-bold">
-                            <Camera className="w-5 h-5" />
-                            Snap or List Prescription
-                        </Button>
-                    </SnapPrescription>
-                </div>
-
-                <div className="relative overflow-hidden border-t border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20 p-2">
-                    <div className="flex items-center justify-between gap-2">
-                        {user.id !== "nil" ? (
-                            <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background p-2 shadow-sm shadow-accent/20 flex-1">
-                                <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/20 bg-muted shrink-0">
-                                    <img 
-                                        src={user.avatarUrl || user.image || "https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png"} 
-                                        alt={user.name} 
-                                        className="w-full h-full object-cover"
-                                    />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="truncate text-xs font-black text-foreground">{user.name}</p>
-                                    <button 
-                                        onClick={() => {
-                                            signOut({ callbackUrl: "/" });
-                                            setUser({
-                                                name: "visitor",
-                                                id: "nil",
-                                                email: "nil",
-                                                avatarUrl: "https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png",
-                                                role: "user",
-                                                contact: "xxxx",
-                                                walletBalance: 0,
-                                                walletCurrency: "₦"
-                                            });
-                                        }}
-                                        className="flex items-center gap-1 text-[10px] font-black uppercase text-red-600 transition-colors hover:text-red-700"
-                                    >
-                                        <LogOut className="w-3 h-3" />
-                                        Sign Out
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 flex-1">
-                                <Login />
-                                <Signup />
-                            </div>
-                        )}
-                        <ModeToggle />
+                <footer className="shrink-0 bg-background shadow-[0_-8px_20px_rgba(0,0,0,0.08)]">
+                    <div className="relative overflow-hidden border-t border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20 p-2 shadow-sm shadow-accent/20">
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl"
+                        />
+                        <SnapPrescription>
+                            <Button className="relative z-10 w-full flex items-center gap-3 h-12 rounded-2xl bg-accent hover:bg-accent/90 shadow-md shadow-accent/35 font-bold">
+                                <Camera className="w-5 h-5" />
+                                Snap or List Prescription
+                            </Button>
+                        </SnapPrescription>
                     </div>
-                </div>
+
+                    <div className="relative overflow-hidden border-t border-border/60 bg-gradient-to-r from-background/5 via-accent/10 to-accent/20 p-2">
+                        <div className="flex items-center justify-between gap-2">
+                            {user.id !== "nil" ? (
+                                <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background p-2 shadow-sm shadow-accent/20 flex-1">
+                                    <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-primary/20 bg-muted shrink-0">
+                                        <img
+                                            src={user.avatarUrl || user.image || "https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png"}
+                                            alt={user.name}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="truncate text-xs font-black text-foreground">{user.name}</p>
+                                        <button
+                                            onClick={() => {
+                                                signOut({ callbackUrl: "/" });
+                                                setUser({
+                                                    name: "visitor",
+                                                    id: "nil",
+                                                    email: "nil",
+                                                    avatarUrl: "https://res.cloudinary.com/dc5khnuiu/image/upload/v1752627019/uxokaq0djttd7gsslwj9.png",
+                                                    role: "user",
+                                                    contact: "xxxx",
+                                                    walletBalance: 0,
+                                                    walletCurrency: "₦"
+                                                });
+                                            }}
+                                            className="flex items-center gap-1 text-[10px] font-black uppercase text-red-600 transition-colors hover:text-red-700"
+                                        >
+                                            <LogOut className="w-3 h-3" />
+                                            Sign Out
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-2 flex-1">
+                                    <Login />
+                                    <Signup />
+                                </div>
+                            )}
+                            <ModeToggle />
+                        </div>
+                    </div>
+                </footer>
             </SheetContent>
         </Sheet>
     )

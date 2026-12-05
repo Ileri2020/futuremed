@@ -7,27 +7,32 @@ import { supportEmail } from "@/data/env";
  
 export default {
     title : "contact",
-    description : "If you have any questions, inquiries, or would like to hire me, I would love to hear from you. Please feel free to reach out using the contact information provided below:",
+    description : "Visit our Awoyaya pharmacy, call or WhatsApp our team, or email us for friendly, professional pharmacy support.",
     contact : [
         {
             icon: <FaEnvelope/>,
             text: "Email",
             value: supportEmail
         },
-        // {
-        //     icon : <MdOutlineMessage />, //className="w-[40px] h-[40px] text-accent hover:bg-accent hover:text-slate-100 rounded-md bg-transparent border-accent border-2 p-1"
-        //     text : "Chat to us",
-        //     value : "ileri2020.github.io"
-        // },
         {
             icon : <MdOutlinePhone/>,
             text: "Phone",
-            value: "(+234) 816 968 4400"
+            value: "0806 957 6788"
+        },
+        {
+            icon : <MdOutlinePhone/>,
+            text: "Phone",
+            value: "0912 291 2923"
+        },
+        {
+            icon : <MdOutlineMessage/>,
+            text: "WhatsApp",
+            value: "0806 957 6788"
         },
         {
             icon : <CiLocationOn/>,
             text: "address",
-            value: "22 Akinagbe, Alapere, Ketu, Lagos State"
+            value: "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
         },
     ],
     team : [

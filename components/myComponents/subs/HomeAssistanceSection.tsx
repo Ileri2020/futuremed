@@ -15,12 +15,14 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { name, pharmacyWhatsappNumber, supportEmail } from "@/data/env";
+import {
+  name,
+  pharmacyPhoneNumbers,
+  pharmacyWhatsappNumber,
+  supportEmail,
+} from "@/data/env";
 import { SnapPrescription } from "./SnapPrescription";
 import { cn } from "@/lib/utils";
-
-const PHARMACY_PHONE_DISPLAY = "(+234) 816 968 4400";
-const PHARMACY_PHONE_TEL = "+2348169684400";
 
 type EnquiryType = "order" | "delivery" | "availability" | "prescription";
 
@@ -189,14 +191,14 @@ export function ContactAssistanceSection() {
                   </div>
                 </div>
                 <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
-                  <span>{PHARMACY_PHONE_DISPLAY}</span>
+                  <span>{pharmacyPhoneNumbers[0].display}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </a>
 
               {/* Call Us */}
               <a
-                href={`tel:${PHARMACY_PHONE_TEL}`}
+                href={`tel:${pharmacyPhoneNumbers[0].tel}`}
                 className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div
@@ -213,7 +215,7 @@ export function ContactAssistanceSection() {
                   </div>
                 </div>
                 <div className="relative z-10 mt-4 flex items-center justify-between border-t border-accent/20 pt-3 text-xs font-semibold text-primary">
-                  <span>{PHARMACY_PHONE_DISPLAY}</span>
+                  <span>{pharmacyPhoneNumbers[0].display}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </a>

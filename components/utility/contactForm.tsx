@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import React, { useRef, LegacyRef, useState, FormEvent } from 'react';
+import { supportEmail } from "@/data/env";
 // import emailjs from '@emailjs/browser';
 import { Toaster } from '@/components/ui/sonner';
 
@@ -14,7 +15,7 @@ const ContactForm = () => {
     email : "",
     category : "",
     message : "",
-    emailto : "adepojuololade2020@gmail.com",
+    emailto : supportEmail,
   })
   
   interface RefObject<T> {
@@ -44,7 +45,7 @@ const ContactForm = () => {
             email : "",
             category : "",
             message : "",
-            emailto : "adepojuololade2020@gmail.com",
+            emailto : supportEmail,
           }); 
         alert(`Message sent successfully: ${data}`)})
         .catch((error) => console.error(error));

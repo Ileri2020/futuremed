@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useState, useMemo, useEffect } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { DataTableDemo } from "@/components/myComponents/subs/datatable";
 import { TableSkeleton } from "@/components/skeletons";
 
@@ -80,12 +81,9 @@ const Admin = () => {
       }
     }, [status, session, router]);
 
-    if (status === "loading" || !isAdmin) {
-      return null;
-    }
-
     const [selectedForms, setSelectedForms] = useState<string[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
+    const [showAllForms, setShowAllForms] = useState(false);
 
     // Order Management State
     const [cartData, setCartData] = useState<any[]>([]);
@@ -277,6 +275,10 @@ const Admin = () => {
     }
   };
 
+  if (status === "loading" || !isAdmin) {
+    return null;
+  }
+
   return (
     <motion.section
       initial={{ opacity: 0 }}
@@ -299,7 +301,19 @@ const Admin = () => {
       <div className="flex flex-col md:grid md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-5">
         {/* DataTable for form selection */}
         <div className="mb-6 max-w-md">
-          <DataTableDemo columns={columns} data={filteredForms} />
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={showAllForms}
+            onClick={() => setShowAllForms((current) => !current)}
+          >
+            {showAllForms ? "Hide all forms" : "Show all forms"}
+          </Button>
+          {showAllForms && (
+            <div className="mt-3">
+              <DataTableDemo columns={columns} data={filteredForms} />
+            </div>
+          )}
         </div>
 
         {selectedForms.map((name) => {
