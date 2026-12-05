@@ -31,13 +31,23 @@ const inventoryLinks = [
   { path: "/stock/all", name: "All stock", title: "All stock" },
 ]
 
+const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard" }
+const adminPageLink = { path: "/admin", name: "Admin", title: "Admin dashboard" }
+const adminAnalyticsLinks = [
+  { path: "/inventory/analytics", name: "Inventory analytics", title: "Inventory analytics" },
+  adminDashboardLink,
+]
+
 const Nav = () => {
   const { data: session } = useSession();
   const pathname = usePathname();        
   const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff")
+  const isAdmin = session?.user?.role === "admin"
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
-  const navigationLinks = inventoryMode ? inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)) : Links.Links
+  const navigationLinks = inventoryMode
+    ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminPageLink] : [])]
+    : [...Links.Links, ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
   const overflowLinks = navigationLinks.slice(maxVisibleLinks)

@@ -4,8 +4,16 @@ import contact from "@/data/cont"
 import Social from "@/components/utility/social"
 import ContactForm from "@/components/utility/contactForm"
 import Link from "next/link"
-import { ArrowRight, MessageCircle } from "lucide-react"
+import { ArrowRight, Clock3, Mail, MapPin, MessageCircle, Phone } from "lucide-react"
 import { ContactAssistanceSection } from "@/components/myComponents/subs/HomeAssistanceSection"
+import {
+  pharmacyAddress,
+  pharmacyMapEmbedUrl,
+  pharmacyMapUrl,
+  pharmacyOpeningHours,
+  pharmacyPhoneNumbers,
+  supportEmail,
+} from "@/data/env"
 
 const Contact = () => {
   return (
@@ -28,6 +36,8 @@ const Contact = () => {
             />
           </div>
         </div>
+
+        
       </div>
 
       <ContactAssistanceSection />
@@ -62,6 +72,38 @@ const Contact = () => {
           <ArrowRight className="relative z-10 h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
         </Link>
       </div>
+
+      <section
+        aria-labelledby="pharmacy-map-heading"
+        className="container mx-auto mt-10 max-w-7xl px-4"
+      >
+        <div className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-md shadow-accent/20 sm:p-6">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in Awoyaya</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{pharmacyAddress}</p>
+            </div>
+            <a
+              href={pharmacyMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+            >
+              Open in Google Maps
+            </a>
+          </div>
+          <div className="relative h-[320px] overflow-hidden rounded-xl border border-border/60 sm:h-[400px]">
+            <iframe
+              title="Google Maps location of FutureMed Pharmacy in Awoyaya"
+              src={pharmacyMapEmbedUrl}
+              className="absolute inset-0 h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </section>
     </motion.section>
   )
 }
