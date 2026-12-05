@@ -4,13 +4,28 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { format } from "date-fns";
-import { Send, User as UserIcon, Check, CheckCheck, Loader2, ArrowLeft, MessageSquare, Search } from "lucide-react";
+import {
+  Send,
+  User as UserIcon,
+  Check,
+  CheckCheck,
+  Loader2,
+  ArrowLeft,
+  MessageSquare,
+  Search,
+  ShoppingCart,
+  Plus,
+  Minus,
+  X,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAppContext } from "@/hooks/useAppContext";
 import { Badge } from "@/components/ui/badge";
+import { formatPrice, PRICE_MARKUPS } from "@/lib/stock-pricing";
+import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -31,10 +46,25 @@ interface UserListItem {
   name: string;
   avatarUrl: string;
   role: string;
+  professionalType?: string | null;
+  verificationStatus?: string;
   email: string;
   lastMessage?: string;
   lastMessageTime?: string;
   unreadCount?: number;
+}
+
+interface ProductPickerItem {
+  id: string;
+  name: string;
+  price: number;
+  images?: string[];
+  category?: { name: string } | null;
+}
+
+interface ShoppingDraftItem {
+  product: ProductPickerItem;
+  quantity: number;
 }
 
 export const ChatInterface = () => {
@@ -46,18 +76,37 @@ export const ChatInterface = () => {
   const [loading, setLoading] = useState(false);
   const [adminUser, setAdminUser] = useState<any>(null);
   const [search, setSearch] = useState("");
+  const [shoppingMode, setShoppingMode] = useState(false);
+  const [productQuery, setProductQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<ProductPickerItem[]>([]);
+  const [shoppingDraft, setShoppingDraft] = useState<Record<string, ShoppingDraftItem>>({});
+  const [isSearchingProducts, setIsSearchingProducts] = useState(false);
+  const [isAttachingCart, setIsAttachingCart] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const isAdmin = user.role === "admin" || user.role === "professional" || user.role === "staff";
-
+  const isAdmin =
+    user.role === "admin" ||
+    user.role === "staff" ||
+    (user.role === "professional" &&
+      user.professionalType === "pharmacist" &&
+      user.verificationStatus === "verified");
+  const isVerifiedPharmacist =
+    user.role === "professional" &&
+    user.professionalType === "pharmacist" &&
+    user.verificationStatus === "verified";
   // ── For Customers: auto-select admin ──────────────────────────────
   useEffect(() => {
     if (!isAdmin) {
       axios.get("/api/dbhandler?model=user").then((res) => {
-        const admins = res.data.filter((u: any) => u.role === "admin" || u.role === "staff");
-        if (admins.length > 0) {
-          setAdminUser(admins[0]);
-          setSelectedUserId(admins[0].id);
+        const pharmacists = res.data.filter(
+          (account: UserListItem) =>
+            account.role === "professional" &&
+            account.professionalType === "pharmacist" &&
+            account.verificationStatus === "verified"
+        );
+        if (pharmacists.length > 0) {
+          setAdminUser(pharmacists[0]);
+          setSelectedUserId(pharmacists[0].id);
         }
       }).catch(console.error);
     }
@@ -73,7 +122,7 @@ export const ChatInterface = () => {
       ]);
 
       const nonAdminUsers: UserListItem[] = usersRes.data
-        .filter((u: any) => u.role !== "admin" && u.role !== "staff" && u.role !== "professional")
+        .filter((u: UserListItem) => u.role === "customer")
         .map((u: any) => ({ ...u, lastMessage: undefined, lastMessageTime: undefined, unreadCount: 0 }));
 
       const allMessages = msgsRes.data as Message[];
@@ -157,6 +206,37 @@ export const ChatInterface = () => {
     return () => clearInterval(interval);
   }, [selectedUserId, user.id]);
 
+  useEffect(() => {
+    setShoppingMode(false);
+    setProductQuery("");
+    setSearchResults([]);
+    setShoppingDraft({});
+  }, [selectedUserId]);
+
+  useEffect(() => {
+    if (!shoppingMode || !isVerifiedPharmacist || !selectedUserId) return;
+    const timeout = setTimeout(async () => {
+      setIsSearchingProducts(true);
+      try {
+        const response = await axios.get("/api/dbhandler", {
+          params: {
+            model: "product",
+            query: productQuery.trim(),
+            card: "true",
+            limit: 8,
+          },
+        });
+        setSearchResults(Array.isArray(response.data) ? response.data : []);
+      } catch (error) {
+        console.error("Failed to search products for pharmacist cart:", error);
+        toast.error("Could not load products. Please try again.");
+      } finally {
+        setIsSearchingProducts(false);
+      }
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [shoppingMode, isVerifiedPharmacist, selectedUserId, productQuery]);
+
   // Auto-scroll
   useEffect(() => {
     if (scrollRef.current) {
@@ -182,6 +262,51 @@ export const ChatInterface = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAttachCart = async () => {
+    if (!selectedUserId || !isVerifiedPharmacist) return;
+    const items = Object.values(shoppingDraft);
+    if (items.length === 0) return;
+
+    setIsAttachingCart(true);
+    try {
+      await axios.post("/api/pharmacist/attach-cart", {
+        customerId: selectedUserId,
+        items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+      });
+      toast.success("Products added to the customer's cart.");
+      setShoppingDraft({});
+      setShoppingMode(false);
+      await Promise.all([fetchMessages(), fetchUsersWithMessages()]);
+    } catch (error) {
+      console.error("Failed to attach products to customer cart:", error);
+      toast.error("Could not attach products to the customer's cart.");
+    } finally {
+      setIsAttachingCart(false);
+    }
+  };
+
+  const addProductToDraft = (product: ProductPickerItem) => {
+    setShoppingDraft((current) => ({
+      ...current,
+      [product.id]: {
+        product,
+        quantity: (current[product.id]?.quantity || 0) + 1,
+      },
+    }));
+  };
+
+  const updateDraftQuantity = (productId: string, quantity: number) => {
+    setShoppingDraft((current) => {
+      if (quantity <= 0) {
+        const next = { ...current };
+        delete next[productId];
+        return next;
+      }
+      const item = current[productId];
+      return item ? { ...current, [productId]: { ...item, quantity } } : current;
+    });
   };
 
   const selectedUser = allUsers.find((u) => u.id === selectedUserId) || adminUser;
@@ -215,17 +340,25 @@ export const ChatInterface = () => {
   }
 
   return (
-    <div className="flex h-[600px] w-full max-w-5xl mx-auto border rounded-3xl overflow-hidden bg-background shadow-2xl">
+    <div className="relative isolate mx-0 flex h-[80vh] min-h-[80vh] w-full max-w-none overflow-hidden rounded-none border-x-0 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/40 transition-shadow hover:shadow-lg hover:shadow-accent/50 md:mx-auto md:max-w-6xl md:rounded-2xl md:border md:border-accent/30">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-12 -right-10 z-0 h-48 w-48 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-16 -top-20 z-0 h-56 w-56 rounded-full bg-gradient-to-br from-transparent via-accent-green/15 to-accent-yellow/30 blur-3xl"
+      />
       {/* Sidebar — always visible for admin */}
       {isAdmin && (
-        <div className={`w-full md:w-80 border-r bg-muted/10 flex flex-col ${selectedUserId && "hidden md:flex"}`}>
-          <div className="p-4 border-b bg-background space-y-3">
-            <h2 className="text-xl font-bold text-primary">All Users</h2>
+        <div className={`relative z-10 flex w-full flex-col border-r border-accent/20 bg-gradient-to-b from-background via-background to-accent/10 md:w-80 ${selectedUserId ? "hidden md:flex" : ""}`}>
+          <div className="space-y-3 border-b border-accent/20 bg-gradient-to-r from-background via-accent/5 to-accent-secondary/10 p-4">
+            <h2 className="text-xl font-bold text-accent-green">All Customers</h2>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search users..."
-                className="pl-9 h-9 rounded-full text-xs"
+                className="h-9 rounded-full border-accent/20 bg-background pl-9 text-xs shadow-sm focus-visible:ring-accent"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -240,11 +373,11 @@ export const ChatInterface = () => {
                   <div
                     key={u.id}
                     onClick={() => setSelectedUserId(u.id)}
-                    className={`flex items-center gap-3 p-3 cursor-pointer transition-colors border-b hover:bg-accent/50 ${
-                      selectedUserId === u.id ? "bg-accent/30 border-l-4 border-l-primary" : ""
+                    className={`flex cursor-pointer items-center gap-3 border-b border-accent/10 p-3 transition-all hover:bg-gradient-to-r hover:from-background hover:via-accent/10 hover:to-accent-secondary/20 ${
+                      selectedUserId === u.id ? "bg-gradient-to-r from-accent/15 via-accent/10 to-accent-secondary/25 shadow-sm shadow-accent/20 ring-1 ring-inset ring-accent/20" : ""
                     }`}
                   >
-                    <Avatar className="h-10 w-10 border shrink-0">
+                    <Avatar className="h-10 w-10 shrink-0 border-2 border-accent/20 shadow-sm">
                       <AvatarImage src={u.avatarUrl} />
                       <AvatarFallback><UserIcon className="h-4 w-4" /></AvatarFallback>
                     </Avatar>
@@ -269,7 +402,7 @@ export const ChatInterface = () => {
                       </div>
                       <Badge
                         variant="outline"
-                        className="text-[9px] h-4 px-1 mt-0.5 font-bold capitalize border-primary/20 text-primary/60"
+                        className="text-[9px] h-4 px-1 mt-0.5 font-bold capitalize border-accent/20 text-accent-green"
                       >
                         {u.role}
                       </Badge>
@@ -283,17 +416,17 @@ export const ChatInterface = () => {
       )}
 
       {/* Main Chat Area */}
-      <div className={`flex-1 flex flex-col ${isAdmin && !selectedUserId && "hidden md:flex"}`}>
+      <div className={`relative z-10 flex flex-1 flex-col ${isAdmin && !selectedUserId ? "hidden md:flex" : ""}`}>
         {selectedUserId ? (
           <>
             {/* Header */}
-            <div className="p-4 border-b flex items-center gap-4 bg-background">
+            <div className="flex items-center gap-4 border-b border-accent/20 bg-gradient-to-r from-background via-accent/10 to-accent-secondary/15 p-4 shadow-sm">
               {isAdmin && (
                 <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSelectedUserId(null)}>
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
               )}
-              <Avatar className="h-10 w-10 border shadow-sm">
+              <Avatar className="h-10 w-10 border-2 border-accent-yellow/70 shadow-md shadow-accent/20">
                 <AvatarImage src={selectedUser?.avatarUrl} />
                 <AvatarFallback><UserIcon /></AvatarFallback>
               </Avatar>
@@ -303,16 +436,117 @@ export const ChatInterface = () => {
                   <p className="text-[10px] text-muted-foreground capitalize">{selectedUser?.role} · {selectedUser?.email}</p>
                 )}
                 {!isAdmin && (
-                  <p className="text-[10px] text-green-500 flex items-center gap-1 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <p className="flex items-center gap-1 text-[10px] font-medium text-accent-green dark:text-accent-yellow">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-green dark:bg-accent-yellow" />
                     Active now
                   </p>
                 )}
               </div>
+              {isVerifiedPharmacist && selectedUser?.role === "customer" && (
+                <Button
+                  type="button"
+                  variant={shoppingMode ? "default" : "outline"}
+                  size="sm"
+                  aria-pressed={shoppingMode}
+                  onClick={() => setShoppingMode((active) => !active)}
+                  className="ml-auto shrink-0 gap-2 rounded-full border-accent/30"
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  <span className="hidden sm:inline">{shoppingMode ? "Exit shop mode" : "Shop for customer"}</span>
+                </Button>
+              )}
             </div>
 
+            {shoppingMode && isVerifiedPharmacist && selectedUser?.role === "customer" && (
+              <section className="relative z-10 max-h-64 shrink-0 overflow-y-auto border-b border-accent/20 bg-gradient-to-br from-background/80 via-accent/10 to-accent-secondary/15 p-3">
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="min-w-0 space-y-2">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        value={productQuery}
+                        onChange={(event) => setProductQuery(event.target.value)}
+                        placeholder="Search pharmacy products..."
+                        className="h-9 rounded-full border-accent/25 bg-background pl-9 text-xs"
+                      />
+                    </div>
+                    <div className="max-h-28 space-y-1 overflow-y-auto">
+                      {isSearchingProducts ? (
+                        <p className="p-2 text-xs text-muted-foreground">Searching products…</p>
+                      ) : searchResults.length === 0 ? (
+                        <p className="p-2 text-xs text-muted-foreground">No products found.</p>
+                      ) : (
+                        searchResults.map((product) => (
+                          <div key={product.id} className="flex items-center justify-between gap-2 rounded-lg bg-background/80 px-2 py-1.5">
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold">{product.name}</p>
+                              <p className="text-[10px] text-muted-foreground">
+                                ₦{formatPrice(product.price * (PRICE_MARKUPS.customer || 1.35))}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              aria-label={`Add ${product.name}`}
+                              className="h-7 w-7 shrink-0 rounded-full"
+                              onClick={() => addProductToDraft(product)}
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-accent-green">
+                        Cart for {selectedUser.name || "customer"}
+                      </p>
+                      <Badge variant="secondary">{Object.values(shoppingDraft).reduce((sum, item) => sum + item.quantity, 0)} items</Badge>
+                    </div>
+                    <div className="max-h-28 space-y-1 overflow-y-auto">
+                      {Object.values(shoppingDraft).length === 0 ? (
+                        <p className="p-2 text-xs text-muted-foreground">Add products to prepare this customer’s cart.</p>
+                      ) : (
+                        Object.values(shoppingDraft).map(({ product, quantity }) => (
+                          <div key={product.id} className="flex items-center justify-between gap-2 rounded-lg bg-background/80 px-2 py-1.5">
+                            <p className="min-w-0 flex-1 truncate text-xs font-medium">{product.name}</p>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button type="button" size="icon" variant="ghost" className="h-6 w-6" aria-label={`Decrease ${product.name} quantity`} onClick={() => updateDraftQuantity(product.id, quantity - 1)}>
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <span className="w-5 text-center text-xs font-bold">{quantity}</span>
+                              <Button type="button" size="icon" variant="ghost" className="h-6 w-6" aria-label={`Increase ${product.name} quantity`} onClick={() => updateDraftQuantity(product.id, quantity + 1)}>
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                              <Button type="button" size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground" aria-label={`Remove ${product.name}`} onClick={() => updateDraftQuantity(product.id, 0)}>
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 w-full rounded-full bg-gradient-to-r from-accent-green to-primary text-xs font-bold"
+                      disabled={isAttachingCart || Object.keys(shoppingDraft).length === 0}
+                      onClick={handleAttachCart}
+                    >
+                      {isAttachingCart ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-2 h-4 w-4" />}
+                      Attach order to customer
+                    </Button>
+                  </div>
+                </div>
+              </section>
+            )}
+
             {/* Messages */}
-            <ScrollArea className="flex-1 p-6 bg-muted/5 shadow-inner" ref={scrollRef}>
+            <ScrollArea className="flex-1 bg-gradient-to-br from-background via-accent/5 to-accent-secondary/10 p-4 shadow-inner sm:p-6" ref={scrollRef}>
               <div className="flex flex-col gap-4">
                 {messages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-4">
@@ -342,9 +576,9 @@ export const ChatInterface = () => {
                           </div>
                         )}
                         <div className={`flex ${isOwn ? "justify-end" : "justify-start"}`}>
-                          <div className={`max-w-[80%] p-3 rounded-2xl text-sm shadow-sm ${isOwn ? "bg-primary text-primary-foreground rounded-tr-none" : "bg-card border rounded-tl-none"}`}>
+                          <div className={`max-w-[80%] rounded-2xl p-3 text-sm shadow-md ${isOwn ? "rounded-tr-none bg-gradient-to-br from-accent-green to-primary text-primary-foreground shadow-accent/35" : "rounded-tl-none border border-accent/20 bg-gradient-to-br from-background via-background to-accent-secondary/10 text-foreground shadow-accent/10"}`}>
                             {msg.content}
-                            <div className={`text-[9px] mt-1 flex justify-end gap-1 ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                            <div className={`text-[9px] mt-1 flex justify-end gap-1 ${isOwn ? "text-primary-foreground/85" : "text-muted-foreground"}`}>
                               {format(new Date(msg.createdAt), "HH:mm")}
                               {isOwn && <CheckCheck className="h-3 w-3" />}
                             </div>
@@ -358,26 +592,32 @@ export const ChatInterface = () => {
             </ScrollArea>
 
             {/* Input */}
-            <form onSubmit={handleSendMessage} className="p-4 border-t bg-background flex items-center gap-2">
+            <form onSubmit={handleSendMessage} className="flex items-center gap-2 border-t border-accent/20 bg-gradient-to-r from-background via-accent/5 to-accent-secondary/10 p-3 sm:p-4">
               <Input
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Type your message..."
-                className="flex-1 h-12 rounded-full px-6 border-2 focus-visible:ring-primary"
+                className="h-12 flex-1 rounded-full border border-accent/20 bg-background px-6 text-foreground shadow-sm placeholder:text-muted-foreground focus-visible:ring-accent"
               />
-              <Button type="submit" size="icon" className="h-12 w-12 rounded-full shrink-0 shadow-lg" disabled={loading || !newMessage.trim()}>
+              <Button type="submit" size="icon" className="h-12 w-12 shrink-0 rounded-full bg-gradient-to-br from-accent-green to-accent text-primary-foreground shadow-md shadow-accent/40 hover:brightness-110" disabled={loading || !newMessage.trim()}>
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
               </Button>
             </form>
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-10 text-center gap-6">
-            <div className="w-32 h-32 rounded-full bg-muted/30 flex items-center justify-center">
-              <MessageSquare size={64} className="opacity-10" />
+            <div className="flex h-32 w-32 items-center justify-center rounded-full border border-accent/20 bg-gradient-to-br from-accent-green/10 via-accent/10 to-accent-yellow/30 shadow-md shadow-accent/20">
+              <MessageSquare size={64} className="text-accent-green opacity-50" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Select a user to chat</h3>
-              <p className="max-w-xs mx-auto">Click any user on the left — even if they haven't messaged yet. You can initiate!</p>
+              <h3 className="text-xl font-bold text-foreground mb-2">
+                {isAdmin ? "Select a customer to chat" : "No verified pharmacist is available"}
+              </h3>
+              <p className="max-w-xs mx-auto">
+                {isAdmin
+                  ? "Select a customer from the list to start a conversation."
+                  : "Please use the WhatsApp button to contact the pharmacy while we connect you with a pharmacist."}
+              </p>
             </div>
           </div>
         )}

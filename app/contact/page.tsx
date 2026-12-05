@@ -1,10 +1,11 @@
 "use client"
-import info from "@/data/cont"
 import { motion } from "framer-motion"
 import contact from "@/data/cont"
 import Social from "@/components/utility/social"
 import ContactForm from "@/components/utility/contactForm"
-import { ChatInterface } from "@/components/myComponents/subs/ChatInterface"
+import Link from "next/link"
+import { ArrowRight, MessageCircle } from "lucide-react"
+import { ContactAssistanceSection } from "@/components/myComponents/subs/HomeAssistanceSection"
 
 const Contact = () => {
   return (
@@ -16,44 +17,50 @@ const Contact = () => {
       }}
       className="w-[100vw] overflow-clip py-6"
     >
-      <div className="container mx-auto">
-        <div className="flex flex-col xl:flex-row gap-[30px]">
-          <div className="xl:h-[54%] order-2 xl:order-none">
+      <div className="container mx-auto max-w-7xl px-4">
+        <div className="mb-7">
+          <h1 className="my-3 text-center text-2xl font-semibold md:text-start">Let&apos;s talk</h1>
+          <p className="max-w-3xl text-center md:text-start">{contact.description}</p>
+          <div className="mt-5 flex justify-center md:justify-start">
+            <Social
+              containerStyles="flex gap-4 md:gap-6"
+              iconStyles="flex h-9 w-9 items-center justify-center rounded-full border border-accent text-base text-accent transition-all duration-500 hover:bg-accent hover:text-background/80"
+            />
+          </div>
+        </div>
+      </div>
+
+      <ContactAssistanceSection />
+
+      <div className="container mx-auto max-w-7xl px-4">
+        <section className="relative isolate w-full overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-4 shadow-md shadow-accent/40 sm:p-6 md:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 z-0 h-56 w-56 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/30 to-accent/35 blur-3xl"
+          />
+          <div className="relative z-10">
             <ContactForm />
           </div>
-          <div className="flex flex-col flex-1 max-w-[480px] mx-3">
-            <div className="text-2xl font-semibold my-3 text-center md:text-start">Let's talk</div>
-            <div className="my-5">{contact.description}</div>
-            <div className="flex flex-col">
-              {contact.contact.map((contact, index)=>{
-                return (
-                  <div className="flex flex-row m-2" key={index}>
-                    <div className="p-2 text-3xl">{contact.icon}</div>
-                    <div className="flex flex-col mx-5">
-                      <div className="text-lg my-1">{contact.text}</div>
-                      <div>{contact.value}</div>
-                    </div>
-                  </div>
-                )
-              })}
+        </section>
+        <Link
+          href="/pharmacist"
+          className="group relative mx-auto mt-16 flex max-w-5xl items-center justify-between gap-4 overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50 md:p-7"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-10 -right-10 h-36 w-36 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+          />
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MessageCircle className="h-6 w-6" />
             </div>
-            <div className="w-full mx-2 my-10 flex justify-center items-center">
-              <Social 
-                      containerStyles='flex gap-4 md:gap-6 mx-auto'
-                      iconStyles='w-9 h-9 border border-accent rounded-full flex justify-center items-center text-accent text-base hover:bg-accent hover:text-background/80 hover:transition-all duration-500' 
-              />
+            <div>
+              <h2 className="font-bold text-foreground">Chat with our Pharmacist</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Sign in to continue a private conversation with our pharmacy team.</p>
             </div>
           </div>
-        </div>
-
-        {/* Chat with Pharmacist Section */}
-        <div className="mt-20">
-          <div className="mb-8 text-center">
-            <h2 className="text-3xl font-bold text-primary">Chat with our Pharmacist</h2>
-            <p className="text-muted-foreground mt-2">Get instant answers to your medical questions</p>
-          </div>
-          <ChatInterface />
-        </div>
+          <ArrowRight className="relative z-10 h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+        </Link>
       </div>
     </motion.section>
   )

@@ -38,7 +38,7 @@ const Stocks = () => {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
-  const [cardOrientation, setCardOrientation] = useState<"horizontal" | "vertical">("horizontal");
+  const [cardOrientation, setCardOrientation] = useState<"horizontal" | "vertical">("vertical");
   const [showOrientationPopup, setShowOrientationPopup] = useState(false);
 
   // Reset pagination when filters change
@@ -124,7 +124,7 @@ const Stocks = () => {
   if (loading) {
     return (
       <div className="w-full flex flex-col items-center py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 px-4 max-w-7xl w-full">
+        <div className="grid grid-cols-2 gap-3 px-2 max-w-7xl w-full sm:gap-6 sm:px-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[...Array(8)].map((_, index) => (
             <div key={index} className="flex flex-col space-y-4 w-full p-2 border rounded-xl shadow-sm">
               <Skeleton className="h-48 md:h-64 w-full rounded-lg" />
@@ -184,7 +184,7 @@ const Stocks = () => {
       )}
 
       {currentItems.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 px-4 max-w-7xl w-full">
+        <div className="grid grid-cols-2 gap-3 px-2 max-w-7xl w-full sm:gap-6 sm:px-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {currentItems.map((product) => (
             <ProductCard
               key={product.id}

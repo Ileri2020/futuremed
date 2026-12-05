@@ -15,13 +15,12 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { name, supportEmail } from "@/data/env";
+import { name, pharmacyWhatsappNumber, supportEmail } from "@/data/env";
 import { SnapPrescription } from "./SnapPrescription";
 import { cn } from "@/lib/utils";
 
 const PHARMACY_PHONE_DISPLAY = "(+234) 816 968 4400";
 const PHARMACY_PHONE_TEL = "+2348169684400";
-const PHARMACY_WHATSAPP_NUMBER = "2348169684400";
 
 type EnquiryType = "order" | "delivery" | "availability" | "prescription";
 
@@ -66,9 +65,44 @@ const ENQUIRY_TOPICS: EnquiryTopic[] = [
 ];
 
 export function HomeAssistanceSection() {
+  return (
+    <section aria-label="Customer support" className="bg-background py-8 md:py-12">
+      <div className="container mx-auto max-w-7xl px-4">
+        <div className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-5 shadow-md shadow-accent/40 sm:flex-row sm:items-center sm:justify-between md:p-7">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/30 to-accent/35 blur-3xl"
+          />
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-background/60 text-primary shadow-sm">
+              <MessageCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-foreground md:text-lg">
+                Need help choosing the right product?
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Contact our pharmacy support team for help with products, orders, and prescriptions.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/contact"
+            className="relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground shadow-md shadow-accent/30 transition-all hover:-translate-y-0.5 hover:bg-accent/90 hover:shadow-lg hover:shadow-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+          >
+            Contact us
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function ContactAssistanceSection() {
   const [selectedTopic, setSelectedTopic] = useState<EnquiryTopic>(ENQUIRY_TOPICS[0]);
 
-  const whatsappUrl = `https://wa.me/${PHARMACY_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${pharmacyWhatsappNumber}?text=${encodeURIComponent(
     selectedTopic.prefill
   )}`;
   const mailtoUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(
@@ -236,7 +270,7 @@ export function HomeAssistanceSection() {
                   </button>
                 </SnapPrescription>
                 <Link
-                  href="/contact"
+                  href="/pharmacist"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
@@ -250,7 +284,7 @@ export function HomeAssistanceSection() {
 
       {/* Accessible Floating WhatsApp Button (compact corner placement, non-intrusive while scrolling) */}
       <a
-        href={`https://wa.me/${PHARMACY_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+        href={`https://wa.me/${pharmacyWhatsappNumber}?text=${encodeURIComponent(
           `Hello ${name}, I need assistance with a product or order.`
         )}`}
         target="_blank"

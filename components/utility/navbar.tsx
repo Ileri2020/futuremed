@@ -18,19 +18,23 @@ import { Advert } from "@/components/myComponents/subs";
 import Image from "next/image";
 import { Cart } from "../myComponents/subs/cart";
 import { GlobalSearch } from "../myComponents/subs/GlobalSearch";
-import { NotificationBell } from "../myComponents/subs/NotificationUI";
+import { NotificationBadge, NotificationBell } from "../myComponents/subs/NotificationUI";
 import { useSession } from "next-auth/react";
 import { useAppContext } from "@/hooks/useAppContext";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { initializeAffiliateTracking } from "@/lib/affiliate-tracking";
 import { name } from "@/data/env";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Navbar = (): JSX.Element => {
   const { setUser, user } = useAppContext();
   const { data: session, status, update } = useSession();
   const pathname = usePathname();
   const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/count") || pathname.startsWith("/expenses");
+  const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
+  const accountImage = session?.user?.avatarUrl || session?.user?.image || user?.avatarUrl || user?.image;
+  const showAccountAvatar = status === "authenticated" && user?.id !== "nil" && typeof accountImage === "string" && accountImage.trim().length > 0;
   const brandWord = name.split(" ")[0] || name;
   const hasMedSuffix = brandWord.toLowerCase().endsWith("med") && brandWord.length > 3;
   const brandLead = hasMedSuffix ? brandWord.slice(0, -3) : brandWord;
@@ -40,7 +44,7 @@ const Navbar = (): JSX.Element => {
     if (status === "authenticated" && session?.user && user.email === "nil") {
       setUser({
         ...session.user,
-        avatarUrl: session.user.image,
+        avatarUrl: session.user.avatarUrl || session.user.image,
       });
     }
     initializeAffiliateTracking();
@@ -70,26 +74,41 @@ const Navbar = (): JSX.Element => {
             </span>
           </Link>
 
-          {!inventoryMode && <div className="flex items-center gap-2 lg:hidden">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className="relative flex justify-center items-center rounded-full w-[35px] h-[35px] overflow-clip text-accent text-xl"
-                >
-                  <AiOutlineSearch />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="p-0 border-none bg-transparent shadow-none w-11/12 overflow-visible translate-y-[-30vh]">
-                <DialogTitle className="sr-only">Search</DialogTitle>
-                <GlobalSearch placeholder="Search medications..." className="w-full" />
-              </DialogContent>
-            </Dialog>
-            <Cart />
-            <NotificationBell />
+          {(!inventoryMode || showAccountAvatar) && <div className="flex items-center gap-2 lg:hidden">
+            {!inventoryMode && showSearch && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    variant={"outline"}
+                    className="relative flex h-[35px] w-[35px] items-center justify-center overflow-clip rounded-full text-xl text-accent"
+                    aria-label="Open product search"
+                  >
+                    <AiOutlineSearch />
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="w-11/12 translate-y-[-30vh] overflow-visible border-none bg-transparent p-0 shadow-none">
+                  <DialogTitle className="sr-only">Search</DialogTitle>
+                  <GlobalSearch placeholder="Search medications..." className="w-full" />
+                </DialogContent>
+              </Dialog>
+            )}
+            {!inventoryMode && <><Cart />{!showAccountAvatar && <NotificationBell />}</>}
+            {showAccountAvatar && (
+              <Link
+                href="/account"
+                aria-label="Go to your account"
+                className="relative rounded-full ring-offset-2 transition-shadow hover:ring-2 hover:ring-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Avatar className="h-9 w-9 border border-accent/30">
+                  <AvatarImage src={accountImage} alt={session?.user?.name || user?.name || "Your account"} />
+                  <AvatarFallback>{(session?.user?.name || user?.name || "U").slice(0, 1)}</AvatarFallback>
+                </Avatar>
+                {!inventoryMode && <NotificationBadge />}
+              </Link>
+            )}
           </div>}
 
-          {!inventoryMode && <div className="hidden lg:block flex-1 max-w-md mx-4">
+          {!inventoryMode && showSearch && <div className="hidden lg:block flex-1 max-w-md mx-4">
             <GlobalSearch
               placeholder="Search medications..."
               className="h-10"
@@ -103,9 +122,21 @@ const Navbar = (): JSX.Element => {
                   <Button className="">Hire me</Button>
                 </Link>
               */}
-            <Cart />
-            <NotificationBell />
+            {!inventoryMode && <><Cart />{!showAccountAvatar && <NotificationBell />}</>}
             <ModeToggle />
+            {showAccountAvatar && (
+              <Link
+                href="/account"
+                aria-label="Go to your account"
+                className="relative rounded-full ring-offset-2 transition-shadow hover:ring-2 hover:ring-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Avatar className="h-9 w-9 border border-accent/30">
+                  <AvatarImage src={accountImage} alt={session?.user?.name || user?.name || "Your account"} />
+                  <AvatarFallback>{(session?.user?.name || user?.name || "U").slice(0, 1)}</AvatarFallback>
+                </Avatar>
+                {!inventoryMode && <NotificationBadge />}
+              </Link>
+            )}
           </div>
         </div>
 

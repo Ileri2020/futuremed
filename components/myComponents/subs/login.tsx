@@ -18,6 +18,7 @@ import { FcGoogle } from 'react-icons/fc'
 import { FaFacebook } from 'react-icons/fa'
 import { googleSignIn, facebookSignIn } from './googlesignin'
 import Signup, { SignupForm } from './signup'
+import { getSession, signIn } from "next-auth/react"
 
 import { Loader2, Mail, Lock, CheckCircle, AlertCircle } from 'lucide-react'
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -46,8 +47,26 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
     setIsLoading(true);
 
     try {
-      const res = await axios.post('/api/auth/login', formData);
-      setUser(res.data);
+      const result = await signIn("credentials", {
+        ...formData,
+        redirect: false,
+      });
+      if (result?.error) {
+        throw new Error(
+          result.error === "CredentialsSignin"
+            ? "Invalid email or password."
+            : "Login failed. Please try again."
+        );
+      }
+
+      const session = await getSession();
+      if (!session?.user?.id) {
+        throw new Error("Login succeeded, but your session could not be loaded. Please try again.");
+      }
+      setUser({
+        ...session.user,
+        avatarUrl: session.user.avatarUrl || session.user.image,
+      });
       setSuccessMessage('Login successful!');
       resetForm();
     } catch (error: any) {
@@ -57,7 +76,7 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
         setErrorMessage(error.response.data.message);
         setVerificationStep('verify');
       } else {
-        setErrorMessage(error.response?.data?.error || 'Login failed. Please check your credentials.');
+        setErrorMessage(error.response?.data?.error || error.message || 'Login failed. Please check your credentials.');
       }
     } finally {
       setIsLoading(false);

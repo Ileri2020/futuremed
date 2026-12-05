@@ -69,9 +69,9 @@ const ContactForm = () => {
 
 
   return (
-    <form ref={form  as RefObject<HTMLFormElement>} onSubmit={sendMessage}  className="flex flex-col gap-6 p-10 bg-secondary rounded-xl">
+    <form ref={form  as RefObject<HTMLFormElement>} onSubmit={sendMessage}  className="flex w-full flex-col gap-6 rounded-xl bg-transparent p-2 sm:p-4 md:p-6">
       {/* onSubmit={sendEmail} */}
-        <h3 className="text-4xl text-accent mb-7">Message Us</h3>
+        <h2 className="mb-2 text-3xl font-bold text-accent md:text-4xl">Message Us</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Input type="firstname" name="username" placeholder="Username" onChange={handleChange} className="rounded-sm bg-background" />
           <Input type="email" name="email" placeholder="Email address" onChange={handleChange} className="rounded-sm bg-background" />

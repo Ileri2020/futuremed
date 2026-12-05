@@ -5,6 +5,7 @@ import { IoMdHelp } from "react-icons/io";
 import { VscAccount } from "react-icons/vsc";
 import { IoFastFoodOutline } from "react-icons/io5";
 import { MdOutlineLocalGroceryStore } from "react-icons/md";
+import { MessageCircle } from "lucide-react";
 
 export default {Links : [
     {
@@ -21,6 +22,11 @@ export default {Links : [
       name: <MdOutlineLocalGroceryStore />,
       title: "Supermarket",
       path: "/supermarket",
+    },
+    {
+      name: <MessageCircle className="h-5 w-5" />,
+      title: "Pharmacist",
+      path: "/pharmacist",
     },
     {
       name: <AiOutlineInfoCircle />,

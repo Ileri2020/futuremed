@@ -24,7 +24,15 @@ export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
 // Contact & Social
 export const supportEmail = "healthcliquespecialties@gmail.com"
+export const pharmacyWhatsappNumber = "2348169684400"
 export const instagramUrl = "https://www.instagram.com/healthclique_specialties?utm_source=qr"
+export const socials = [
+  { icon: "linkedin", path: "https://www.linkedin.com/in/ololade-adepoju-0501b9284" },
+  { icon: "facebook", path: "https://www.facebook.com/profile.php?id=100075397718948" },
+  { icon: "whatsapp", path: "https://wa.link/24rg59" },
+  { icon: "instagram", path: "https://www.instagram.com/adepoju1481?igsh=cTI4dGFzODgyd3Jy" },
+  { icon: "email", path: `mailto:${supportEmail}` },
+] as const;
 
 export const SEO_CONFIG = {
   description: "Your one stop shop for health needs",
