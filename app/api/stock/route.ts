@@ -10,7 +10,9 @@ export async function GET() {
     const products = await prisma.product.findMany({
       include: {
         stock: true,
-        cartItems: true,
+        cartItems: {
+          include: { cart: { select: { status: true, channel: true } } },
+        },
       },
     });
 
@@ -20,7 +22,8 @@ export async function GET() {
 
       // SUM ALL SOLD ENTRIES
       const totalSold = p.cartItems.reduce(
-        (sum: number, item: any) => sum + item.quantity,
+        (sum: number, item: any) =>
+          sum + (item.cart.status === "paid" ? item.quantity : 0),
         0
       );
 

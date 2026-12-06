@@ -18,11 +18,12 @@ type CatalogPricing = {
 
 export async function GET() {
   try {
-    const [inventoryStocks, inventorySales] = await Promise.all([
-      prisma.inventoryStock.findMany({
+    const [products, inventoryStocks] = await Promise.all([
+      prisma.product.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
+      prisma.stock.findMany({
         orderBy: { createdAt: "desc" },
         select: {
-          productName: true,
+          product: { select: { name: true } },
           carton: true,
           costPrice: true,
           pcsCostPrice: true,
@@ -42,14 +43,9 @@ export async function GET() {
           wholesalePcsSalesPrice: true,
         },
       }),
-      prisma.inventorySale.findMany({ select: { productName: true } }),
     ])
 
-    const productNames = Array.from(new Set(
-      [...inventoryStocks, ...inventorySales]
-        .map((item) => item.productName?.trim())
-        .filter((name): name is string => Boolean(name)),
-    )).sort((a, b) => a.localeCompare(b))
+    const productNames = products.map((product) => product.name)
 
     const stockPricing: Record<string, CatalogPricing> = {}
     const recentCostsByProduct = new Map<string, number[]>()
@@ -58,7 +54,7 @@ export async function GET() {
     // Rows are newest first. Keep current selling prices and packaging from the latest
     // stock row, and separately inspect at most the latest three rows for unit cost.
     for (const stock of inventoryStocks) {
-      const key = stock.productName.trim().toLowerCase()
+      const key = stock.product.name.trim().toLowerCase()
       if (!key) continue
 
       if (!stockPricing[key]) {
@@ -104,7 +100,7 @@ export async function GET() {
     }
 
     const stockRows = inventoryStocks.map((stock) => ({
-      productName: stock.productName,
+      productName: stock.product.name,
       carton: stock.carton,
       cartonQty: stock.cartonQty,
       packsPerCarton: stock.packsPerCarton,

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-
-const optionalNumber = (value: unknown) => value === "" || value == null ? undefined : Number(value)
+import { createStoreSaleCart } from "@/lib/store-sales"
 
 export async function POST(request: Request) {
   try {
@@ -17,52 +16,24 @@ export async function POST(request: Request) {
     const synced = []
     for (const [index, section] of sections.entries()) {
       const localSyncId = `${localSaleId}:${index}`
-      const existing = await prisma.inventory.findUnique({ where: { localSyncId }, select: { id: true } })
+      const existing = await prisma.cart.findUnique({ where: { localSyncId }, select: { id: true } })
       if (existing) {
         synced.push({ id: existing.id, alreadySynced: true })
         continue
       }
 
-      const date = body.date
-      const inventory = await prisma.inventory.create({
-        data: {
-          type: "sale",
-          localSyncId,
-          staffName: String(body.staffName || "Local Staff").trim(),
-          date: date?.date ? new Date(date.date) : undefined,
-          rangeFrom: date?.from ? new Date(date.from) : undefined,
-          rangeTo: date?.to ? new Date(date.to) : undefined,
-          paymentMethod: section.paymentMethod || undefined,
-          cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),
-          posPayment: section.posPayment === undefined ? undefined : Number(section.posPayment),
-          change: section.change === undefined ? undefined : Number(section.change),
-          sales: {
-            create: section.rows.map((row: any) => ({
-              sn: optionalNumber(row.sn),
-              customerSn: optionalNumber(row.customerSn),
-              customerName: String(row.customerName || section.customerName || "") || undefined,
-              productName: String(row.productName || ""),
-              carton: Boolean(row.carton),
-              cartonQty: optionalNumber(row.cartonQty),
-              packsPerCarton: optionalNumber(row.packsPerCarton),
-              pack: Boolean(row.pack),
-              wholesale: Boolean(row.wholesale),
-              pcsCount: optionalNumber(row.pcsCount),
-              packQty: optionalNumber(row.packQty),
-              pcsQty: optionalNumber(row.pcsQty),
-              totalPcs: optionalNumber(row.totalPcs),
-              qty: optionalNumber(row.qty),
-              costPrice: optionalNumber(row.costPrice),
-              packSalesPrice: optionalNumber(row.salesPrice),
-              pcsSalesPrice: optionalNumber(row.salesPrice),
-              price: optionalNumber(row.salesPrice),
-              total: optionalNumber(row.total),
-            })),
-          },
-        },
-        select: { id: true },
+      const cart = await createStoreSaleCart({
+        rows: section.rows,
+        date: body.date,
+        staffName: String(body.staffName || "Local Staff").trim(),
+        customerName: section.customerName,
+        paymentMethod: section.paymentMethod,
+        cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),
+        posPayment: section.posPayment === undefined ? undefined : Number(section.posPayment),
+        change: section.change === undefined ? undefined : Number(section.change),
+        localSyncId,
       })
-      synced.push({ id: inventory.id, alreadySynced: false })
+      synced.push({ id: cart.id, alreadySynced: false })
     }
 
     return NextResponse.json({ synced })

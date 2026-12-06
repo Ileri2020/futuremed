@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { getCountProducts } from "@/lib/stock-counts"
 import { assignStockCountOrders, getStockCountOrders } from "@/lib/stock-count-order"
 import { saveDailyStockCount } from "@/lib/save-daily-stock-count"
+import { saveProductShelfAssignment } from "@/lib/save-product-shelf"
 
 export async function GET(req: Request) {
   try {
@@ -65,163 +66,6 @@ export async function GET(req: Request) {
       } : null,
       maxCountOrder: Math.max(0, ...dailyCountOrders.values()),
     })
-    /*
-    const [stocks, sales, productShelves, shelves] = await Promise.all([
-      prisma.inventoryStock.findMany({
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          productName: true,
-          carton: true,
-          cartonQty: true,
-          packsPerCarton: true,
-          pack: true,
-          packQty: true,
-          pcsQty: true,
-          pcsCount: true,
-          totalPcs: true,
-          pcsSalesPrice: true,
-          packSalesPrice: true,
-          cartonSalesPrice: true,
-          wholesalePcsSalesPrice: true,
-          wholesalePackSalesPrice: true,
-          wholesaleCartonSalesPrice: true,
-          expiry: true,
-          createdAt: true,
-        },
-      }),
-      prisma.inventorySale.findMany({
-        orderBy: { createdAt: "asc" },
-        select: {
-          productName: true,
-          cartonQty: true,
-          packsPerCarton: true,
-          packQty: true,
-          pcsQty: true,
-          pcsCount: true,
-          totalPcs: true,
-        },
-      }),
-      prisma.productShelf.findMany(),
-      prisma.shelf.findMany({ orderBy: { name: "asc" } }),
-    ])
-
-    const shelfMap = new Map<string, { shelfId?: string; shelfName?: string }>()
-    productShelves.forEach((ps) => {
-      shelfMap.set(ps.productName.toLowerCase(), {
-        shelfId: ps.shelfId ?? undefined,
-        shelfName: ps.shelfName ?? undefined,
-      })
-    })
-
-    // Group stocks by product name
-    const productStocksMap = new Map<string, typeof stocks>()
-    stocks.forEach((s) => {
-      const name = s.productName?.trim()
-      if (!name) return
-      const list = productStocksMap.get(name) || []
-      list.push(s)
-      productStocksMap.set(name, list)
-    })
-
-    // Group sales by product name
-    const productSalesMap = new Map<string, number>()
-    sales.forEach((s) => {
-      const name = s.productName?.trim()
-      if (!name) return
-      const ppc = s.packsPerCarton || 1
-      const pCount = s.pcsCount || 1
-      const cQty = s.cartonQty || 0
-      const pkQty = s.packQty || 0
-      const pcsQty = s.pcsQty ?? (cQty === 0 && pkQty === 0 ? (s.totalPcs || 0) : 0)
-
-      let soldPieces = 0
-      if (cQty > 0) soldPieces += cQty * ppc * pCount
-      if (pkQty > 0) soldPieces += pkQty * pCount
-      soldPieces += pcsQty
-
-      if (soldPieces === 0 && (s.totalPcs || 0) > 0) soldPieces = s.totalPcs || 0
-
-      const currentTotal = productSalesMap.get(name) || 0
-      productSalesMap.set(name, currentTotal + soldPieces)
-    })
-
-    const products = Array.from(productStocksMap.entries()).map(([productName, stockList]) => {
-      const totalSoldPieces = productSalesMap.get(productName) || 0
-
-      let remainingSoldToDeduct = totalSoldPieces
-      let shortestExpiry: Date | null = null
-      let netAvailablePieces = 0
-
-      let packsPerCarton = 0
-      let piecesPerPack = 0
-      let cartonEnabled = false
-      let packEnabled = false
-
-      let pcsSalesPrice: number | undefined = undefined
-      let packSalesPrice: number | undefined = undefined
-      let cartonSalesPrice: number | undefined = undefined
-
-      stockList.forEach((st) => {
-        if (st.carton || (st.packsPerCarton || 0) > 0) cartonEnabled = true
-        if (st.pack || (st.pcsCount || 0) > 0) packEnabled = true
-        if ((st.packsPerCarton || 0) > 0 && !packsPerCarton) packsPerCarton = st.packsPerCarton!
-        if ((st.pcsCount || 0) > 0 && !piecesPerPack) piecesPerPack = st.pcsCount!
-
-        if (st.pcsSalesPrice) pcsSalesPrice = st.pcsSalesPrice
-        if (st.packSalesPrice) packSalesPrice = st.packSalesPrice
-        if (st.cartonSalesPrice) cartonSalesPrice = st.cartonSalesPrice
-
-        const ppc = st.packsPerCarton || packsPerCarton || 1
-        const pCount = st.pcsCount || piecesPerPack || 1
-        const cQty = st.cartonQty || 0
-        const pkQty = st.packQty || 0
-        const pcQty = st.pcsQty ?? (cQty === 0 && pkQty === 0 ? (st.totalPcs || 0) : 0)
-
-        let batchPieces = 0
-        if (cQty > 0) batchPieces += cQty * ppc * pCount
-        if (pkQty > 0) batchPieces += pkQty * pCount
-        batchPieces += pcQty
-        if (batchPieces === 0 && (st.totalPcs || 0) > 0) batchPieces = st.totalPcs || 0
-
-        netAvailablePieces += batchPieces
-
-        // FIFO stock depletion logic: check if this batch is still active
-        if (remainingSoldToDeduct >= batchPieces) {
-          remainingSoldToDeduct -= batchPieces
-        } else {
-          // Batch has active remaining stock!
-          remainingSoldToDeduct = 0
-          if (st.expiry) {
-            if (!shortestExpiry || new Date(st.expiry) < shortestExpiry) {
-              shortestExpiry = new Date(st.expiry)
-            }
-          }
-        }
-      })
-
-      netAvailablePieces -= totalSoldPieces
-
-      const psInfo = shelfMap.get(productName.toLowerCase())
-
-      return {
-        productName,
-        availablePieces: netAvailablePieces,
-        shortestExpiry: shortestExpiry ? (shortestExpiry as Date).toISOString() : null,
-        shelfId: psInfo?.shelfId ?? null,
-        shelfName: psInfo?.shelfName ?? null,
-        packsPerCarton,
-        piecesPerPack,
-        cartonEnabled,
-        packEnabled,
-        pcsSalesPrice,
-        packSalesPrice,
-        cartonSalesPrice,
-      }
-    }).sort((a, b) => a.productName.localeCompare(b.productName))
-
-    return NextResponse.json({ products, shelves })
-    */
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to load count data" }, { status: 500 })
@@ -238,6 +82,12 @@ export async function PUT(req: Request) {
     const countDate = body.date ? new Date(`${String(body.date).slice(0, 10)}T00:00:00.000Z`) : undefined
     const dateText = countDate?.toISOString().slice(0, 10)
     const orderedLines = dateText ? await assignStockCountOrders(dateText, body.lines) : body.lines
+    const names = [...new Set(orderedLines.map((line: any) => String(line.productName || "").trim()).filter(Boolean))]
+    const catalogProducts = names.length ? await prisma.product.findMany({
+      where: { OR: names.map((name: string) => ({ name: { equals: name, mode: "insensitive" as const } })) },
+      select: { id: true, name: true },
+    }) : []
+    const productIds = new Map(catalogProducts.map((product) => [product.name.replace(/\s+/g, " ").trim().toLowerCase(), product.id]))
     const updated = await prisma.stockCount.update({
       where: { id },
       data: {
@@ -248,8 +98,12 @@ export async function PUT(req: Request) {
           deleteMany: {},
           create: orderedLines.map((line: any) => {
             const countedPcs = line.countedPcs === "" || line.countedPcs == null ? null : Number(line.countedPcs)
+            const productName = String(line.productName || "").trim()
             return {
-              productName: String(line.productName || ""),
+              ...(productIds.has(productName.replace(/\s+/g, " ").trim().toLowerCase())
+                ? { productId: productIds.get(productName.replace(/\s+/g, " ").trim().toLowerCase()) }
+                : {}),
+              productName,
               countOrder: line.countOrder ?? undefined,
               shelfName: line.shelfName || undefined,
               expectedPcs: Number(line.expectedPcs) || 0,
@@ -293,11 +147,7 @@ export async function POST(req: Request) {
     })
 
     await Promise.all(lines.filter((line: any) => line.shelfName?.trim()).map((line: any) =>
-      prisma.productShelf.upsert({
-        where: { productName: String(line.productName).trim() },
-        update: { shelfName: String(line.shelfName).trim(), ...(line.shelfId ? { shelfId: line.shelfId } : {}) },
-        create: { productName: String(line.productName).trim(), shelfName: String(line.shelfName).trim(), ...(line.shelfId ? { shelfId: line.shelfId } : {}) },
-      }).catch(() => {}),
+      saveProductShelfAssignment(String(line.productName), String(line.shelfName), line.shelfId).catch(() => {}),
     ))
 
     return NextResponse.json({ ...result.count, updatedForDay: result.updated })

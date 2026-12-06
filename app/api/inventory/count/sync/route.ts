@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { saveDailyStockCount } from "@/lib/save-daily-stock-count"
+import { saveProductShelfAssignment } from "@/lib/save-product-shelf"
 
 export async function POST(request: Request) {
   try {
@@ -47,11 +48,7 @@ export async function POST(request: Request) {
     })
 
     await Promise.all(cleanedLines.filter((line: any) => line.shelfName).map((line: any) =>
-      prisma.productShelf.upsert({
-        where: { productName: line.productName },
-        update: { shelfName: line.shelfName, ...(shelf ? { shelfId: shelf.id } : {}) },
-        create: { productName: line.productName, shelfName: line.shelfName, ...(shelf ? { shelfId: shelf.id } : {}) },
-      }).catch((error) => console.error("Unable to sync product shelf assignment", error)),
+      saveProductShelfAssignment(line.productName, line.shelfName, shelf?.id).catch((error) => console.error("Unable to sync product shelf assignment", error)),
     ))
 
     return NextResponse.json({ id: result.count.id, alreadySynced: false, updatedForDay: result.updated })

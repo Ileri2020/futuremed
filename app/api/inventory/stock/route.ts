@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { resolveStockProducts, stockCreateData } from "@/lib/stock-input"
+
+const productKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
 
 export async function GET(req: Request) {
   try {
     const requestUrl = new URL(req.url)
-    const history = requestUrl.searchParams.get("history")
-    if (history === "true") {
+    if (requestUrl.searchParams.get("history") === "true") {
       const date = requestUrl.searchParams.get("date")
       const from = requestUrl.searchParams.get("from")
       const to = requestUrl.searchParams.get("to")
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
           } : {}),
         },
         orderBy: { createdAt: "desc" },
-        include: { stocks: true },
+        include: { stocks: { include: { product: { select: { name: true } } } } },
       })
 
       return NextResponse.json(inventories.map((inventory) => ({
@@ -35,109 +37,65 @@ export async function GET(req: Request) {
         total: inventory.total,
         amountPaid: inventory.amountPaid,
         balance: Math.max(inventory.total - inventory.amountPaid, 0),
-      })));
+      })))
     }
 
-    const stockModel = (prisma as any).inventoryStock || (prisma as any).inventoryStockItem
-    const inventoryStocks = stockModel
-      ? await stockModel.findMany({
-          orderBy: { createdAt: "desc" },
-          select: {
-            productName: true,
-            costPrice: true,
-            cartonCostPrice: true,
-            packCostPrice: true,
-            pcsCostPrice: true,
-            packSalesPrice: true,
-            pcsSalesPrice: true,
-            cartonSalesPrice: true,
-            wholesaleCartonSalesPrice: true,
-            wholesalePackSalesPrice: true,
-            wholesalePcsSalesPrice: true,
-            carton: true,
-            cartonQty: true,
-            packsPerCarton: true,
-            packQty: true,
-            pcsCount: true,
-            totalPcs: true,
-          },
-        })
-      : []
-
-    const latestByProduct = new Map<
-      string,
-      {
-        productName: string
-        costPrice?: number
-        cartonCostPrice?: number
-        packCostPrice?: number
-        pcsCostPrice?: number
-        packSalesPrice?: number
-        pcsSalesPrice?: number
-        cartonSalesPrice?: number
-        wholesaleCartonSalesPrice?: number
-        wholesalePackSalesPrice?: number
-        wholesalePcsSalesPrice?: number
-        totalPcs?: number
-        packsPerCarton?: number
-        pcsCount?: number
-        cheapestRecentPcsCostPrice?: number
-        recentPcsCostPrices?: number[]
-      }
-    >()
+    const stocks = await prisma.stock.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { product: { select: { name: true } } },
+    })
+    const latestByProduct = new Map<string, (typeof stocks)[number]>()
     const recentCostsByProduct = new Map<string, number[]>()
     const recentEntriesSeenByProduct = new Map<string, number>()
 
-    inventoryStocks.forEach((stock: any) => {
-      const productKey = typeof stock?.productName === "string" ? stock.productName.trim().toLowerCase() : ""
-      if (productKey && !latestByProduct.has(productKey)) {
-        latestByProduct.set(productKey, {
-          productName: stock.productName,
-          costPrice: stock.costPrice ?? undefined,
-          cartonCostPrice: stock.cartonCostPrice ?? undefined,
-          packCostPrice: stock.packCostPrice ?? undefined,
-          pcsCostPrice: stock.pcsCostPrice ?? (stock.totalPcs && stock.totalPcs > 0 && stock.costPrice != null ? stock.costPrice / stock.totalPcs : undefined),
-          packSalesPrice: stock.packSalesPrice ?? undefined,
-          pcsSalesPrice: stock.pcsSalesPrice ?? undefined,
-          cartonSalesPrice: stock.cartonSalesPrice ?? undefined,
-          wholesaleCartonSalesPrice: stock.wholesaleCartonSalesPrice ?? undefined,
-          wholesalePackSalesPrice: stock.wholesalePackSalesPrice ?? undefined,
-          wholesalePcsSalesPrice: stock.wholesalePcsSalesPrice ?? undefined,
-          totalPcs: stock.totalPcs ?? undefined,
-          packsPerCarton: stock.packsPerCarton ?? undefined,
-          pcsCount: stock.pcsCount ?? undefined,
-        })
-      }
-
-      if (productKey) {
-        const entriesSeen = recentEntriesSeenByProduct.get(productKey) ?? 0
-        if (entriesSeen >= 3) return
-        recentEntriesSeenByProduct.set(productKey, entriesSeen + 1)
-        const recentCosts = recentCostsByProduct.get(productKey) ?? []
-        const totalPcs = Number(stock.totalPcs) > 0
-          ? Number(stock.totalPcs)
+    stocks.forEach((stock) => {
+      const key = productKey(stock.product.name)
+      if (!key) return
+      if (!latestByProduct.has(key)) latestByProduct.set(key, stock)
+      const entriesSeen = recentEntriesSeenByProduct.get(key) ?? 0
+      if (entriesSeen >= 3) return
+      recentEntriesSeenByProduct.set(key, entriesSeen + 1)
+      const totalPcs = Number(stock.totalPcs) > 0
+        ? Number(stock.totalPcs)
+        : Number(stock.addedQuantity) > 0
+          ? Number(stock.addedQuantity)
           : (Number(stock.cartonQty) || 0) * (Number(stock.packsPerCarton) || 1) * (Number(stock.pcsCount) || 1)
             + (Number(stock.packQty) || 0) * (Number(stock.pcsCount) || 1)
             + (Number(stock.pcsQty) || 0)
-        const pcsCost = Number(stock.pcsCostPrice) > 0
-          ? Number(stock.pcsCostPrice)
-          : Number(stock.costPrice) > 0 && totalPcs > 0
-            ? Number(stock.costPrice) / totalPcs
-            : 0
-        if (pcsCost > 0 && Number.isFinite(pcsCost)) recentCosts.push(Number(pcsCost.toFixed(2)))
-        recentCostsByProduct.set(productKey, recentCosts)
+      const pcsCost = Number(stock.pcsCostPrice) > 0
+        ? Number(stock.pcsCostPrice)
+        : Number(stock.costPrice) > 0 && totalPcs > 0
+          ? Number(stock.costPrice) / totalPcs
+          : 0
+      if (pcsCost > 0 && Number.isFinite(pcsCost)) {
+        const costs = recentCostsByProduct.get(key) ?? []
+        costs.push(Number(pcsCost.toFixed(2)))
+        recentCostsByProduct.set(key, costs)
       }
     })
 
-    const products = Array.from(latestByProduct.entries()).map(([key, product]) => {
+    return NextResponse.json(Array.from(latestByProduct.entries()).map(([key, stock]) => {
       const recentPcsCostPrices = recentCostsByProduct.get(key) ?? []
+      const totalPcs = Number(stock.totalPcs) > 0 ? Number(stock.totalPcs) : Number(stock.addedQuantity) || 0
       return {
-        ...product,
+        productName: stock.product.name,
+        costPrice: stock.costPrice ?? undefined,
+        cartonCostPrice: stock.cartonCostPrice ?? undefined,
+        packCostPrice: stock.packCostPrice ?? undefined,
+        pcsCostPrice: stock.pcsCostPrice ?? (totalPcs > 0 && stock.costPrice != null ? stock.costPrice / totalPcs : undefined),
+        packSalesPrice: stock.packSalesPrice ?? undefined,
+        pcsSalesPrice: stock.pcsSalesPrice ?? undefined,
+        cartonSalesPrice: stock.cartonSalesPrice ?? undefined,
+        wholesaleCartonSalesPrice: stock.wholesaleCartonSalesPrice ?? undefined,
+        wholesalePackSalesPrice: stock.wholesalePackSalesPrice ?? undefined,
+        wholesalePcsSalesPrice: stock.wholesalePcsSalesPrice ?? undefined,
+        totalPcs: stock.totalPcs ?? stock.addedQuantity ?? undefined,
+        packsPerCarton: stock.packsPerCarton ?? undefined,
+        pcsCount: stock.pcsCount ?? undefined,
         recentPcsCostPrices,
         cheapestRecentPcsCostPrice: recentPcsCostPrices.length ? Math.min(...recentPcsCostPrices) : undefined,
       }
-    })
-    return NextResponse.json(products)
+    }))
   } catch (error) {
     console.error(error)
     return NextResponse.json([], { status: 200 })
@@ -149,126 +107,45 @@ export async function POST(req: Request) {
     const body = await req.json()
     const { date, rows } = body
     const localSyncId = typeof body.localSyncId === "string" ? body.localSyncId : undefined
-
     if (localSyncId) {
       const existing = await prisma.inventory.findUnique({ where: { localSyncId }, select: { id: true } })
       if (existing) return NextResponse.json({ id: existing.id, alreadySynced: true })
     }
+    if (!Array.isArray(rows) || rows.length === 0) return NextResponse.json({ error: "No rows provided" }, { status: 400 })
 
-    if (!Array.isArray(rows) || rows.length === 0) {
-      return NextResponse.json({ error: "No rows provided" }, { status: 400 })
-    }
-
+    const names = rows.map((row: any) => String(row.productName || "").trim())
+    if (names.some((name: string) => !name)) return NextResponse.json({ error: "Every stock row must select a product" }, { status: 400 })
+    const products = await resolveStockProducts(names)
     const amountPaid = Number(body.amountPaid) || 0
     const total = rows.reduce((sum: number, row: any) => sum + (Number(row.costPrice) || 0), 0)
-    const stock = await prisma.inventory.create({
+    const inventory = await prisma.inventory.create({
       data: {
         type: "stock",
         ...(localSyncId ? { localSyncId } : {}),
-        date: date?.date ? new Date(date.date) : undefined,
+        date: date?.date ? new Date(date.date) : typeof date === "string" ? new Date(date) : undefined,
         rangeFrom: date?.from ? new Date(date.from) : undefined,
         rangeTo: date?.to ? new Date(date.to) : undefined,
         total,
         amountPaid,
         stocks: {
           create: rows.map((row: any) => {
-            const carton = Boolean(row.carton)
-            const pack = Boolean(row.pack)
-            const cartonQty = carton && row.cartonQty !== "" && row.cartonQty !== undefined && row.cartonQty !== null ? Number(row.cartonQty) : undefined
-            const packsPerCarton = carton && row.packsPerCarton !== "" && row.packsPerCarton !== undefined && row.packsPerCarton !== null ? Number(row.packsPerCarton) : undefined
-            const pcsCount = (carton || pack) && row.pcsCount !== "" && row.pcsCount !== undefined && row.pcsCount !== null ? Number(row.pcsCount) : undefined
-            const packQty = pack && row.packQty !== "" && row.packQty !== undefined && row.packQty !== null
-              ? Number(row.packQty)
-              : (pack && row.qty !== "" && row.qty !== undefined && row.qty !== null ? Number(row.qty) : undefined)
-            const cQty = cartonQty || 0
-            const ppc = packsPerCarton || 1
-            const pCount = pcsCount || 1
-            const pkQty = packQty || 0
-            const costPrice = row.costPrice === "" || row.costPrice === undefined ? undefined : Number(row.costPrice)
-            const pcQty = row.pcsQty === "" || row.pcsQty === undefined || row.pcsQty === null
-              ? undefined
-              : Number(row.pcsQty)
-
-            const cartonPieces = carton ? cQty * ppc * pCount : 0
-            const packPieces = pack ? pkQty * pCount : 0
-            const loosePieces = pcQty || 0
-            const calculatedTotalPcs = cartonPieces + packPieces + loosePieces
-            const enteredTotalPcs = row.totalPcs === "" || row.totalPcs === undefined || row.totalPcs === null ? 0 : Number(row.totalPcs)
-            const totalPieces = (carton || pack || (pcQty || 0) > 0) ? calculatedTotalPcs : enteredTotalPcs
-
-            const totalPacks = (carton ? cQty * ppc : 0) + (pack ? pkQty : 0)
-            const costPerPack = pack && costPrice !== undefined && totalPacks > 0 ? costPrice / totalPacks : undefined
-            const costPerPiece = costPrice !== undefined && totalPieces > 0 ? costPrice / totalPieces : undefined
-            const costPerCarton = carton && costPerPack !== undefined && cQty > 0 ? costPerPack * ppc : undefined
-            const retailMarkup = 1.3
-            const wholesaleMarkup = 1.1
-            const isWs = Boolean(row.wholesale)
-
-            const rawRetailCarton = carton && row.retailCartonSalesPrice !== "" && row.retailCartonSalesPrice !== undefined
-              ? Number(row.retailCartonSalesPrice)
-              : (carton && !isWs && row.cartonSalesPrice !== "" && row.cartonSalesPrice !== undefined ? Number(row.cartonSalesPrice) : undefined)
-
-            const rawRetailPack = pack && row.retailPackSalesPrice !== "" && row.retailPackSalesPrice !== undefined
-              ? Number(row.retailPackSalesPrice)
-              : (pack && !isWs && row.packSalesPrice !== "" && row.packSalesPrice !== undefined ? Number(row.packSalesPrice) : undefined)
-
-            const rawRetailPcs = row.retailPcsSalesPrice !== "" && row.retailPcsSalesPrice !== undefined
-              ? Number(row.retailPcsSalesPrice)
-              : (!isWs && row.pcsSalesPrice !== "" && row.pcsSalesPrice !== undefined ? Number(row.pcsSalesPrice) : undefined)
-
-            const rawWholesaleCarton = carton && row.wholesaleCartonSalesPrice !== "" && row.wholesaleCartonSalesPrice !== undefined
-              ? Number(row.wholesaleCartonSalesPrice)
-              : (carton && isWs && row.cartonSalesPrice !== "" && row.cartonSalesPrice !== undefined ? Number(row.cartonSalesPrice) : undefined)
-
-            const rawWholesalePack = pack && row.wholesalePackSalesPrice !== "" && row.wholesalePackSalesPrice !== undefined
-              ? Number(row.wholesalePackSalesPrice)
-              : (pack && isWs && row.packSalesPrice !== "" && row.packSalesPrice !== undefined ? Number(row.packSalesPrice) : undefined)
-
-            const rawWholesalePcs = row.wholesalePcsSalesPrice !== "" && row.wholesalePcsSalesPrice !== undefined
-              ? Number(row.wholesalePcsSalesPrice)
-              : (isWs && row.pcsSalesPrice !== "" && row.pcsSalesPrice !== undefined ? Number(row.pcsSalesPrice) : undefined)
-
-            const cartonSalesPrice = carton ? (rawRetailCarton ?? (costPerCarton !== undefined ? Number((costPerCarton * retailMarkup).toFixed(2)) : undefined)) : undefined
-            const finalPackSalesPrice = pack ? (rawRetailPack ?? (costPerPack !== undefined ? Number((costPerPack * retailMarkup).toFixed(2)) : undefined)) : undefined
-            const finalPcsSalesPrice = rawRetailPcs ?? (costPerPiece !== undefined ? Number((costPerPiece * retailMarkup).toFixed(2)) : undefined)
-
-            const wholesaleCartonSalesPrice = carton ? (rawWholesaleCarton ?? (costPerCarton !== undefined ? Number((costPerCarton * wholesaleMarkup).toFixed(2)) : undefined)) : undefined
-            const wholesalePackSalesPrice = pack ? (rawWholesalePack ?? (costPerPack !== undefined ? Number((costPerPack * wholesaleMarkup).toFixed(2)) : undefined)) : undefined
-            const wholesalePcsSalesPrice = rawWholesalePcs ?? (costPerPiece !== undefined ? Number((costPerPiece * wholesaleMarkup).toFixed(2)) : undefined)
-
-            return {
-              sn: row.sn === "" || row.sn === undefined ? undefined : Number(row.sn),
-              productName: String(row.productName || ""),
-              companyName: body.companyName ? String(body.companyName) : undefined,
-              repName: body.repName ? String(body.repName) : undefined,
-              carton,
-              cartonQty,
-              packsPerCarton,
-              pack,
-              pcsCount,
-              packQty,
-              pcsQty: pcQty,
-              totalPcs: totalPieces,
-              qty: packQty,
-              costPrice,
-              cartonCostPrice: carton && costPerCarton !== undefined ? Number(costPerCarton.toFixed(2)) : undefined,
-              packCostPrice: pack && costPerPack !== undefined ? Number(costPerPack.toFixed(2)) : undefined,
-              cartonSalesPrice,
-              packSalesPrice: finalPackSalesPrice,
-              pcsSalesPrice: finalPcsSalesPrice,
-              wholesaleCartonSalesPrice,
-              wholesalePackSalesPrice,
-              wholesalePcsSalesPrice,
-              expiry: row.expiry ? new Date(`${row.expiry}T00:00:00.000Z`) : undefined,
-            }
+            const name = productKey(String(row.productName))
+            const product = products.get(name)
+            if (!product) throw new Error(`Product "${row.productName}" was not found`)
+            return stockCreateData(row, product.id, body.companyName ? String(body.companyName) : undefined, body.repName ? String(body.repName) : undefined)
           }),
         },
       },
+      include: { stocks: { include: { product: { select: { name: true } } } } },
     })
-
-    return NextResponse.json(stock)
+    return NextResponse.json({
+      ...inventory,
+      stocks: inventory.stocks.map((stock) => ({ ...stock, productName: stock.product.name })),
+    })
   } catch (error) {
     console.error(error)
-    return NextResponse.json({ error: "Unable to save stock" }, { status: 500 })
+    const message = error instanceof Error ? error.message : ""
+    const status = message.includes("Products not found") || message.includes("duplicate catalog") ? 400 : 500
+    return NextResponse.json({ error: status === 400 ? message : "Unable to save stock" }, { status })
   }
 }

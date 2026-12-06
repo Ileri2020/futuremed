@@ -88,6 +88,9 @@ model Product {
   id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
   name                      String
   description               String?
+  barcode                   String?
+  minimumQuantity           Int?
+  inventorySize             String?
   category                  Category                   @relation(fields: [categoryId], references: [id])
   categoryId                String                     @db.ObjectId
   activeIngredientIds       String[]                   @db.ObjectId
@@ -101,6 +104,8 @@ model Product {
   healthConcernIds          String[]                   @db.ObjectId
   healthConcerns            HealthConcern[]            @relation(fields: [healthConcernIds], references: [id])
   stock                     Stock[] //@relation(fields: [stockId], references: [id])
+  shelfAssignments          ProductShelf[]
+  stockCountLines           StockCountLine[]
   //stockId  String?   @db.ObjectId
   reviews                   Review[]
   priceFeedbacks            PriceFeedback[]
@@ -128,73 +133,67 @@ model Product {
   @@index([price])
 }
 
-//for inputing available product, after sales, deduct the quantity
-//one to one relationship with a product, notice the unique then objectid
 model Stock {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  product         Product  @relation(fields: [productId], references: [id])
-  productId       String   @db.ObjectId
-  addedQuantity   Int?
-  costPerProduct  Int?
-  pricePerProduct Int? //not yet implemented to determine profit and dysplayed price
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  version         Int      @default(0)
+  id                        String     @id @default(auto()) @map("_id") @db.ObjectId
+  product                   Product    @relation(fields: [productId], references: [id])
+  productId                 String     @db.ObjectId
+  inventory                 Inventory? @relation(fields: [inventoryId], references: [id])
+  inventoryId               String?    @db.ObjectId
+  addedQuantity             Int?
+  costPerProduct            Int?
+  pricePerProduct           Int?
+  costPrice                 Float?
+  carton                    Boolean    @default(false)
+  cartonQty                 Int?
+  packsPerCarton            Int?
+  pack                      Boolean    @default(false)
+  pcsCount                  Int?
+  packQty                   Int?
+  pcsQty                    Int?
+  totalPcs                  Int?
+  companyName               String?
+  repName                   String?
+  cartonCostPrice           Float?
+  packCostPrice             Float?
+  pcsCostPrice              Float?
+  cartonSalesPrice          Float?
+  packSalesPrice            Float?
+  pcsSalesPrice             Float?
+  wholesaleCartonSalesPrice Float?
+  wholesalePackSalesPrice   Float?
+  wholesalePcsSalesPrice    Float?
+  expiry                    DateTime?
+  createdAt                 DateTime   @default(now())
+  updatedAt                 DateTime   @updatedAt
+  version                   Int        @default(0)
 
   @@index([productId])
   @@index([createdAt])
+  @@index([inventoryId])
 }
 
 model Inventory {
-  id        String           @id @default(auto()) @map("_id") @db.ObjectId
-  localSyncId String?        @unique
-  staffName String?
-  type      String
-  date      DateTime?
-  rangeFrom DateTime?
-  rangeTo   DateTime?
-  total     Float      @default(0)
-  amountPaid Float     @default(0)
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  localSyncId   String?   @unique
+  staffName     String?
+  type          String
+  date          DateTime?
+  rangeFrom     DateTime?
+  rangeTo       DateTime?
+  total         Float     @default(0)
+  amountPaid    Float     @default(0)
   paymentMethod String?
-  cashPaid Float?
-  posPayment Float?
-  change Float?
-  sales     InventorySale[]
-  stocks    InventoryStock[]
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-  version   Int              @default(0)
+  cashPaid      Float?
+  posPayment    Float?
+  change        Float?
+  stocks        Stock[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  version       Int       @default(0)
 
   @@index([type])
   @@index([date])
   @@index([rangeFrom, rangeTo])
-}
-
-model InventorySale {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  inventory       Inventory @relation(fields: [inventoryId], references: [id])
-  inventoryId     String    @db.ObjectId
-  sn              Int?
-  customerSn      Int?
-  customerName    String?
-  productName     String
-  carton          Boolean   @default(false)
-  cartonQty       Int?
-  packsPerCarton  Int?
-  pack            Boolean   @default(false)
-  wholesale       Boolean   @default(false)
-  pcsCount        Int?
-  packQty         Int?
-  pcsQty          Int?
-  totalPcs        Int?
-  qty             Int?
-  costPrice       Float?
-  packSalesPrice  Float?
-  pcsSalesPrice   Float?
-  price           Float?
-  total           Float?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
 }
 
 model VitalReading {
@@ -211,101 +210,75 @@ model VitalReading {
   @@index([customerName, recordedAt])
 }
 
-model InventoryStock {
-  id              String    @id @default(auto()) @map("_id") @db.ObjectId
-  inventory       Inventory @relation(fields: [inventoryId], references: [id])
-  inventoryId     String    @db.ObjectId
-  sn              Int?
-  productName     String
-  companyName     String?
-  repName         String?
-  carton          Boolean   @default(false)
-  cartonQty       Int?
-  packsPerCarton  Int?
-  pack            Boolean   @default(false)
-  pcsCount        Int?
-  packQty         Int?
-  pcsQty          Int?
-  totalPcs        Int?
-  qty             Int?
-  costPrice       Float?
-  cartonCostPrice Float?
-  packCostPrice   Float?
-  pcsCostPrice    Float?
-  cartonSalesPrice Float?
-  packSalesPrice  Float?
-  pcsSalesPrice   Float?
-  wholesaleCartonSalesPrice Float?
-  wholesalePackSalesPrice   Float?
-  wholesalePcsSalesPrice    Float?
-  expiry          DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-}
-
 model ProductShelf {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  productName String   @unique
+  product     Product? @relation(fields: [productId], references: [id])
+  productId   String?  @db.ObjectId
+  productName String
   shelfId     String?  @db.ObjectId
   shelfName   String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([productId])
 }
 
 model Shelf {
-  id              String        @id @default(auto()) @map("_id") @db.ObjectId
-  name            String
-  number          String?
-  rowFrom         Int?
-  rowTo           Int?
-  columnFrom      Int?
-  columnTo        Int?
-  stockCounts     StockCount[]
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  number      String?
+  rowFrom     Int?
+  rowTo       Int?
+  columnFrom  Int?
+  columnTo    Int?
+  stockCounts StockCount[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([name])
 }
 
 model StockCount {
-  id              String           @id @default(auto()) @map("_id") @db.ObjectId
-  localSyncId     String?          @unique
-  staffName       String?
-  date            DateTime
-  shelf           Shelf?           @relation(fields: [shelfId], references: [id])
-  shelfId         String?          @db.ObjectId
-  shelfName       String?
-  note            String?
-  normalized      Boolean          @default(false)
-  normalizedAt    DateTime?
-  lines           StockCountLine[]
-  createdById     String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+  localSyncId  String?          @unique
+  staffName    String?
+  date         DateTime
+  shelf        Shelf?           @relation(fields: [shelfId], references: [id])
+  shelfId      String?          @db.ObjectId
+  shelfName    String?
+  note         String?
+  normalized   Boolean          @default(false)
+  normalizedAt DateTime?
+  lines        StockCountLine[]
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
 
   @@index([date])
   @@index([shelfId])
 }
 
 model StockCountLine {
-  id              String      @id @default(auto()) @map("_id") @db.ObjectId
-  count           StockCount  @relation(fields: [countId], references: [id], onDelete: Cascade)
-  countId         String      @db.ObjectId
-  productName     String
-  shelfName       String?
-  countOrder      Int?
-  expectedPcs     Int         @default(0)
-  countedPcs      Int?
-  countedPacks    Int?
-  differencePcs   Int?
-  expiry          DateTime?
-  packsPerCarton  Int?
-  piecesPerPack   Int?
-  normalizedPcs   Int?
-  normalizedAt    DateTime?
-  normalizedById  String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  product        Product?   @relation(fields: [productId], references: [id])
+  productId      String?    @db.ObjectId
+  count          StockCount @relation(fields: [countId], references: [id], onDelete: Cascade)
+  countId        String     @db.ObjectId
+  productName    String
+  shelfName      String?
+  countOrder     Int?
+  expectedPcs    Int        @default(0)
+  countedPcs     Int?
+  countedPacks   Int?
+  differencePcs  Int?
+  expiry         DateTime?
+  packsPerCarton Int?
+  piecesPerPack  Int?
+  normalizedPcs  Int?
+  normalizedAt   DateTime?
+  normalizedById String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   @@index([productName])
   @@index([countId])
@@ -323,16 +296,16 @@ model Expense {
 }
 
 model ExpenseItem {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  expense   Expense  @relation(fields: [expenseId], references: [id])
-  expenseId String   @db.ObjectId
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  expense   Expense   @relation(fields: [expenseId], references: [id])
+  expenseId String    @db.ObjectId
   name      String
   amount    Float
-  span      Boolean  @default(false)
+  span      Boolean   @default(false)
   spanFrom  DateTime?
   spanTo    DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model BulkPrice {
@@ -353,6 +326,17 @@ model Cart {
   name              String?
   products          CartItem[]
   total             Float
+  channel           String     @default("online")
+  customerName      String?
+  staffName         String?
+  saleDate          DateTime?
+  rangeFrom         DateTime?
+  rangeTo           DateTime?
+  paymentMethod     String?
+  cashPaid          Float?
+  posPayment        Float?
+  change            Float?
+  localSyncId       String?    @unique
   deliveryFee       Float?     @default(0)
   deliveryAddressId String?    @db.ObjectId
   payment           Payment?
@@ -365,21 +349,28 @@ model Cart {
   affiliateId       String?
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
+
+  @@index([channel, saleDate])
+  @@index([status, channel])
 }
 
 model CartItem {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  cart        Cart     @relation(fields: [cartId], references: [id])
-  cartId      String   @db.ObjectId
-  product     Product? @relation(fields: [productId], references: [id])
-  productId   String?  @db.ObjectId
-  customName  String?
-  customPrice Float?
-  quantity    Int
-  bulkPriceId String?  @db.ObjectId
-  isSpecial   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  cart             Cart     @relation(fields: [cartId], references: [id])
+  cartId           String   @db.ObjectId
+  product          Product? @relation(fields: [productId], references: [id])
+  productId        String?  @db.ObjectId
+  customName       String?
+  customPrice      Float?
+  quantity         Int
+  bulkPriceId      String?  @db.ObjectId
+  isSpecial        Boolean  @default(false)
+  unitPrice        Float?
+  costPrice        Float?
+  total            Float?
+  inventoryDetails Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 model Payment {
@@ -514,25 +505,25 @@ model Brand {
 }
 
 model Vendor {
-  id        String            @id @default(auto()) @map("_id") @db.ObjectId
-  name      String            @unique
+  id        String          @id @default(auto()) @map("_id") @db.ObjectId
+  name      String          @unique
   address   String?
   products  ProductVendor[]
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-  version   Int               @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  version   Int             @default(0)
 }
 
 model ProductVendor {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  product         Product  @relation(fields: [productId], references: [id])
-  productId       String   @db.ObjectId
-  vendor          Vendor   @relation(fields: [vendorId], references: [id])
-  vendorId        String   @db.ObjectId
-  costPrice       Float    // Cost price from this vendor
-  isDefault       Boolean  @default(false) // Whether this is the default vendor for the product
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String   @db.ObjectId
+  vendor    Vendor   @relation(fields: [vendorId], references: [id])
+  vendorId  String   @db.ObjectId
+  costPrice Float // Cost price from this vendor
+  isDefault Boolean  @default(false) // Whether this is the default vendor for the product
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([productId, vendorId])
   @@index([productId])
@@ -570,6 +561,34 @@ model HealthPack {
   updatedAt   DateTime @updatedAt
 }
 
+model MigrationProductLink {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  sourceProductId String   @unique @db.ObjectId
+  targetProductId String   @unique @db.ObjectId
+  kind            String // linked, imported
+  createdAt       DateTime @default(now())
+}
+
+model MigrationPackLink {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  sourcePackId String   @unique @db.ObjectId
+  targetPackId String   @unique @db.ObjectId
+  createdAt    DateTime @default(now())
+}
+
+model ShopkiteImport {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  sourceKey       String    @unique
+  productId       String?   @db.ObjectId
+  sourceRowNumber Int
+  sourceData      Json
+  sourceCreatedAt DateTime?
+  sourceUpdatedAt DateTime?
+  status          String    @default("imported")
+  message         String?
+  createdAt       DateTime  @default(now())
+}
+
 model DoYouKnow {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   title       String   @unique
@@ -592,43 +611,43 @@ model Visit {
 }
 
 model Affiliate {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String   @db.ObjectId @unique
-  affiliateId String   @unique
-  name        String   @unique
-  earnings    Float    @default(0.0)
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  user        User                @relation(fields: [userId], references: [id])
+  userId      String              @unique @db.ObjectId
+  affiliateId String              @unique
+  name        String              @unique
+  earnings    Float               @default(0.0)
   referrals   AffiliateReferral[]
   payouts     AffiliatePayout[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
 }
 
 model AffiliateReferral {
-  id                   String   @id @default(auto()) @map("_id") @db.ObjectId
-  affiliate            Affiliate @relation(fields: [affiliateIdFk], references: [id])
-  affiliateIdFk        String   @db.ObjectId
-  referredUserId       String?  @db.ObjectId
-  cartId               String?  @db.ObjectId
-  orderId              String
-  totalAmount          Float
-  affiliateCommission  Float
-  referredBonus        Float
-  status               String   @default("pending") // pending / paid
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  affiliate           Affiliate @relation(fields: [affiliateIdFk], references: [id])
+  affiliateIdFk       String    @db.ObjectId
+  referredUserId      String?   @db.ObjectId
+  cartId              String?   @db.ObjectId
+  orderId             String
+  totalAmount         Float
+  affiliateCommission Float
+  referredBonus       Float
+  status              String    @default("pending") // pending / paid
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 }
 
 model AffiliatePayout {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  affiliate   Affiliate @relation(fields: [affiliateIdFk], references: [id])
-  affiliateIdFk String   @db.ObjectId
-  amount      Float
-  status      String   @default("requested") // requested / paid / cancelled
-  requestedAt DateTime @default(now())
-  paidAt      DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
+  affiliate     Affiliate @relation(fields: [affiliateIdFk], references: [id])
+  affiliateIdFk String    @db.ObjectId
+  amount        Float
+  status        String    @default("requested") // requested / paid / cancelled
+  requestedAt   DateTime  @default(now())
+  paidAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }
 
 model Advertext {
@@ -769,9 +788,9 @@ model AuditLog {
   operation String // create, update, delete
   userId    String
   recordId  String
-  changes   Json?     // { field: { old, new } }
+  changes   Json? // { field: { old, new } }
   timestamp DateTime @default(now())
-  
+
   @@index([model, recordId])
   @@index([userId, timestamp])
   @@index([timestamp])

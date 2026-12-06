@@ -8,9 +8,52 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppContext } from "@/hooks/useAppContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { usePathname } from "next/navigation";
+
+interface MessageNotification {
+  receiverId: string;
+  isRead: boolean;
+}
+
+interface UnreadCountRequest {
+  checkedAt: number;
+  count?: number;
+  request?: Promise<number>;
+}
+
+const unreadCountRequests = new Map<string, UnreadCountRequest>();
+const UNREAD_COUNT_CACHE_MS = 750;
+
+function fetchUnreadCount(userId: string): Promise<number> {
+  const cached = unreadCountRequests.get(userId);
+  if (cached?.request) return cached.request;
+  if (cached?.count !== undefined && Date.now() - cached.checkedAt < UNREAD_COUNT_CACHE_MS) {
+    return Promise.resolve(cached.count);
+  }
+
+  const entry: UnreadCountRequest = { checkedAt: Date.now() };
+  const request = axios
+    .get<MessageNotification[]>("/api/dbhandler?model=message")
+    .then(({ data }) => {
+      if (!Array.isArray(data)) throw new Error("The messages response was not a list.");
+      const count = data.filter((message) => message.receiverId === userId && !message.isRead).length;
+      entry.checkedAt = Date.now();
+      entry.count = count;
+      entry.request = undefined;
+      return count;
+    })
+    .catch((error: unknown) => {
+      if (unreadCountRequests.get(userId) === entry) unreadCountRequests.delete(userId);
+      throw error;
+    });
+  entry.request = request;
+  unreadCountRequests.set(userId, entry);
+  return request;
+}
 
 function useUnreadCount() {
   const { user } = useAppContext();
+  const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const isFetching = React.useRef(false);
@@ -24,18 +67,16 @@ function useUnreadCount() {
       if (isFetching.current) return;
       isFetching.current = true;
       try {
-        const res = await axios.get("/api/dbhandler?model=message");
-        const unread = res.data.filter((msg: any) => msg.receiverId === user.id && !msg.isRead);
+        const unreadCount = await fetchUnreadCount(user.id);
         
-        // Session storage to track toast display
-        const lastShownCount = parseInt(sessionStorage.getItem("lastToastCount") || "0");
+        const lastShownCount = Number.parseInt(sessionStorage.getItem("lastToastCount") || "0", 10);
         
-        if (unread.length > lastShownCount) {
+        if (unreadCount > lastShownCount) {
           setShowToast(true);
-          sessionStorage.setItem("lastToastCount", unread.length.toString());
+          sessionStorage.setItem("lastToastCount", unreadCount.toString());
         }
         
-        setUnreadCount(unread.length);
+        setUnreadCount(unreadCount);
       } catch (err) {
         console.error("Error fetching messages:", err);
       } finally {
@@ -43,10 +84,11 @@ function useUnreadCount() {
       }
     };
 
-    checkMessages();
+    void checkMessages();
+    if (pathname !== "/pharmacist") return;
     const interval = setInterval(checkMessages, 30000);
     return () => clearInterval(interval);
-  }, [user?.id]);
+  }, [user?.id, pathname]);
 
   return { unreadCount, showToast, setShowToast, isAdmin };
 }

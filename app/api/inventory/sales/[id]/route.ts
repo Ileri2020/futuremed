@@ -1,15 +1,34 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-
-const optionalNumber = (value: unknown) => value === "" || value == null ? undefined : Number(value)
+import { createStoreSaleCart } from "@/lib/store-sales"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid sales id" }, { status: 400 })
-  const inventory = await prisma.inventory.findUnique({ where: { id }, include: { sales: true } })
-  if (!inventory || inventory.type !== "sale") return NextResponse.json({ error: "Sales record not found" }, { status: 404 })
-  return NextResponse.json(inventory)
+  const cart = await prisma.cart.findUnique({ where: { id }, include: { products: { include: { product: true } } } })
+  if (!cart || cart.channel !== "store") return NextResponse.json({ error: "Sales record not found" }, { status: 404 })
+  return NextResponse.json({
+    id: cart.id,
+    staffName: cart.staffName,
+    date: cart.saleDate,
+    rangeFrom: cart.rangeFrom,
+    rangeTo: cart.rangeTo,
+    paymentMethod: cart.paymentMethod,
+    cashPaid: cart.cashPaid,
+    posPayment: cart.posPayment,
+    change: cart.change,
+    sales: cart.products.map((item) => ({
+      ...(item.inventoryDetails && typeof item.inventoryDetails === "object" && !Array.isArray(item.inventoryDetails)
+        ? item.inventoryDetails as Record<string, unknown> : {}),
+      id: item.id,
+      productName: item.product?.name || item.customName || "",
+      totalPcs: item.quantity,
+      qty: item.quantity,
+      price: item.unitPrice ?? item.customPrice,
+      total: item.total,
+    })),
+  })
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,45 +47,20 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (!rows.length) return NextResponse.json({ error: "No rows provided" }, { status: 400 })
 
     const payment = sections[0] ?? body
-
-    const inventory = await prisma.inventory.update({
-      where: { id },
-      data: {
-        date: body.date?.date ? new Date(body.date.date) : undefined,
-        rangeFrom: body.date?.from ? new Date(body.date.from) : undefined,
-        rangeTo: body.date?.to ? new Date(body.date.to) : undefined,
-        paymentMethod: payment.paymentMethod || undefined,
-        cashPaid: payment.cashPaid === undefined ? undefined : Number(payment.cashPaid),
-        posPayment: payment.posPayment === undefined ? undefined : Number(payment.posPayment),
-        change: payment.change === undefined ? undefined : Number(payment.change),
-        sales: {
-          deleteMany: {},
-          create: rows.map((row: any) => ({
-            sn: optionalNumber(row.sn),
-            customerSn: optionalNumber(row.customerSn),
-            customerName: row.customerName || body.customerName || undefined,
-            productName: String(row.productName || ""),
-            carton: Boolean(row.carton),
-            cartonQty: optionalNumber(row.cartonQty),
-            packsPerCarton: optionalNumber(row.packsPerCarton),
-            pack: Boolean(row.pack),
-            wholesale: Boolean(row.wholesale),
-            pcsCount: optionalNumber(row.pcsCount),
-            packQty: optionalNumber(row.packQty),
-            pcsQty: optionalNumber(row.pcsQty),
-            totalPcs: optionalNumber(row.totalPcs),
-            qty: optionalNumber(row.qty),
-            costPrice: optionalNumber(row.costPrice),
-            packSalesPrice: optionalNumber(row.salesPrice ?? row.packSalesPrice),
-            pcsSalesPrice: optionalNumber(row.salesPrice ?? row.pcsSalesPrice),
-            price: optionalNumber(row.salesPrice ?? row.price),
-            total: optionalNumber(row.total),
-          })),
-        },
-      },
-      include: { sales: true },
+    const previous = await prisma.cart.findUnique({ where: { id }, select: { userId: true, channel: true } })
+    if (!previous || previous.channel !== "store") return NextResponse.json({ error: "Sales record not found" }, { status: 404 })
+    const replacement = await createStoreSaleCart({
+      rows,
+      date: body.date,
+      customerName: body.customerName,
+      staffName: payment.staffName,
+      paymentMethod: payment.paymentMethod,
+      cashPaid: payment.cashPaid === undefined ? undefined : Number(payment.cashPaid),
+      posPayment: payment.posPayment === undefined ? undefined : Number(payment.posPayment),
+      change: payment.change === undefined ? undefined : Number(payment.change),
     })
-    return NextResponse.json(inventory)
+    await prisma.cart.delete({ where: { id } })
+    return NextResponse.json(replacement)
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to update sales" }, { status: 500 })
@@ -80,11 +74,10 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid sales id" }, { status: 400 })
 
-    const existing = await prisma.inventory.findUnique({ where: { id }, select: { id: true, type: true } })
-    if (!existing || existing.type !== "sale") return NextResponse.json({ error: "Sales record not found" }, { status: 404 })
-
-    await prisma.inventorySale.deleteMany({ where: { inventoryId: id } })
-    await prisma.inventory.delete({ where: { id } })
+    const existing = await prisma.cart.findUnique({ where: { id }, select: { id: true, channel: true } })
+    if (!existing || existing.channel !== "store") return NextResponse.json({ error: "Sales record not found" }, { status: 404 })
+    await prisma.cartItem.deleteMany({ where: { cartId: id } })
+    await prisma.cart.delete({ where: { id } })
     return NextResponse.json({ deleted: true })
   } catch (error) {
     console.error(error)

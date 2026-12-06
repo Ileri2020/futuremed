@@ -86,24 +86,42 @@ const modelMap: Record<string, any> = {
   deliveryFee: prisma.deliveryFee,
 };
 
-type ChatAccount = {
-  role: string;
-  professionalType: string | null;
-  verificationStatus: string;
-};
-
-function isVerifiedPharmacist(user?: ChatAccount | null) {
-  return user?.role === "professional" &&
-    user.professionalType === "pharmacist" &&
-    user.verificationStatus === "verified";
-}
-
 // =====================
 // Utilities
 // =====================
 function parseId(id: string | null, model: string) {
   if (!id) return null;
   return id;
+}
+
+function parseHealthPackInput(payload: Record<string, unknown>) {
+  const name = typeof payload.name === "string" ? payload.name.trim() : "";
+  const description = typeof payload.description === "string" ? payload.description.trim() : "";
+  const image = typeof payload.image === "string" ? payload.image.trim() : "";
+  const categoryTag = typeof payload.categoryTag === "string" ? payload.categoryTag.trim() : "Health Pack";
+  const discount = Number(payload.discount);
+  const rawProductIds = Array.isArray(payload.productIds) ? payload.productIds : [];
+  const productIds = Array.from(
+    new Set(rawProductIds.filter((id): id is string => typeof id === "string").map((id) => id.trim()))
+  );
+
+  if (
+    !name ||
+    name.length > 120 ||
+    description.length > 1000 ||
+    image.length > 2000 ||
+    categoryTag.length > 80 ||
+    !Number.isFinite(discount) ||
+    discount < 0 ||
+    discount > 100 ||
+    productIds.length === 0 ||
+    productIds.length !== rawProductIds.length ||
+    productIds.some((id) => !/^[a-f\d]{24}$/i.test(id))
+  ) {
+    return null;
+  }
+
+  return { name, description, image, categoryTag, discount, productIds };
 }
 
 async function handleUpload(file: File | string) {
@@ -365,14 +383,6 @@ export async function GET(req: NextRequest) {
   const prismaModel = modelMap[model];
 
   try {
-    const account = sessionUser?.id && (model === "user" || model === "message")
-      ? await prisma.user.findUnique({
-          where: { id: sessionUser.id },
-          select: { role: true, professionalType: true, verificationStatus: true },
-        })
-      : null;
-    const isPharmacist = isVerifiedPharmacist(account);
-
     if (["comment", "comments", "like", "likes"].includes(model) && id) {
       return NextResponse.json(await prismaModel.findMany({
         where: { contentId: id },
@@ -414,15 +424,7 @@ export async function GET(req: NextRequest) {
       }
       if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       const users = await prisma.user.findMany({
-        where: isStaff
-          ? {}
-          : isPharmacist
-            ? { role: "customer" }
-            : {
-                role: "professional",
-                professionalType: "pharmacist",
-                verificationStatus: "verified",
-              },
+        where: isStaff ? {} : { id: sessionUser.id },
         select,
         take: limit,
         skip: offset,
@@ -433,34 +435,21 @@ export async function GET(req: NextRequest) {
 
     if (model === "message" && !id) {
       if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-      const customerIds = isPharmacist
-        ? (await prisma.user.findMany({ where: { role: "customer" }, select: { id: true } })).map((user) => user.id)
-        : [];
-      const pharmacySupportIds = isPharmacist
-        ? (
-            await prisma.user.findMany({
-              where: {
-                OR: [
-                  { role: "admin" },
-                  { role: "staff" },
-                  { role: "professional", professionalType: "pharmacist", verificationStatus: "verified" },
-                ],
-              },
-              select: { id: true },
-            })
-          ).map((user) => user.id)
-        : [];
       const messages = await prisma.message.findMany({
         where: isStaff
           ? {}
-          : isPharmacist
-            ? {
-                OR: [
-                  { senderId: { in: customerIds }, receiverId: { in: pharmacySupportIds } },
-                  { senderId: { in: pharmacySupportIds }, receiverId: { in: customerIds } },
-                ],
-              }
-            : { OR: [{ senderId: sessionUser.id }, { receiverId: sessionUser.id }] },
+          : {
+              OR: [
+                {
+                  senderId: sessionUser.id,
+                  receiver: { is: { role: { in: ["admin", "staff"] } } },
+                },
+                {
+                  receiverId: sessionUser.id,
+                  sender: { is: { role: { in: ["admin", "staff"] } } },
+                },
+              ],
+            },
         include: { sender: { select: { id: true, name: true, email: true, role: true, avatarUrl: true } } },
         take: limit,
         skip: offset,
@@ -743,6 +732,10 @@ export async function GET(req: NextRequest) {
           include.products = { include: { product: true } };
           include.payment = true;
       }
+      if (model === "message") {
+        include.sender = { select: { role: true } };
+        include.receiver = { select: { role: true } };
+      }
       
       const item = await prismaModel.findUnique({ 
         where: { id },
@@ -764,8 +757,17 @@ export async function GET(req: NextRequest) {
       if (model === "shippingAddress" && !isStaff && item.userId !== sessionUser?.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
       }
-      if (model === "message" && item.senderId !== sessionUser?.id && item.receiverId !== sessionUser?.id) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      if (model === "message" && !isStaff) {
+        const senderIsCurrentUser = item.senderId === sessionUser?.id;
+        const receiverIsCurrentUser = item.receiverId === sessionUser?.id;
+        const otherParticipantRole = senderIsCurrentUser
+          ? item.receiver?.role
+          : receiverIsCurrentUser
+            ? item.sender?.role
+            : null;
+        if (!otherParticipantRole || !["admin", "staff"].includes(otherParticipantRole)) {
+          return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+        }
       }
       return NextResponse.json(item);
     }
@@ -785,6 +787,47 @@ export async function POST(req: NextRequest) {
   const protectedModels = ["product", "category", "featuredProduct", "stock", "coupon", "brand", "post"];
   if (protectedModels.includes(model || "") && role !== "admin" && role !== "staff") {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+  }
+
+  if (model === "healthPack") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    try {
+      const body = await req.json();
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return NextResponse.json({ error: "Invalid health pack data." }, { status: 400 });
+      }
+      const pack = parseHealthPackInput(body as Record<string, unknown>);
+      if (!pack) {
+        return NextResponse.json(
+          { error: "Provide a name, valid discount, and at least one valid product." },
+          { status: 400 }
+        );
+      }
+      const products = await prisma.product.findMany({
+        where: { id: { in: pack.productIds } },
+        select: { id: true },
+      });
+      if (products.length !== pack.productIds.length) {
+        return NextResponse.json({ error: "One or more selected products could not be found." }, { status: 400 });
+      }
+      const nowIso = { $date: new Date().toISOString() };
+      await prisma.$runCommandRaw({
+        insert: "HealthPack",
+        documents: [{
+          ...pack,
+          productIds: pack.productIds.map((id) => ({ $oid: id })),
+          active: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        }],
+      });
+      return NextResponse.json({ success: true }, { status: 201 });
+    } catch (error) {
+      console.error("Failed to create health pack:", error);
+      return NextResponse.json({ error: "Failed to create health pack." }, { status: 500 });
+    }
   }
 
   if (model === "doYouKnow") {
@@ -918,11 +961,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "A valid message recipient is required." }, { status: 400 });
     }
     const senderIsStaff = sender.role === "admin" || sender.role === "staff";
-    if (isVerifiedPharmacist(sender) && recipient.role !== "customer") {
-      return NextResponse.json({ error: "Pharmacists can only message customers." }, { status: 403 });
-    }
-    if (!senderIsStaff && !isVerifiedPharmacist(sender) && !isVerifiedPharmacist(recipient)) {
-      return NextResponse.json({ error: "Customers can only message verified pharmacists." }, { status: 403 });
+    const recipientIsPharmacySupport =
+      recipient.role === "admin" ||
+      recipient.role === "staff";
+    if (!senderIsStaff && !recipientIsPharmacySupport) {
+      return NextResponse.json({ error: "Messages must be sent to pharmacy support." }, { status: 403 });
     }
   }
 
@@ -1040,6 +1083,58 @@ export async function PUT(req: NextRequest) {
   const session = await auth();
   const role = (session?.user as any)?.role || "visitor";
 
+  if (model === "healthPack") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    const id = searchParams.get("id");
+    if (!id || !/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ error: "A valid health pack ID is required." }, { status: 400 });
+    }
+    try {
+      const body = await req.json();
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return NextResponse.json({ error: "Invalid health pack data." }, { status: 400 });
+      }
+      const pack = parseHealthPackInput(body as Record<string, unknown>);
+      if (!pack) {
+        return NextResponse.json(
+          { error: "Provide a name, valid discount, and at least one valid product." },
+          { status: 400 }
+        );
+      }
+      const products = await prisma.product.findMany({
+        where: { id: { in: pack.productIds } },
+        select: { id: true },
+      });
+      if (products.length !== pack.productIds.length) {
+        return NextResponse.json({ error: "One or more selected products could not be found." }, { status: 400 });
+      }
+      const result: any = await prisma.$runCommandRaw({
+        update: "HealthPack",
+        updates: [{
+          q: { _id: { $oid: id } },
+          u: {
+            $set: {
+              ...pack,
+              productIds: pack.productIds.map((productId) => ({ $oid: productId })),
+              updatedAt: { $date: new Date().toISOString() },
+            },
+          },
+          upsert: false,
+          multi: false,
+        }],
+      });
+      if (!result?.n) {
+        return NextResponse.json({ error: "Health pack not found." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true, id });
+    } catch (error) {
+      console.error("Failed to update health pack:", error);
+      return NextResponse.json({ error: "Failed to update health pack." }, { status: 500 });
+    }
+  }
+
   if (model === "doYouKnow") {
     if (role !== "admin" && role !== "staff") {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
@@ -1155,8 +1250,19 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
       }
     } else if (model === "message" && Object.keys(updatedData).every(key => key === "isRead") && updatedData.isRead === true) {
-      const message = await prisma.message.findUnique({ where: { id }, select: { receiverId: true } });
-      if (!sessionUser?.id || message?.receiverId !== sessionUser.id) {
+      const message = await prisma.message.findUnique({
+        where: { id },
+        select: {
+          receiverId: true,
+          sender: { select: { role: true } },
+        },
+      });
+      if (
+        !sessionUser?.id ||
+        message?.receiverId !== sessionUser.id ||
+        !message.sender ||
+        !["admin", "staff"].includes(message.sender.role)
+      ) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
       }
     } else {
@@ -1246,6 +1352,29 @@ export async function DELETE(req: NextRequest) {
   const id = parseId(searchParams.get("id"), model || "");
   const session = await auth();
   const role = (session?.user as any)?.role || "visitor";
+
+  if (model === "healthPack" || model === "doYouKnow") {
+    if (role !== "admin" && role !== "staff") {
+      return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
+    }
+    if (!id || !/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ error: "A valid item ID is required." }, { status: 400 });
+    }
+    try {
+      const collection = model === "healthPack" ? "HealthPack" : "DoYouKnow";
+      const result: any = await prisma.$runCommandRaw({
+        delete: collection,
+        deletes: [{ q: { _id: { $oid: id } }, limit: 1 }],
+      });
+      if (!result?.n) {
+        return NextResponse.json({ error: "Item not found." }, { status: 404 });
+      }
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      console.error(`Failed to delete ${model}:`, error);
+      return NextResponse.json({ error: "Deletion failed." }, { status: 500 });
+    }
+  }
 
   if (!model || !modelMap[model] || !id) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 

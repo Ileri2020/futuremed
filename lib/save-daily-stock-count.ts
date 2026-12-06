@@ -62,11 +62,19 @@ export async function saveDailyStockCount(input: SaveDailyStockCountInput) {
     if (key) deduplicated.set(key, line)
   })
 
+  const products = await prisma.product.findMany({
+    where: { OR: Array.from(deduplicated.values()).map((line) => ({ name: { equals: String(line.productName), mode: "insensitive" as const } })) },
+    select: { id: true, name: true },
+  })
+  const productIds = new Map(products.map((product) => [productKey(product.name), product.id]))
   const lineUpdates: Array<{ id: string; data: ReturnType<typeof lineData> }> = []
   const lineCreates: Array<ReturnType<typeof lineData>> = []
   for (const [key, line] of deduplicated) {
     const existing = existingByProduct.get(key)
-    const data = lineData(line, existing ?? undefined)
+    const data = {
+      ...lineData(line, existing ?? undefined),
+      productId: productIds.get(key) ?? existing?.productId ?? undefined,
+    }
     if (existing) lineUpdates.push({ id: existing.id, data })
     else lineCreates.push(data)
   }

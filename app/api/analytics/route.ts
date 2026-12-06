@@ -121,20 +121,23 @@ export async function GET(req: Request) {
     /* ================= VISITS OVER TIME (from Visit model) ================= */
     const visitsRaw = await prisma.visit.findMany({
       where: { createdAt: { gte: from, lte: to } },
-      select: { createdAt: true, path: true },
+      select: { createdAt: true, browserId: true },
     });
 
-    const visitsByDay: Record<string, number> = {};
-    visitsRaw.forEach((v) => {
-      const day = v.createdAt.toISOString().split("T")[0];
-      visitsByDay[day] = (visitsByDay[day] || 0) + 1;
+    const browsersByDay = new Map<string, Set<string>>();
+    visitsRaw.forEach((visit) => {
+      if (!visit.browserId || visit.browserId === "unknown") return;
+      const day = visit.createdAt.toISOString().slice(0, 10);
+      const browserIds = browsersByDay.get(day) || new Set<string>();
+      browserIds.add(visit.browserId);
+      browsersByDay.set(day, browserIds);
     });
 
-    const dailyVisits = Object.entries(visitsByDay)
-      .map(([date, count]) => ({ date, count }))
+    const dailyVisits = Array.from(browsersByDay.entries())
+      .map(([date, browserIds]) => ({ date, count: browserIds.size }))
       .sort((a, b) => a.date.localeCompare(b.date));
 
-    const totalVisits = visitsRaw.length;
+    const totalVisits = dailyVisits.reduce((sum, day) => sum + day.count, 0);
 
     /* ================= REFUND REASONS ================= */
     const refundsRaw = await prisma.refund.groupBy({
@@ -207,7 +210,9 @@ export async function GET(req: Request) {
       distinct: ['browserId']
     });
 
-    const totalUniqueBrowsers = uniqueBrowsers.length;
+    const totalUniqueBrowsers = uniqueBrowsers.filter(
+      (visit) => !!visit.browserId && visit.browserId !== "unknown"
+    ).length;
 
     return NextResponse.json({
       revenue: totalRevenue,

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
-import { ArrowRight, HeartPulse, PackageCheck, ShoppingCart, Tag } from "lucide-react";
+import axios from "axios";
+import { ArrowRight, Edit3, HeartPulse, PackageCheck, Plus, ShoppingCart, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Card,
@@ -32,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppContext } from "@/hooks/useAppContext";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
+import { HealthPackEditor } from "./HealthPackEditor";
 
 interface PackProduct extends ProductWithStock {
   images?: string[];
@@ -46,16 +48,23 @@ interface HealthPackRecord {
   discount: number;
   categoryTag: string;
   products: PackProduct[];
+  customImage?: string | null;
 }
 
 function HealthPackCard({
   pack,
   role,
+  canManage,
   onAddPack,
+  onEditPack,
+  onDeletePack,
 }: {
   pack: HealthPackRecord;
   role?: string;
+  canManage: boolean;
   onAddPack: (pack: HealthPackRecord) => void;
+  onEditPack: (pack: HealthPackRecord) => void;
+  onDeletePack: (pack: HealthPackRecord) => void;
 }) {
   const resolvedImage =
     pack.image ||
@@ -106,9 +115,35 @@ function HealthPackCard({
       {/* Bottom Content */}
       <div className="relative z-10 flex shrink-0 flex-col bg-transparent">
         <CardHeader className="p-4 pb-1.5">
-          <span className="w-fit rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
-            {pack.categoryTag}
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="w-fit rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+              {pack.categoryTag}
+            </span>
+            {canManage && (
+              <div className="flex shrink-0 gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="secondary"
+                  className="h-7 w-7 rounded-full"
+                  aria-label={`Edit ${pack.name}`}
+                  onClick={() => onEditPack(pack)}
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="destructive"
+                  className="h-7 w-7 rounded-full"
+                  aria-label={`Delete ${pack.name}`}
+                  onClick={() => onDeletePack(pack)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
+          </div>
           <CardTitle className="line-clamp-1 pt-1 text-base font-bold text-foreground md:text-lg">
             {pack.name}
           </CardTitle>
@@ -225,31 +260,39 @@ function HealthPackCard({
 export function HealthPacksCarousel() {
   const { user } = useAppContext();
   const { addItem } = useCart();
+  const canManage = user?.role === "admin" || user?.role === "staff";
   const [packs, setPacks] = useState<HealthPackRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingPack, setEditingPack] = useState<HealthPackRecord | null>(null);
   const autoplay = useRef(Autoplay({ delay: 4000, stopOnInteraction: false }));
 
-  useEffect(() => {
-    let cancelled = false;
-    async function loadPacks() {
-      try {
-        const res = await fetch("/api/dbhandler?model=healthPack&limit=20");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled && Array.isArray(data)) {
-          setPacks(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch health packs:", err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const fetchPacks = useCallback(async () => {
+    try {
+      const res = await fetch("/api/dbhandler?model=healthPack&limit=20");
+      if (!res.ok) throw new Error("Failed to load health packs.");
+      const data = await res.json();
+      if (Array.isArray(data)) setPacks(data);
+    } catch (err) {
+      console.error("Failed to fetch health packs:", err);
+    } finally {
+      setLoading(false);
     }
-    loadPacks();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    fetchPacks();
+  }, [fetchPacks]);
+
+  const openCreateDialog = () => {
+    setEditingPack(null);
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (pack: HealthPackRecord) => {
+    setEditingPack(pack);
+    setDialogOpen(true);
+  };
 
   const handleAddPack = (pack: HealthPackRecord) => {
     if (!pack.products || pack.products.length === 0) return;
@@ -269,6 +312,18 @@ export function HealthPacksCarousel() {
     }
 
     toast.success(`${pack.name} (${pack.products.length} products) added to cart!`);
+  };
+
+  const handleDeletePack = async (pack: HealthPackRecord) => {
+    if (!confirm(`Delete the health pack "${pack.name}"?`)) return;
+    try {
+      await axios.delete(`/api/dbhandler?model=healthPack&id=${pack.id}`);
+      toast.success("Health pack deleted.");
+      await fetchPacks();
+    } catch (error) {
+      console.error("Failed to delete health pack:", error);
+      toast.error("Could not delete this health pack.");
+    }
   };
 
   return (
@@ -292,6 +347,12 @@ export function HealthPacksCarousel() {
             <span>Shop all packs</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
+          {canManage && (
+            <Button type="button" onClick={openCreateDialog} className="mt-2 gap-2">
+              <Plus className="h-4 w-4" />
+              Add Health Pack
+            </Button>
+          )}
         </div>
 
         {loading ? (
@@ -315,7 +376,10 @@ export function HealthPacksCarousel() {
                   <HealthPackCard
                     pack={pack}
                     role={user?.role}
+                    canManage={canManage}
                     onAddPack={handleAddPack}
+                    onEditPack={openEditDialog}
+                    onDeletePack={handleDeletePack}
                   />
                 </CarouselItem>
               ))}
@@ -325,8 +389,34 @@ export function HealthPacksCarousel() {
               <CarouselNext className="-right-4 bg-background/80 backdrop-blur-sm" />
             </div>
           </Carousel>
+        ) : canManage ? (
+          <div className="rounded-2xl border border-dashed border-accent/30 p-8 text-center text-sm text-muted-foreground">
+            No health packs yet. Add one to feature it on the home page.
+          </div>
         ) : null}
       </div>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setEditingPack(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingPack ? "Edit Health Pack" : "Add Health Pack"}</DialogTitle>
+          </DialogHeader>
+          <HealthPackEditor
+            key={`${dialogOpen}-${editingPack?.id || "new"}`}
+            pack={editingPack}
+            onSaved={async () => {
+              await fetchPacks();
+              setDialogOpen(false);
+              setEditingPack(null);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

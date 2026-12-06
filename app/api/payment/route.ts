@@ -246,6 +246,28 @@ export async function POST(req: NextRequest) {
     const discAmountRounded = Math.ceil(Number(discountAmount) / 5) * 5;
 
     let total = Math.max(0, (subtotalRounded - discAmountRounded) + deliveryFeeRounded);
+
+    const cartItemsData = items.map((item: any) => {
+      const isSpecial = !!item.isSpecial || !!item.productId?.startsWith("special-");
+      const product = products.find((candidate) => candidate.id === item.productId);
+      const bulk = product?.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId);
+      const unitPrice = isSpecial
+        ? Number(item.customPrice || 0)
+        : product
+          ? Number(bulk?.price ?? product.price) * Number(markup)
+          : 0;
+      const quantity = Number(item.quantity);
+      return {
+        productId: isSpecial ? null : item.productId,
+        quantity,
+        bulkPriceId: isSpecial ? null : item.bulkPriceId,
+        customName: item.customName || (item.productId?.startsWith("special-") ? item.name : null),
+        customPrice: item.customPrice,
+        isSpecial,
+        unitPrice,
+        total: unitPrice * quantity,
+      };
+    });
     
     // Support for admin test payments
     if (user.role === 'admin' && body.forcedAmount) {
@@ -267,14 +289,7 @@ export async function POST(req: NextRequest) {
           discountAmount: discAmountRounded,
           affiliateId: affiliateId || null,
           products: {
-            create: items.map((i: any) => ({
-              productId: i.isSpecial || i.productId?.startsWith("special-") ? null : i.productId,
-              quantity: i.quantity,
-              bulkPriceId: i.isSpecial ? null : i.bulkPriceId,
-              customName: i.customName || (i.productId?.startsWith("special-") ? i.name : null),
-              customPrice: i.customPrice,
-              isSpecial: !!i.isSpecial || !!i.productId?.startsWith("special-"),
-            }))
+            create: cartItemsData
           }
         }
       });
@@ -291,14 +306,7 @@ export async function POST(req: NextRequest) {
           discountAmount: discAmountRounded,
           affiliateId: affiliateId || null,
           products: {
-            create: items.map((i: any) => ({
-              productId: i.isSpecial || i.productId?.startsWith("special-") ? null : i.productId,
-              quantity: i.quantity,
-              bulkPriceId: i.isSpecial ? null : i.bulkPriceId,
-              customName: i.customName || (i.productId?.startsWith("special-") ? i.name : null),
-              customPrice: i.customPrice,
-              isSpecial: !!i.isSpecial || !!i.productId?.startsWith("special-"),
-            }))
+            create: cartItemsData
           }
         }
       });

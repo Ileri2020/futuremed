@@ -1,29 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-
-const optionalNumber = (value: unknown) => value === "" || value == null ? undefined : Number(value)
-
-const createSaleRow = (row: any, customerName?: string) => ({
-  sn: optionalNumber(row.sn),
-  customerSn: optionalNumber(row.customerSn),
-  customerName: row.customerName === "" ? undefined : String(row.customerName || customerName || ""),
-  productName: String(row.productName || ""),
-  carton: Boolean(row.carton),
-  cartonQty: optionalNumber(row.cartonQty),
-  packsPerCarton: optionalNumber(row.packsPerCarton),
-  pack: Boolean(row.pack),
-  wholesale: Boolean(row.wholesale),
-  pcsCount: optionalNumber(row.pcsCount),
-  packQty: optionalNumber(row.packQty),
-  pcsQty: optionalNumber(row.pcsQty),
-  totalPcs: optionalNumber(row.totalPcs),
-  qty: optionalNumber(row.qty),
-  costPrice: optionalNumber(row.costPrice),
-  packSalesPrice: optionalNumber(row.salesPrice),
-  pcsSalesPrice: optionalNumber(row.salesPrice),
-  price: optionalNumber(row.salesPrice),
-  total: optionalNumber(row.total),
-})
+import { createStoreSaleCart } from "@/lib/store-sales"
 
 export async function GET(req: Request) {
   try {
@@ -33,49 +10,43 @@ export async function GET(req: Request) {
     const to = requestUrl.searchParams.get("to")
     const start = from || date
     const end = to || date
-    const inventories = await prisma.inventory.findMany({
+    const carts = await prisma.cart.findMany({
       where: {
-        type: "sale",
+        channel: "store",
         ...(start && end ? {
           OR: [
-            { date: { gte: new Date(`${start}T00:00:00.000Z`), lte: new Date(`${end}T23:59:59.999Z`) } },
+            { saleDate: { gte: new Date(`${start}T00:00:00.000Z`), lte: new Date(`${end}T23:59:59.999Z`) } },
             { rangeFrom: { lte: new Date(`${end}T23:59:59.999Z`) }, rangeTo: { gte: new Date(`${start}T00:00:00.000Z`) } },
           ],
         } : {}),
       },
-      orderBy: { createdAt: "desc" },
-      include: { sales: true },
+      orderBy: [{ saleDate: "desc" }, { createdAt: "desc" }],
+      include: { products: { include: { product: true } } },
     })
 
-    return NextResponse.json(inventories.map((inventory) => ({
-      id: inventory.id,
-      staffName: inventory.staffName,
-      date: inventory.date,
-      rangeFrom: inventory.rangeFrom,
-      rangeTo: inventory.rangeTo,
-      customerName: inventory.sales[0]?.customerName ?? "",
-      products: inventory.sales.map((sale) => sale.productName).filter(Boolean),
-      rows: inventory.sales.map((sale) => ({
-        sn: sale.sn,
-        customerName: sale.customerName ?? "",
-        productName: sale.productName,
-        qty: sale.totalPcs ?? sale.qty ?? 0,
-        amount: sale.total ?? 0,
-        carton: sale.carton,
-        cartonQty: sale.cartonQty,
-        packsPerCarton: sale.packsPerCarton,
-        pack: sale.pack,
-        packQty: sale.packQty,
-        pcsCount: sale.pcsCount,
-        pcsQty: sale.pcsQty,
-        totalPcs: sale.totalPcs,
-        price: sale.price ?? sale.packSalesPrice ?? sale.pcsSalesPrice,
+    return NextResponse.json(carts.map((cart) => ({
+      id: cart.id,
+      staffName: cart.staffName,
+      date: cart.saleDate,
+      rangeFrom: cart.rangeFrom,
+      rangeTo: cart.rangeTo,
+      customerName: cart.customerName ?? "",
+      products: cart.products.map((item) => item.product?.name || item.customName || "").filter(Boolean),
+      rows: cart.products.map((item) => ({
+        ...((item.inventoryDetails && typeof item.inventoryDetails === "object" && !Array.isArray(item.inventoryDetails))
+          ? item.inventoryDetails as Record<string, unknown>
+          : {}),
+        productName: item.product?.name || item.customName || "",
+        qty: item.quantity,
+        amount: item.total ?? item.quantity * (item.unitPrice ?? item.customPrice ?? 0),
+        totalPcs: item.quantity,
+        price: item.unitPrice ?? item.customPrice ?? 0,
       })),
-      total: inventory.sales.reduce((sum, sale) => sum + (sale.total ?? 0), 0),
-      paymentMethod: inventory.paymentMethod,
-      cashPaid: inventory.cashPaid,
-      posPayment: inventory.posPayment,
-      change: inventory.change,
+      total: cart.total,
+      paymentMethod: cart.paymentMethod,
+      cashPaid: cart.cashPaid,
+      posPayment: cart.posPayment,
+      change: cart.change,
     })))
   } catch (error) {
     console.error(error)
@@ -92,23 +63,16 @@ export async function POST(req: Request) {
       const sections = body.sections.filter((section: any) => Array.isArray(section.rows) && section.rows.length > 0)
       if (!sections.length) return NextResponse.json({ error: "No rows provided" }, { status: 400 })
 
-      const sales = []
-      for (const section of sections) {
-        const sale = await prisma.inventory.create({
-          data: {
-            type: "sale",
-            date: date?.date ? new Date(date.date) : undefined,
-            rangeFrom: date?.from ? new Date(date.from) : undefined,
-            rangeTo: date?.to ? new Date(date.to) : undefined,
-            paymentMethod: section.paymentMethod || undefined,
-            cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),
-            posPayment: section.posPayment === undefined ? undefined : Number(section.posPayment),
-            change: section.change === undefined ? undefined : Number(section.change),
-            sales: { create: section.rows.map((row: any) => createSaleRow(row, section.customerName)) },
-          },
-        })
-        sales.push(sale)
-      }
+      const sales = await Promise.all(sections.map((section: any) => createStoreSaleCart({
+        rows: section.rows,
+        date,
+        staffName: section.staffName,
+        customerName: section.customerName,
+        paymentMethod: section.paymentMethod,
+        cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),
+        posPayment: section.posPayment === undefined ? undefined : Number(section.posPayment),
+        change: section.change === undefined ? undefined : Number(section.change),
+      })))
       return NextResponse.json(sales)
     }
 
@@ -116,23 +80,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No rows provided" }, { status: 400 })
     }
 
-    const sales = await prisma.inventory.create({
-      data: {
-        type: "sale",
-        date: date?.date ? new Date(date.date) : undefined,
-        rangeFrom: date?.from ? new Date(date.from) : undefined,
-        rangeTo: date?.to ? new Date(date.to) : undefined,
-        paymentMethod: paymentMethod || undefined,
-        cashPaid: cashPaid === undefined ? undefined : Number(cashPaid),
-        posPayment: posPayment === undefined ? undefined : Number(posPayment),
-        change: change === undefined ? undefined : Number(change),
-        sales: {
-          create: rows.map((row: any) => createSaleRow(row, customerName)),
-        },
-      },
+    const sale = await createStoreSaleCart({
+      rows,
+      date,
+      customerName,
+      paymentMethod,
+      cashPaid: cashPaid === undefined ? undefined : Number(cashPaid),
+      posPayment: posPayment === undefined ? undefined : Number(posPayment),
+      change: change === undefined ? undefined : Number(change),
     })
 
-    return NextResponse.json(sales)
+    return NextResponse.json(sale)
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to save sales" }, { status: 500 })

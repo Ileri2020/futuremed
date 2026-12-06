@@ -14,19 +14,18 @@ export async function PATCH(request: Request) {
     if (!oldName || !newName) return NextResponse.json({ error: "Both product names are required" }, { status: 400 })
     if (oldName === newName) return NextResponse.json({ error: "The product name is unchanged" }, { status: 400 })
 
-    const [stocks, sales] = await Promise.all([
-      prisma.inventoryStock.findMany({ where: { productName: oldName }, select: { id: true } }),
-      prisma.inventorySale.findMany({ where: { productName: oldName }, select: { id: true } }),
-    ])
-
-    if (!stocks.length && !sales.length) return NextResponse.json({ error: "No saved product references found" }, { status: 404 })
-
-    await Promise.all([
-      prisma.inventoryStock.updateMany({ where: { productName: oldName }, data: { productName: newName } }),
-      prisma.inventorySale.updateMany({ where: { productName: oldName }, data: { productName: newName } }),
-    ])
-
-    return NextResponse.json({ renamed: true, stockCount: stocks.length, salesCount: sales.length, productName: newName })
+    const product = await prisma.product.findFirst({
+      where: { name: { equals: oldName, mode: "insensitive" } },
+      select: { id: true },
+    })
+    if (!product) return NextResponse.json({ error: "Product not found" }, { status: 404 })
+    const existing = await prisma.product.findFirst({
+      where: { name: { equals: newName, mode: "insensitive" }, id: { not: product.id } },
+      select: { id: true },
+    })
+    if (existing) return NextResponse.json({ error: "A product with that name already exists" }, { status: 409 })
+    await prisma.product.update({ where: { id: product.id }, data: { name: newName } })
+    return NextResponse.json({ renamed: true, productName: newName })
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to rename product" }, { status: 500 })

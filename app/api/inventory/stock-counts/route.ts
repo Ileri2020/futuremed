@@ -60,6 +60,7 @@ export async function POST(request: Request) {
             const product = productMap.get(String(row.productKey || row.productName).replace(/\s+/g, " ").trim().toLowerCase())
             const expiry = row.expiry ? new Date(`${row.expiry}T00:00:00.000Z`) : product?.expiry ?? undefined
             return {
+              ...(product?.productId ? { productId: product.productId } : {}),
               productName: String(row.productName).trim(),
               expectedPcs: product?.expectedPcs ?? (Number(row.expectedPcs) || 0),
               countedPcs: row.countedPcs === "" || row.countedPcs == null ? undefined : Number(row.countedPcs),

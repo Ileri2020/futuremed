@@ -6,39 +6,47 @@ export async function GET(request: Request) {
     const productName = new URL(request.url).searchParams.get("productName")?.trim()
     if (!productName) return NextResponse.json({ error: "Product name is required" }, { status: 400 })
 
-    const normalizedName = productName.replace(/\s+/g, " ").toLowerCase()
+    const product = await prisma.product.findFirst({
+      where: { name: { equals: productName, mode: "insensitive" } },
+      select: { id: true, name: true },
+    })
+    if (!product) return NextResponse.json({ stocks: [], sales: [] })
     const [stocks, sales] = await Promise.all([
-      prisma.inventory.findMany({
-        where: { type: "stock" },
+      prisma.stock.findMany({
+        where: { productId: product.id },
         orderBy: { createdAt: "desc" },
-        include: { stocks: true },
+        include: { inventory: true, product: { select: { name: true } } },
       }),
-      prisma.inventory.findMany({
-        where: { type: "sale" },
-        orderBy: { createdAt: "desc" },
-        include: { sales: true },
+      prisma.cart.findMany({
+        where: { channel: "store", products: { some: { productId: product.id } } },
+        orderBy: [{ saleDate: "desc" }, { createdAt: "desc" }],
+        include: { products: { where: { productId: product.id }, include: { product: true } } },
       }),
     ])
 
-    const matches = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase() === normalizedName
-
     return NextResponse.json({
-      stocks: stocks.map((inventory) => ({
-        id: inventory.id,
-        date: inventory.date,
-        rangeFrom: inventory.rangeFrom,
-        rangeTo: inventory.rangeTo,
-        companyName: inventory.stocks.find((row) => matches(row.productName))?.companyName ?? "",
-        repName: inventory.stocks.find((row) => matches(row.productName))?.repName ?? "",
-        rows: inventory.stocks.filter((row) => matches(row.productName)),
-      })).filter((inventory) => inventory.rows.length > 0),
-      sales: sales.map((inventory) => ({
-        id: inventory.id,
-        date: inventory.date,
-        rangeFrom: inventory.rangeFrom,
-        rangeTo: inventory.rangeTo,
-        rows: inventory.sales.filter((row) => matches(row.productName)),
-      })).filter((inventory) => inventory.rows.length > 0),
+      stocks: stocks.map((stock) => ({
+        id: stock.inventoryId || stock.id,
+        date: stock.inventory?.date ?? stock.createdAt,
+        rangeFrom: stock.inventory?.rangeFrom ?? null,
+        rangeTo: stock.inventory?.rangeTo ?? null,
+        companyName: stock.companyName ?? "",
+        repName: stock.repName ?? "",
+        rows: [{ ...stock, productName: stock.product.name }],
+      })),
+      sales: sales.map((cart) => ({
+        id: cart.id,
+        date: cart.saleDate ?? cart.createdAt,
+        rangeFrom: cart.rangeFrom,
+        rangeTo: cart.rangeTo,
+        rows: cart.products.map((item) => ({
+          ...(item.inventoryDetails && typeof item.inventoryDetails === "object" ? item.inventoryDetails as Record<string, unknown> : {}),
+          productName: item.product?.name || item.customName || product.name,
+          totalPcs: item.quantity,
+          total: item.total,
+          price: item.unitPrice ?? item.customPrice,
+        })),
+      })),
     })
   } catch (error) {
     console.error(error)

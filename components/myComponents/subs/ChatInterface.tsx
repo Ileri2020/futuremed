@@ -48,7 +48,7 @@ interface UserListItem {
   role: string;
   professionalType?: string | null;
   verificationStatus?: string;
-  email: string;
+  email?: string;
   lastMessage?: string;
   lastMessageTime?: string;
   unreadCount?: number;
@@ -74,7 +74,7 @@ export const ChatInterface = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [adminUser, setAdminUser] = useState<any>(null);
+  const [adminUser, setAdminUser] = useState<UserListItem | null>(null);
   const [search, setSearch] = useState("");
   const [shoppingMode, setShoppingMode] = useState(false);
   const [productQuery, setProductQuery] = useState("");
@@ -84,12 +84,7 @@ export const ChatInterface = () => {
   const [isAttachingCart, setIsAttachingCart] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const isAdmin =
-    user.role === "admin" ||
-    user.role === "staff" ||
-    (user.role === "professional" &&
-      user.professionalType === "pharmacist" &&
-      user.verificationStatus === "verified");
+  const isAdmin = user.role === "admin" || user.role === "staff";
   const isVerifiedPharmacist =
     user.role === "professional" &&
     user.professionalType === "pharmacist" &&
@@ -97,18 +92,15 @@ export const ChatInterface = () => {
   // ── For Customers: auto-select admin ──────────────────────────────
   useEffect(() => {
     if (!isAdmin) {
-      axios.get("/api/dbhandler?model=user").then((res) => {
-        const pharmacists = res.data.filter(
-          (account: UserListItem) =>
-            account.role === "professional" &&
-            account.professionalType === "pharmacist" &&
-            account.verificationStatus === "verified"
-        );
-        if (pharmacists.length > 0) {
-          setAdminUser(pharmacists[0]);
-          setSelectedUserId(pharmacists[0].id);
-        }
-      }).catch(console.error);
+      axios.get<UserListItem>("/api/pharmacist/chat-recipient")
+        .then(({ data }) => {
+          setAdminUser(data);
+          setSelectedUserId(data.id);
+        })
+        .catch((error) => {
+          console.error("Failed to load pharmacy chat recipient:", error);
+          toast.error(error.response?.data?.error || "Could not load the pharmacy chat.");
+        });
     }
   }, [isAdmin]);
 
@@ -122,7 +114,7 @@ export const ChatInterface = () => {
       ]);
 
       const nonAdminUsers: UserListItem[] = usersRes.data
-        .filter((u: UserListItem) => u.role === "customer")
+        .filter((u: UserListItem) => u.role !== "admin" && u.role !== "staff")
         .map((u: any) => ({ ...u, lastMessage: undefined, lastMessageTime: undefined, unreadCount: 0 }));
 
       const allMessages = msgsRes.data as Message[];
@@ -136,7 +128,7 @@ export const ChatInterface = () => {
           (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
         const last = sorted[0];
-        const unread = convo.filter((m) => m.receiverId === user.id && !m.isRead).length;
+        const unread = convo.filter((m) => m.senderId === u.id && !m.isRead).length;
 
         return {
           ...u,
@@ -167,7 +159,6 @@ export const ChatInterface = () => {
     if (!selectedUserId || !user.id) return;
     try {
       const res = await axios.get(`/api/dbhandler?model=message`);
-      const targetId = isAdmin ? selectedUserId : user.id;
       const filtered = res.data
         .filter((msg: any) => {
           if (isAdmin) {
@@ -181,7 +172,9 @@ export const ChatInterface = () => {
       setMessages(filtered);
 
       // Mark unread incoming as read
-      const unreadIncoming = filtered.filter((msg: any) => msg.receiverId === user.id && !msg.isRead);
+      const unreadIncoming = filtered.filter((msg: any) =>
+        !msg.isRead && (isAdmin ? msg.senderId === selectedUserId : msg.receiverId === user.id)
+      );
       if (unreadIncoming.length > 0) {
         await Promise.all(
           unreadIncoming.map((msg: any) =>
@@ -255,10 +248,11 @@ export const ChatInterface = () => {
         receiverId: selectedUserId,
       });
       setNewMessage("");
-      fetchMessages();
-      fetchUsersWithMessages();
-    } catch (e) {
-      console.error("Error sending message", e);
+      await Promise.all([fetchMessages(), fetchUsersWithMessages()]);
+      toast.success("Message sent to the pharmacist.");
+    } catch (error) {
+      console.error("Error sending message", error);
+      toast.error("Could not send your message. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -353,7 +347,7 @@ export const ChatInterface = () => {
       {isAdmin && (
         <div className={`relative z-10 flex w-full flex-col border-r border-accent/20 bg-gradient-to-b from-background via-background to-accent/10 md:w-80 ${selectedUserId ? "hidden md:flex" : ""}`}>
           <div className="space-y-3 border-b border-accent/20 bg-gradient-to-r from-background via-accent/5 to-accent-secondary/10 p-4">
-            <h2 className="text-xl font-bold text-accent-green">All Customers</h2>
+            <h2 className="text-xl font-bold text-accent-green">Customer Conversations</h2>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -431,7 +425,7 @@ export const ChatInterface = () => {
                 <AvatarFallback><UserIcon /></AvatarFallback>
               </Avatar>
               <div>
-                <h3 className="font-bold text-sm">{selectedUser?.name || "Pharmacist"}</h3>
+                <h3 className="font-bold text-sm">{isAdmin ? selectedUser?.name || "Customer" : "Pharmacist"}</h3>
                 {isAdmin && (
                   <p className="text-[10px] text-muted-foreground capitalize">{selectedUser?.role} · {selectedUser?.email}</p>
                 )}
@@ -560,7 +554,7 @@ export const ChatInterface = () => {
                 ) : (
                   messages.map((msg, idx) => {
                     const isOwn = isAdmin
-                      ? msg.sender?.role === "admin" || msg.sender?.role === "staff" || msg.sender?.role === "professional"
+                      ? msg.sender?.role === "admin" || msg.sender?.role === "staff"
                       : msg.senderId === user.id;
 
                     const prevMsg = messages[idx - 1];
@@ -611,12 +605,12 @@ export const ChatInterface = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-foreground mb-2">
-                {isAdmin ? "Select a customer to chat" : "No verified pharmacist is available"}
+                {isAdmin ? "Select a customer to chat" : "Start a conversation"}
               </h3>
               <p className="max-w-xs mx-auto">
                 {isAdmin
                   ? "Select a customer from the list to start a conversation."
-                  : "Please use the WhatsApp button to contact the pharmacy while we connect you with a pharmacist."}
+                  : "Send a message to the pharmacy team. Replies may take time; messages are not real-time."}
               </p>
             </div>
           </div>

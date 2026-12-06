@@ -5,6 +5,7 @@ import * as React from "react";
 import { useAppContext } from "./useAppContext";
 import { PRICE_MARKUPS } from "@/lib/stock-pricing";
 import { toast } from "sonner";
+import { usePathname } from "next/navigation";
 
 //import type { CartItem } from "~/ui/components/cart";
 
@@ -56,6 +57,7 @@ const loadCartFromStorage = (): CartItem[] => {
 
 export function CartProvider({ children }: React.PropsWithChildren) {
   const { user } = useAppContext();
+  const pathname = usePathname();
   const [items, setItems] = React.useState<CartItem[]>(loadCartFromStorage);
   const itemsRef = React.useRef(items);
   
@@ -67,7 +69,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   }, [items]);
 
   React.useEffect(() => {
-    if (!user?.id || user.id === "nil" || user.role !== "customer") return;
+    if (!user?.id || user.id === "nil" || user.role !== "customer" || pathname !== "/pharmacist") return;
     let active = true;
     let syncing = false;
     const importedIdsKey = `hc_pharmacist_cart_ids_${user.id}`;
@@ -158,7 +160,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
       active = false;
       clearInterval(interval);
     };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, pathname]);
 
   /* -------------------- Persist to localStorage (debounced) ------------- */
   const saveTimeout = React.useRef<null | ReturnType<typeof setTimeout>>(null);

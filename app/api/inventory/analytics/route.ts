@@ -38,6 +38,7 @@ const dayKey = (date: Date) =>
 /** Total pieces from any stock or sale row */
 const pcsOf = (row: {
   totalPcs?: number | null
+  addedQuantity?: number | null
   qty?: number | null
   pcsQty?: number | null
   packQty?: number | null
@@ -49,14 +50,28 @@ const pcsOf = (row: {
 }) => {
   if (row.totalPcs != null && row.totalPcs > 0) return row.totalPcs
   const hasUnitBreakdown = row.cartonQty != null || row.packQty != null || row.pcsQty != null
+  const quantity = row.qty ?? row.addedQuantity
   if (!hasUnitBreakdown) {
-    if (row.carton && row.qty != null) return row.qty * (row.packsPerCarton ?? 1) * (row.pcsCount ?? 1)
-    if (row.pack && row.qty != null) return row.qty * (row.pcsCount ?? 1)
-    return row.totalPcs ?? row.qty ?? 0
+    if (row.carton && quantity != null) return quantity * (row.packsPerCarton ?? 1) * (row.pcsCount ?? 1)
+    if (row.pack && quantity != null) return quantity * (row.pcsCount ?? 1)
+    return row.totalPcs ?? quantity ?? 0
   }
   return (row.cartonQty ?? 0) * (row.packsPerCarton ?? 1) * (row.pcsCount ?? 1) +
     (row.packQty ?? 0) * (row.pcsCount ?? 1) +
     (row.pcsQty ?? 0)
+}
+
+const costPerPieceOf = (row: Parameters<typeof pcsOf>[0] & {
+  costPerProduct?: number | null
+  pcsCostPrice?: number | null
+  costPrice?: number | null
+}) => {
+  if (row.costPerProduct != null && row.costPerProduct > 0) return row.costPerProduct
+  if (row.pcsCostPrice != null && row.pcsCostPrice > 0) return row.pcsCostPrice
+  const quantity = pcsOf(row)
+  return row.costPrice != null && row.costPrice > 0 && quantity > 0
+    ? row.costPrice / quantity
+    : 0
 }
 
 export async function GET(request: Request) {
@@ -88,106 +103,89 @@ export async function GET(request: Request) {
 
   try {
     // 1. Sales in date range
-    const salesInventories = await prisma.inventory.findMany({
+    const [salesCarts, salesThroughDate, stockInventories, standaloneStocks] = await Promise.all([prisma.cart.findMany({
       where: {
-        type: "sale",
-        date: { gte: bufferedFrom, lte: bufferedTo },
+        channel: { in: ["online", "store"] },
+        status: "paid",
+        saleDate: { gte: bufferedFrom, lte: bufferedTo },
       },
       select: {
         id: true,
-        date: true,
-        sales: {
-          select: {
-            customerSn: true,
-            customerName: true,
-            productName: true,
-            carton: true,
-            pack: true,
-            total: true,
-            price: true,
-            qty: true,
-            costPrice: true,
-            totalPcs: true,
-            pcsQty: true,
-            packQty: true,
-            pcsCount: true,
-            cartonQty: true,
-            packsPerCarton: true,
-          },
-        },
-      },
-    })
-
-    // 2. All stock entries used to build date-aware cost-per-piece history
-    const allStockInventories = await prisma.inventory.findMany({
-      where: { type: "stock" },
-      select: {
-        id: true,
-        date: true,
-        rangeFrom: true,
-        rangeTo: true,
+        saleDate: true,
         createdAt: true,
-        total: true,
-        stocks: {
-          select: {
-            productName: true,
-            companyName: true,
-            carton: true,
-            pack: true,
-            costPrice: true,
-            pcsCostPrice: true,
-            packCostPrice: true,
-            cartonCostPrice: true,
-            pcsSalesPrice: true,
-            packSalesPrice: true,
-            cartonSalesPrice: true,
-            totalPcs: true,
-            qty: true,
-            pcsQty: true,
-            packQty: true,
-            pcsCount: true,
-            cartonQty: true,
-            packsPerCarton: true,
-          },
-        },
+        userId: true,
+        channel: true,
+        customerName: true,
+        products: { include: { product: { select: { name: true } } } },
       },
-      orderBy: { date: "asc" },
-    })
-
-    // 3. All inventories for on-hand stock chart
-    const allInventoriesForStock = await prisma.inventory.findMany({
-      where: { type: { in: ["sale", "stock"] } },
+    }), prisma.cart.findMany({
+      where: {
+        channel: { in: ["online", "store"] },
+        status: "paid",
+        OR: [
+          { saleDate: { lte: bufferedTo } },
+          { saleDate: { isSet: false }, createdAt: { lte: bufferedTo } },
+        ],
+      },
       select: {
-        type: true,
-        stocks: {
-          select: {
-            productName: true,
-            totalPcs: true,
-            carton: true,
-            pack: true,
-            cartonQty: true,
-            packsPerCarton: true,
-            packQty: true,
-            pcsCount: true,
-            pcsQty: true,
-          },
-        },
-        sales: {
-          select: {
-            productName: true,
-            totalPcs: true,
-            carton: true,
-            pack: true,
-            qty: true,
-            pcsQty: true,
-            packQty: true,
-            pcsCount: true,
-            cartonQty: true,
-            packsPerCarton: true,
-          },
-        },
+        saleDate: true,
+        createdAt: true,
+        products: { select: { productId: true, quantity: true } },
       },
-    })
+    }), prisma.inventory.findMany({
+      where: { type: "stock" },
+      include: { stocks: { include: { product: { select: { id: true, name: true, price: true } } } } },
+      orderBy: { date: "asc" },
+    }), prisma.stock.findMany({
+      where: { inventoryId: { isSet: false } },
+      include: { product: { select: { id: true, name: true, price: true } } },
+      orderBy: { createdAt: "asc" },
+    })])
+
+    const salesInventories = salesCarts.map((cart) => ({
+      id: cart.id,
+      date: cart.saleDate ?? cart.createdAt,
+      sales: cart.products.map((item) => {
+        const details = item.inventoryDetails && typeof item.inventoryDetails === "object" && !Array.isArray(item.inventoryDetails)
+          ? item.inventoryDetails as Record<string, unknown> : {}
+        return {
+          ...details,
+          customerName: cart.customerName || (cart.channel === "online" ? cart.userId : null),
+          productName: item.product?.name || item.customName || "",
+          total: item.total,
+          price: item.unitPrice ?? item.customPrice,
+          qty: item.quantity,
+          totalPcs: item.quantity,
+          costPrice: item.costPrice,
+        }
+      }),
+    }))
+    const stockPurchaseInventories = stockInventories.map((inventory) => ({
+      ...inventory,
+      stocks: inventory.stocks.map((stock) => ({ ...stock, productName: stock.product.name })),
+    }))
+    const standaloneStockInventories = standaloneStocks.map((stock) => ({
+      id: stock.id,
+      date: stock.createdAt,
+      rangeFrom: null,
+      rangeTo: null,
+      total: costPerPieceOf(stock) * pcsOf(stock),
+      createdAt: stock.createdAt,
+      stocks: [{ ...stock, productName: stock.product.name }],
+    }))
+    const allStockInventories = [...stockPurchaseInventories, ...standaloneStockInventories]
+    const allInventoriesForStock = [
+      ...allStockInventories.map((inventory) => ({
+        type: "stock",
+        stocks: inventory.stocks,
+        sales: [],
+      })),
+      ...salesInventories.map((inventory) => ({
+        type: "sale",
+        stocks: [],
+        sales: inventory.sales,
+      })),
+    ]
 
     // 4. Expenses in date range (including span expenses)
     const expensesInRange = await prisma.expense.findMany({
@@ -234,7 +232,9 @@ export async function GET(request: Request) {
         const batchPcs = pcsOf(stock)
         let costPerPiece: number | null = null
 
-        if (
+        if (stock.inventoryId == null && stock.costPerProduct != null && stock.costPerProduct > 0) {
+          costPerPiece = stock.costPerProduct
+        } else if (
           stock.pcsCostPrice != null &&
           stock.pcsCostPrice > 0 &&
           stock.costPrice != null &&
@@ -279,17 +279,6 @@ export async function GET(request: Request) {
     // Also track products sold with no cost history (never stocked / cost = 0)
     const unstockedMap = new Map<string, { name: string; lastSalePrice: number; lastDate: string; revenue: number }>()
     const productSalesMap = new Map<string, ProductSalesTotals>()
-    for (const inventory of allInventoriesForStock) {
-      for (const productName of [
-        ...inventory.stocks.map((stock) => stock.productName),
-        ...inventory.sales.map((sale) => sale.productName),
-      ]) {
-        const key = productName.trim().toLowerCase()
-        if (key && !productSalesMap.has(key)) {
-          productSalesMap.set(key, { name: productName.trim(), revenue: 0, quantity: 0, grossProfit: 0 })
-        }
-      }
-    }
 
     for (const inventory of salesInventories) {
       if (!inventory.date) continue
@@ -436,21 +425,28 @@ export async function GET(request: Request) {
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 12)
 
-    const stockPurchasesByCompany = new Map<string, { companyName: string; total: number; orders: number }>()
-    const stockPurchasesByDateMap = new Map<string, { date: string; dateLabel: string; companyName: string; total: number; orders: number }>()
+    const stockPurchasesByCompany = new Map<string, { companyName: string; total: number; records: number }>()
+    const stockPurchasesByDateMap = new Map<string, { date: string; dateLabel: string; companyName: string; total: number; records: number }>()
 
     for (const inventory of allStockInventories) {
       const purchaseDate = inventory.date ?? inventory.rangeTo ?? inventory.rangeFrom ?? inventory.createdAt
       const purchaseDay = dayKey(purchaseDate)
       if (purchaseDay < fromValue || purchaseDay > toValue) continue
 
-      const companyName = inventory.stocks.find((row) => row.companyName?.trim())?.companyName?.trim() || "Unknown supplier"
-      const amount = Number(inventory.total) || 0
+      const standalone = inventory.stocks.length > 0 &&
+        inventory.stocks.every((row) => row.inventoryId == null)
+      const companyName =
+        inventory.stocks.find((row) => row.companyName?.trim())?.companyName?.trim() ||
+        (standalone ? "Unspecified supplier" : "Unknown supplier")
+      const amount = standalone
+        ? inventory.stocks.reduce((sum, row) => sum + costPerPieceOf(row) * pcsOf(row), 0)
+        : Number(inventory.total) || 0
+      const records = standalone ? inventory.stocks.length : 1
 
       // By-company totals (for supplier view)
-      const company = stockPurchasesByCompany.get(companyName) ?? { companyName, total: 0, orders: 0 }
+      const company = stockPurchasesByCompany.get(companyName) ?? { companyName, total: 0, records: 0 }
       company.total += amount
-      company.orders += 1
+      company.records += records
       stockPurchasesByCompany.set(companyName, company)
 
       // By-date-and-supplier totals (for date view)
@@ -460,11 +456,68 @@ export async function GET(request: Request) {
         dateLabel: purchaseDay,
         companyName,
         total: 0,
-        orders: 0,
+        records: 0,
       }
       dateRow.total += amount
-      dateRow.orders += 1
+      dateRow.records += records
       stockPurchasesByDateMap.set(dateKeyStr, dateRow)
+    }
+
+    const stockByProductId = new Map<string, {
+      quantity: number
+      costPerPiece: number
+      retailPerPiece: number
+      priceDate: string
+    }>()
+    let totalStockUnits = 0
+    for (const inventory of allStockInventories) {
+      const stockedAt = inventory.date ?? inventory.rangeTo ?? inventory.rangeFrom ?? inventory.createdAt
+      const stockedDay = dayKey(stockedAt)
+      for (const stock of inventory.stocks) {
+        const quantity = pcsOf(stock)
+        if (stockedDay >= fromValue && stockedDay <= toValue) totalStockUnits += quantity
+        if (stockedDay > toValue) continue
+
+        const productId = stock.productId
+        if (!productId) continue
+        const costPerPiece = costPerPieceOf(stock)
+        const retailPerPiece =
+          stock.pricePerProduct != null && stock.pricePerProduct > 0
+            ? stock.pricePerProduct
+            : stock.pcsSalesPrice != null && stock.pcsSalesPrice > 0
+              ? stock.pcsSalesPrice
+              : stock.product.price
+        const productStock = stockByProductId.get(productId) ?? {
+          quantity: 0,
+          costPerPiece,
+          retailPerPiece,
+          priceDate: stockedDay,
+        }
+        productStock.quantity += quantity
+        if (stockedDay >= productStock.priceDate) {
+          productStock.costPerPiece = costPerPiece
+          productStock.retailPerPiece = retailPerPiece
+          productStock.priceDate = stockedDay
+        }
+        stockByProductId.set(productId, productStock)
+      }
+    }
+
+    for (const cart of salesThroughDate) {
+      const saleDate = cart.saleDate ?? cart.createdAt
+      if (dayKey(saleDate) > toValue) continue
+      for (const item of cart.products) {
+        if (!item.productId) continue
+        const productStock = stockByProductId.get(item.productId)
+        if (productStock) productStock.quantity -= item.quantity
+      }
+    }
+    let availableProductsCost = 0
+    let availableStockRetailValue = 0
+    for (const productStock of stockByProductId.values()) {
+      const availableQuantity = Math.max(0, productStock.quantity)
+      availableProductsCost += availableQuantity * productStock.costPerPiece
+      availableStockRetailValue += availableQuantity * productStock.retailPerPiece
     }
 
     const stockPurchases = Array.from(stockPurchasesByCompany.values()).sort((a, b) => b.total - a.total)
@@ -487,6 +540,7 @@ export async function GET(request: Request) {
         if (!key) continue
         const prices: StockSalesPrices = stockSalesPrices.get(key) ?? { name: stock.productName.trim() }
         if (stock.pcsSalesPrice != null && stock.pcsSalesPrice > 0) prices.pcsSalesPrice = stock.pcsSalesPrice
+        if (stock.pricePerProduct != null && stock.pricePerProduct > 0) prices.pcsSalesPrice = stock.pricePerProduct
         if (stock.packSalesPrice != null && stock.packSalesPrice > 0) prices.packSalesPrice = stock.packSalesPrice
         if (stock.cartonSalesPrice != null && stock.cartonSalesPrice > 0) prices.cartonSalesPrice = stock.cartonSalesPrice
         stockSalesPrices.set(key, prices)
@@ -500,6 +554,11 @@ export async function GET(request: Request) {
       stockSalesPrices: Array.from(stockSalesPrices.values()),
       stockPurchases,
       stockPurchasesByDate,
+      stockMetrics: {
+        totalStockUnits,
+        availableProductsCost,
+        availableStockRetailValue,
+      },
       unstockedProducts: Array.from(unstockedMap.values())
         .map(({ name, lastSalePrice, revenue }) => ({ name, lastSalePrice, revenue }))
         .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)),
@@ -513,7 +572,7 @@ export async function GET(request: Request) {
         profit: totalNetProfit,
         stockUnits: stock.reduce((s, p) => s + p.quantity, 0),
         stockPurchaseTotal: stockPurchases.reduce((sum, purchase) => sum + purchase.total, 0),
-        stockPurchaseCount: stockPurchases.reduce((sum, purchase) => sum + purchase.orders, 0),
+        stockPurchaseRecords: stockPurchases.reduce((sum, purchase) => sum + purchase.records, 0),
       },
     }, { headers: { "Cache-Control": "no-store, max-age=0" } })
   } catch (error) {

@@ -18,6 +18,7 @@ import { FcGoogle } from 'react-icons/fc'
 import { googleSignIn } from './googlesignin'
 import Login, { LoginForm } from './login'
 import { name } from '@/data/env'
+import { toast } from "sonner"
 
 
 interface SignupProps {
@@ -41,6 +42,7 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
     facilityRegNumber: '',
   });
   const [editId, setEditId] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const resetForm = () => {
     setFormData({
@@ -60,15 +62,24 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
+    setIsSubmitting(true);
     try {
       if (editId) {
         await axios.put(`/api/dbhandler?model=user&id=${editId}`, formData);
+        toast.success("Account updated successfully.");
       } else {
         await axios.post('/api/auth/register', formData);
+        toast.success("Your account was created successfully.");
       }
       resetForm();
     } catch (error) {
       console.error("Signup error", error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.error || "Could not create your account. Please try again."
+        : "Could not create your account. Please try again.";
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -166,8 +177,8 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
         )}
 
         <DrawerFooter className="flex flex-row w-full gap-2 mt-2 px-0">
-          <Button type="submit" className="flex-1 w-full">
-            {editId ? 'Update' : 'Sign up'} →
+          <Button type="submit" className="flex-1 w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Please wait..." : editId ? 'Update' : 'Sign up'} →
           </Button>
         </DrawerFooter>
       </form>
@@ -207,7 +218,7 @@ const Signup = ({ open: controlledOpen, onOpenChange: setControlledOpen, hideTri
 
   return (
     <div className='inline w-full'>
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer open={isOpen} onOpenChange={setIsOpen} repositionInputs={false}>
         {!hideTrigger && (
           <DrawerTrigger asChild className='w-full'>
             <Button variant="outline" className='w-full'>Sign up</Button>

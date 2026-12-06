@@ -32,10 +32,12 @@ const inventoryLinks = [
 ]
 
 const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard" }
+const adminDatabaseMigrationLink = { path: "/admin/database-migration", name: "Database migration", title: "Database migration" }
 const adminPageLink = { path: "/admin", name: "Admin", title: "Admin dashboard" }
 const adminAnalyticsLinks = [
   { path: "/inventory/analytics", name: "Inventory analytics", title: "Inventory analytics" },
   adminDashboardLink,
+  adminDatabaseMigrationLink,
 ]
 
 const Nav = () => {
@@ -46,7 +48,7 @@ const Nav = () => {
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
   const navigationLinks = inventoryMode
-    ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminPageLink] : [])]
+    ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
     : [...Links.Links, ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)

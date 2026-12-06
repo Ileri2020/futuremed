@@ -2,7 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { endOfMonth, format, startOfMonth } from "date-fns"
-import { CalendarDays, GitMerge, Loader2, Search } from "lucide-react"
+import {
+  Activity,
+  Banknote,
+  Boxes,
+  CalendarDays,
+  GitMerge,
+  Loader2,
+  Package,
+  Search,
+  TrendingUp,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -53,18 +65,23 @@ type StockSalesPrices = {
   packSalesPrice?: number
   cartonSalesPrice?: number
 }
-type StockPurchasePoint = { companyName: string; total: number; orders: number }
+type StockPurchasePoint = { companyName: string; total: number; records: number }
 type StockPurchaseDatePoint = {
   date: string
   dateLabel: string
   companyName: string
   total: number
-  orders: number
+  records: number
 }
 type UnstockedProduct = {
   name: string
   lastSalePrice: number
   revenue: number
+}
+type StockMetrics = {
+  totalStockUnits: number
+  availableProductsCost: number
+  availableStockRetailValue: number
 }
 type AnalyticsData = {
   daily: DailyPoint[]
@@ -73,6 +90,7 @@ type AnalyticsData = {
   stockSalesPrices: StockSalesPrices[]
   stockPurchases: StockPurchasePoint[]
   stockPurchasesByDate: StockPurchaseDatePoint[]
+  stockMetrics: StockMetrics
   unstockedProducts: UnstockedProduct[]
   summary: {
     customers: number
@@ -82,7 +100,7 @@ type AnalyticsData = {
     netProfit: number
     stockUnits: number
     stockPurchaseTotal: number
-    stockPurchaseCount: number
+    stockPurchaseRecords: number
   }
 }
 
@@ -127,18 +145,63 @@ const tooltipStyle = {
 
 function ChartPanel({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
-      <div className="mb-5">
-        <h2 className="m-0 text-xl font-medium tracking-tight">{title}</h2>
+    <section className="relative min-w-0 overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50 sm:p-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+      />
+      <div className="relative z-10 mb-5">
+        <h2 className="m-0 text-xl font-bold tracking-tight text-foreground">{title}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       </div>
-      {children}
+      <div className="relative z-10 min-w-0">{children}</div>
     </section>
   )
 }
 
 function EmptyChart({ label }: { label: string }) {
-  return <div className="flex h-[280px] items-center justify-center text-sm text-muted-foreground">{label}</div>
+  return (
+    <div className="flex h-[280px] items-center justify-center rounded-xl border border-dashed border-accent/20 bg-background/40 px-4 text-center text-sm text-muted-foreground">
+      {label}
+    </div>
+  )
+}
+
+function MetricCard({
+  label,
+  value,
+  detail,
+  icon: Icon,
+  className = "",
+  valueClassName = "",
+}: {
+  label: string
+  value: string
+  detail?: string
+  icon: LucideIcon
+  className?: string
+  valueClassName?: string
+}) {
+  return (
+    <article
+      className={`group relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50 ${className}`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-7 -top-7 h-24 w-24 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl transition-transform duration-300 group-hover:scale-125"
+      />
+      <div className="relative z-10 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+          <p className={`mt-3 text-2xl font-black tracking-tight text-foreground sm:text-3xl ${valueClassName}`}>{value}</p>
+          {detail ? <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{detail}</p> : null}
+        </div>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-mint-border bg-mint text-primary shadow-sm transition-transform duration-300 group-hover:scale-105">
+          <Icon aria-hidden="true" className="h-5 w-5" />
+        </div>
+      </div>
+    </article>
+  )
 }
 
 export default function InventoryAnalyticsPage() {
@@ -234,6 +297,7 @@ export default function InventoryAnalyticsPage() {
   const productMetricValue = (product: ProductSalesPoint) =>
     productMetric === "quantity" ? `${product.quantity.toLocaleString()} units` : money(product[productMetric])
   const stockPurchasesData = data?.stockPurchases ?? []
+  const stockMetrics = data?.stockMetrics
   const stockPurchasesByDateData = useMemo(() => {
     return (data?.stockPurchasesByDate ?? []).map((item) => ({
       ...item,
@@ -375,22 +439,39 @@ export default function InventoryAnalyticsPage() {
   }, [stockPurchasesData])
 
   return (
-    <main className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <header className="flex flex-col justify-between gap-5 border-b pb-6 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Inventory / Analytics</p>
-          <h1 className="mb-2 mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Inventory analytics</h1>
-          <p className="text-sm text-muted-foreground">Daily customers, sales performance and stock position at a glance.</p>
+    <main className="relative isolate mx-auto w-full max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+      <header className="relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-5 shadow-md shadow-accent/40 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-12 -top-14 h-40 w-40 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent/50 blur-3xl"
+        />
+        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-mint-border bg-mint px-3 py-1 text-xs font-semibold text-mint-foreground shadow-sm">
+              <Boxes className="h-3.5 w-3.5 text-primary" />
+              <span>Inventory / Analytics</span>
+            </div>
+            <h1 className="mb-2 mt-3 text-3xl font-black tracking-tight text-foreground sm:text-4xl">Inventory analytics</h1>
+            <p className="text-sm text-muted-foreground">Daily customers, sales performance and stock position at a glance.</p>
+          </div>
+          <Button
+            type="button"
+            className="gap-2 self-start rounded-xl bg-accent font-semibold text-accent-foreground shadow-sm hover:bg-accent/90 sm:self-auto"
+            onClick={openDateFilter}
+          >
+            <CalendarDays className="h-4 w-4" />
+            <span>{appliedRangeLabel}</span>
+            <span className="text-accent-foreground/75">· Change filter</span>
+          </Button>
         </div>
-        <Button type="button" variant="outline" className="gap-2" onClick={openDateFilter}>
-          <CalendarDays className="h-4 w-4" />
-          <span>{appliedRangeLabel}</span>
-          <span className="text-muted-foreground">· Change filter</span>
-        </Button>
       </header>
 
       <Dialog open={filterOpen} onOpenChange={setFilterOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-2xl border-accent/20">
           <DialogHeader>
             <DialogTitle>Choose analytics period</DialogTitle>
             <DialogDescription>View a full calendar month or choose any date range, including spans across months.</DialogDescription>
@@ -402,17 +483,17 @@ export default function InventoryAnalyticsPage() {
           {filterMode === "month" ? (
             <label className="grid gap-2 text-sm font-medium" htmlFor="analytics-month">
               Month
-              <input id="analytics-month" type="month" className="w-full rounded-md border bg-background px-3 py-2" value={draftMonth} onChange={(event) => setDraftMonth(event.target.value)} />
+              <input id="analytics-month" type="month" className="w-full rounded-xl border border-accent/20 bg-background px-3 py-2" value={draftMonth} onChange={(event) => setDraftMonth(event.target.value)} />
             </label>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-2 text-sm font-medium" htmlFor="analytics-range-from">
                 From
-                <input id="analytics-range-from" type="date" className="min-w-0 rounded-md border bg-background px-3 py-2" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
+                <input id="analytics-range-from" type="date" className="min-w-0 rounded-xl border border-accent/20 bg-background px-3 py-2" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
               </label>
               <label className="grid gap-2 text-sm font-medium" htmlFor="analytics-range-to">
                 To
-                <input id="analytics-range-to" type="date" className="min-w-0 rounded-md border bg-background px-3 py-2" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
+                <input id="analytics-range-to" type="date" className="min-w-0 rounded-xl border border-accent/20 bg-background px-3 py-2" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
               </label>
             </div>
           )}
@@ -424,34 +505,76 @@ export default function InventoryAnalyticsPage() {
         </DialogContent>
       </Dialog>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border bg-card p-5">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Customers in range</div>
-          <div className="mt-3 text-3xl font-semibold">{loading ? "—" : (summary?.customers ?? 0).toLocaleString()}</div>
+      <section aria-label="Sales and profitability" className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-foreground">Sales and profitability</h2>
+          <p className="text-xs text-muted-foreground">Performance for {appliedRangeLabel}</p>
         </div>
-        <div className="rounded-xl border bg-card p-5">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sales revenue</div>
-          <div className="mt-3 text-3xl font-semibold">{loading ? "—" : money(summary?.revenue ?? 0)}</div>
-        </div>
-        <div className="rounded-xl border bg-card p-5">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Gross profit</div>
-          <div className="mt-1 text-[10px] text-muted-foreground">Revenue minus cost of goods sold (skips unstocked items)</div>
-          <div className={`mt-2 text-3xl font-semibold ${!loading && (summary?.grossProfit ?? 0) < 0 ? "text-red-600" : ""}`}>
-            {loading ? "—" : money(summary?.grossProfit ?? 0)}
-          </div>
-        </div>
-        <div className="rounded-xl border bg-card p-5">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Net profit</div>
-          <div className="mt-1 text-[10px] text-muted-foreground">Gross profit minus expenses ({loading ? "…" : money(summary?.expenses ?? 0)})</div>
-          <div className={`mt-2 text-3xl font-semibold ${!loading && (summary?.netProfit ?? 0) < 0 ? "text-red-600" : ""}`}>
-            {loading ? "—" : money(summary?.netProfit ?? 0)}
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard
+            label="Customers in range"
+            value={loading ? "—" : (summary?.customers ?? 0).toLocaleString()}
+            detail="Unique customers recorded"
+            icon={Users}
+          />
+          <MetricCard
+            label="Sales revenue"
+            value={loading ? "—" : money(summary?.revenue ?? 0)}
+            detail="Recorded sales for this period"
+            icon={Banknote}
+          />
+          <MetricCard
+            label="Gross profit"
+            value={loading ? "—" : money(summary?.grossProfit ?? 0)}
+            detail="Revenue less stocked-item costs (unstocked items excluded)"
+            icon={TrendingUp}
+            valueClassName={!loading && (summary?.grossProfit ?? 0) < 0 ? "text-red-600 dark:text-red-400" : ""}
+          />
+          <MetricCard
+            label="Net profit"
+            value={loading ? "—" : money(summary?.netProfit ?? 0)}
+            detail={`After expenses (${loading ? "…" : money(summary?.expenses ?? 0)})`}
+            icon={Activity}
+            valueClassName={!loading && (summary?.netProfit ?? 0) < 0 ? "text-red-600 dark:text-red-400" : ""}
+          />
         </div>
       </section>
 
-      {isRangeInvalid ? <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">Choose a valid date range: the start date must be on or before the end date.</p> : null}
-      {error ? <p role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-      {loading && !data ? <p className="mb-4 text-sm text-[#6b786f]">Loading analytics…</p> : null}
+      <section aria-label="Stock position" className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-foreground">Stock position</h2>
+          <p className="text-xs text-muted-foreground">Stock intake and available value at the end of the selected period</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard
+            label="Total stock"
+            value={loading ? "—" : `${(stockMetrics?.totalStockUnits ?? 0).toLocaleString()} units`}
+            detail="Units added during the selected range"
+            icon={Package}
+            className="lg:col-start-2"
+          />
+          <MetricCard
+            label="Available products cost"
+            value={loading ? "—" : money(stockMetrics?.availableProductsCost ?? 0)}
+            detail="Cost value after recorded paid sales"
+            icon={Boxes}
+          />
+          <MetricCard
+            label="Available stock retail value"
+            value={loading ? "—" : money(stockMetrics?.availableStockRetailValue ?? 0)}
+            detail="Retail value after recorded paid sales"
+            icon={Banknote}
+          />
+        </div>
+        <p className="rounded-xl border border-accent/20 bg-background/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+          Total stock counts units added during the selected range. Available values are calculated through the range end after recorded paid sales.
+          Stock rows without a source stocking date use their database stock-entry date.
+        </p>
+      </section>
+
+      {isRangeInvalid ? <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">Choose a valid date range: the start date must be on or before the end date.</p> : null}
+      {error ? <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+      {loading && !data ? <p className="mb-4 text-sm text-muted-foreground">Loading analytics…</p> : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartPanel title="Daily customers" description="Unique customer numbers recorded each day in the selected range.">
@@ -463,7 +586,7 @@ export default function InventoryAnalyticsPage() {
                   <XAxis dataKey="dateLabel" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={22} />
                   <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${value} customers`, "Customers"]} labelFormatter={(label) => `Date: ${label}`} />
-                  <Line type="monotone" dataKey="customers" stroke="#176b4d" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="customers" stroke="hsl(var(--primary))" strokeWidth={3} dot={false} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -481,7 +604,7 @@ export default function InventoryAnalyticsPage() {
                   <XAxis dataKey="dateLabel" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={22} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(value) => value >= 1000 ? `₦${Math.round(value / 1000)}k` : `₦${value}`} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(value) => [money(Number(value)), "Revenue"]} labelFormatter={(label) => `Date: ${label}`} />
-                  <Bar dataKey="revenue" fill="#176b4d" radius={[5, 5, 0, 0]} maxBarSize={38} />
+                  <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[5, 5, 0, 0]} maxBarSize={38} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -491,7 +614,7 @@ export default function InventoryAnalyticsPage() {
         </ChartPanel>
 
         <ChartPanel title="Daily profit" description="Gross profit (revenue − COGS) and net profit (gross − expenses) per day.">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/20 bg-background/50 px-4 py-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total net profit · {appliedRangeLabel}</p>
               <p className={`mt-1 text-2xl font-semibold ${!loading && (summary?.netProfit ?? 0) < 0 ? "text-red-600" : "text-foreground"}`}>
@@ -511,8 +634,8 @@ export default function InventoryAnalyticsPage() {
                   <XAxis dataKey="dateLabel" tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={22} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(value) => value >= 1000 ? `₦${Math.round(value / 1000)}k` : `₦${value}`} />
                   <Tooltip contentStyle={tooltipStyle} formatter={(value, name) => [money(Number(value)), name === "grossProfit" ? "Gross profit" : "Net profit"]} labelFormatter={(label) => `Date: ${label}`} />
-                  <Bar dataKey="grossProfit" name="grossProfit" fill="#8bb5a0" radius={[5, 5, 0, 0]} maxBarSize={28} />
-                  <Bar dataKey="netProfit" name="netProfit" fill="#f28f52" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="grossProfit" name="grossProfit" fill="hsl(var(--accent-secondary))" radius={[5, 5, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="netProfit" name="netProfit" fill="hsl(var(--chart-5))" radius={[5, 5, 0, 0]} maxBarSize={28} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -530,7 +653,7 @@ export default function InventoryAnalyticsPage() {
               Graph mode
               <select
                 aria-label="Product graph mode"
-                className="rounded-md border bg-background px-3 py-2 text-sm text-foreground"
+                className="rounded-xl border border-accent/25 bg-background/80 px-3 py-2 text-sm text-foreground"
                 value={productMetric}
                 onChange={(event) => setProductMetric(event.target.value as typeof productMetric)}
               >
@@ -588,7 +711,7 @@ export default function InventoryAnalyticsPage() {
                         {visibleProductData.map((product, index) => (
                           <Cell
                             key={`${product.name}-${index}`}
-                            fill={product[productMetric] < 0 ? "#dc5b4e" : index === 0 ? "#176b4d" : "#8bb5a0"}
+                            fill={product[productMetric] < 0 ? "hsl(var(--destructive))" : index === 0 ? "hsl(var(--primary))" : "hsl(var(--accent-secondary))"}
                           />
                         ))}
                       </Bar>
@@ -619,7 +742,7 @@ export default function InventoryAnalyticsPage() {
                 : `Purchases grouped by supplier for ${appliedRangeLabel}.`
             }
           >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/20 bg-background/50 px-4 py-3">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total stock orders · {appliedRangeLabel}</p>
                 <p className="mt-1 text-2xl font-semibold">{loading ? "Loading…" : money(summary?.stockPurchaseTotal ?? 0)}</p>
@@ -641,7 +764,7 @@ export default function InventoryAnalyticsPage() {
                   </span>
                 </div>
                 <p className="text-right text-xs text-muted-foreground">
-                  {loading ? "—" : `${(summary?.stockPurchaseCount ?? 0).toLocaleString()} orders · ${stockPurchasesData.length.toLocaleString()} suppliers`}
+                  {loading ? "—" : `${(summary?.stockPurchaseRecords ?? 0).toLocaleString()} records · ${stockPurchasesData.length.toLocaleString()} suppliers`}
                 </p>
               </div>
             </div>
@@ -653,7 +776,7 @@ export default function InventoryAnalyticsPage() {
                 {currentSuppliers.map((s) => (
                   <span
                     key={s.name}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium shadow-sm"
                   >
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
                     {s.name}
@@ -696,7 +819,7 @@ export default function InventoryAnalyticsPage() {
                                   <span className="font-medium text-foreground">Supplier: {p.companyName}</span>
                                 </div>
                                 <p className="mt-1 text-muted-foreground">Amount: <strong className="text-foreground">{money(p.total)}</strong></p>
-                                <p className="text-[11px] text-muted-foreground">{p.orders} order(s)</p>
+                                <p className="text-[11px] text-muted-foreground">{p.records} record(s)</p>
                               </div>
                             )
                           }
@@ -715,7 +838,7 @@ export default function InventoryAnalyticsPage() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <EmptyChart label={loading ? "Loading stock purchases…" : "No stock purchases in this date range."} />
+                <EmptyChart label={loading ? "Loading stock purchases…" : "No dated stock purchase transactions in this range."} />
               )
             ) : (
               stockPurchasesData.length ? (
@@ -753,7 +876,7 @@ export default function InventoryAnalyticsPage() {
                                   <span>{p.companyName}</span>
                                 </div>
                                 <p className="mt-1 text-muted-foreground">Total: <strong className="text-foreground">{money(p.total)}</strong></p>
-                                <p className="text-[11px] text-muted-foreground">{p.orders} order(s)</p>
+                                <p className="text-[11px] text-muted-foreground">{p.records} record(s)</p>
                               </div>
                             )
                           }
@@ -772,7 +895,7 @@ export default function InventoryAnalyticsPage() {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <EmptyChart label={loading ? "Loading stock purchases…" : "No stock purchases in this date range."} />
+                <EmptyChart label={loading ? "Loading stock purchases…" : "No dated stock purchase transactions in this range."} />
               )
             )}
           </ChartPanel>
@@ -780,11 +903,16 @@ export default function InventoryAnalyticsPage() {
       </div>
 
       {/* LAST SECTION: Unstocked Products (Cost Price = 0) Datatable with Merge */}
-      <section className="rounded-xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-5 text-card-foreground shadow-md shadow-accent/35 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-3xl"
+        />
+        <div className="relative z-10">
         <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-medium tracking-tight">Products with zero cost price (Never Stocked)</h2>
+              <h2 className="text-xl font-bold tracking-tight text-foreground">Products with zero cost price (Never Stocked)</h2>
               <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/20">
                 {unstockedProducts.length} product{unstockedProducts.length === 1 ? "" : "s"}
               </span>
@@ -801,17 +929,17 @@ export default function InventoryAnalyticsPage() {
             <Input
               type="search"
               placeholder="Filter unstocked products..."
-              className="pl-9 text-xs"
+              className="rounded-xl border-accent/20 bg-background/80 pl-9 text-xs"
               value={unstockedSearch}
               onChange={(e) => setUnstockedSearch(e.target.value)}
             />
           </div>
         </div>
 
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-xl border border-accent/20 bg-background/50">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40">
+              <TableRow className="border-accent/15 bg-accent/10 hover:bg-accent/10">
                 <TableHead className="w-12 text-center text-xs">#</TableHead>
                 <TableHead className="text-xs">Product Name</TableHead>
                 <TableHead className="text-xs">Last Sold Unit Sales Price</TableHead>
@@ -837,7 +965,7 @@ export default function InventoryAnalyticsPage() {
                 </TableRow>
               ) : (
                 unstockedProducts.map((product, index) => (
-                  <TableRow key={`${product.name}-${index}`}>
+                  <TableRow key={`${product.name}-${index}`} className="border-accent/10 transition-colors hover:bg-accent/5">
                     <TableCell className="text-center text-xs text-muted-foreground">{index + 1}</TableCell>
                     <TableCell className="font-medium text-foreground">{product.name}</TableCell>
                     <TableCell className="text-sm font-semibold">{money(product.lastSalePrice)}</TableCell>
@@ -859,6 +987,7 @@ export default function InventoryAnalyticsPage() {
               )}
             </TableBody>
           </Table>
+        </div>
         </div>
       </section>
 

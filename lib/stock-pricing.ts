@@ -42,6 +42,7 @@ export interface StockItem {
     addedQuantity: number;
     pricePerProduct: number;
     costPerProduct: number;
+    costPrice?: number | null;
     createdAt: string | Date;
 }
 
@@ -85,11 +86,11 @@ export function getProductPrice(product: ProductWithStock, role: UserRole = 'cus
         if (availableStock) {
             // Use cost from oldest available stock if available, otherwise fallback to pricePerProduct
             // Note: We are now treating these stored "prices" as base costs
-            baseCost = availableStock.costPerProduct || availableStock.pricePerProduct || product.price || 0;
+            baseCost = availableStock.costPrice || availableStock.costPerProduct || availableStock.pricePerProduct || product.price || 0;
         } else {
             // All stocks are sold out, use the most recent stock base cost
             const mostRecentStock = sortedStocks[sortedStocks.length - 1];
-            baseCost = mostRecentStock?.costPerProduct || mostRecentStock?.pricePerProduct || product.price || 0;
+            baseCost = mostRecentStock?.costPrice || mostRecentStock?.costPerProduct || mostRecentStock?.pricePerProduct || product.price || 0;
         }
     }
 
@@ -115,11 +116,11 @@ export function getProductCost(product: ProductWithStock): number {
     const availableStock = sortedStocks.find(stock => stock.addedQuantity > 0);
 
     if (availableStock) {
-        return availableStock.costPerProduct || 0;
+        return availableStock.costPrice || availableStock.costPerProduct || 0;
     }
 
     const mostRecentStock = sortedStocks[sortedStocks.length - 1];
-    return mostRecentStock?.costPerProduct || 0;
+    return mostRecentStock?.costPrice || mostRecentStock?.costPerProduct || 0;
 }
 
 /**

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 
 export async function GET() {
   try {
-    const stocks = await prisma.inventoryStock.findMany({
+    const stocks = await prisma.stock.findMany({
       select: {
         companyName: true,
         repName: true,

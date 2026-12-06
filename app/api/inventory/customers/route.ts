@@ -3,8 +3,8 @@ import { prisma } from "@/lib/prisma"
 
 export async function GET() {
   try {
-    const sales = await prisma.inventorySale.findMany({
-      where: { customerName: { isSet: true } },
+    const sales = await prisma.cart.findMany({
+      where: { channel: "store", customerName: { isSet: true } },
       select: { customerName: true },
       orderBy: { createdAt: "desc" },
     })

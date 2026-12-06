@@ -1,9 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
-import { ArrowRight, Lightbulb, MessageCircle, ShieldAlert } from "lucide-react";
+import axios from "axios";
+import { ArrowRight, Edit3, Lightbulb, MessageCircle, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Card,
   CardContent,
@@ -19,6 +31,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAppContext } from "@/hooks/useAppContext";
 
 interface DoYouKnowItem {
   id: string;
@@ -26,41 +39,107 @@ interface DoYouKnowItem {
   fact: string;
   advice?: string;
   categoryTag: string;
+  order?: number;
 }
 
 export function DoYouKnowSection() {
+  const { user } = useAppContext();
+  const canManage = user?.role === "admin" || user?.role === "staff";
   const [items, setItems] = useState<DoYouKnowItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<DoYouKnowItem | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    fact: "",
+    advice: "",
+    categoryTag: "Pharmacy Tip",
+    order: 0,
+  });
   const autoplay = useRef(Autoplay({ delay: 4500, stopOnInteraction: false }));
 
-  useEffect(() => {
-    let cancelled = false;
-    async function loadFacts() {
-      try {
-        const res = await fetch("/api/dbhandler?model=doYouKnow&limit=12");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled && Array.isArray(data)) {
-          setItems(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch Do You Know items:", err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+  const fetchFacts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/dbhandler?model=doYouKnow&limit=12");
+      if (!res.ok) throw new Error("Failed to load Do You Know items.");
+      const data = await res.json();
+      if (Array.isArray(data)) setItems(data);
+    } catch (err) {
+      console.error("Failed to fetch Do You Know items:", err);
+    } finally {
+      setLoading(false);
     }
-    loadFacts();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
+  useEffect(() => {
+    fetchFacts();
+  }, [fetchFacts]);
+
+  const openCreateDialog = () => {
+    setEditingItem(null);
+    setFormData({
+      title: "",
+      fact: "",
+      advice: "",
+      categoryTag: "Pharmacy Tip",
+      order: items.length,
+    });
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (item: DoYouKnowItem) => {
+    setEditingItem(item);
+    setFormData({
+      title: item.title,
+      fact: item.fact,
+      advice: item.advice || "",
+      categoryTag: item.categoryTag || "Pharmacy Tip",
+      order: item.order || 0,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const payload = { ...formData, id: editingItem?.id };
+      if (editingItem) {
+        await axios.put("/api/dbhandler?model=doYouKnow", payload);
+      } else {
+        await axios.post("/api/dbhandler?model=doYouKnow", payload);
+      }
+      toast.success(editingItem ? "Pharmacy fact updated." : "Pharmacy fact added.");
+      setDialogOpen(false);
+      await fetchFacts();
+    } catch (error) {
+      console.error("Failed to save Do You Know item:", error);
+      toast.error("Could not save this pharmacy fact.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (item: DoYouKnowItem) => {
+    if (!confirm(`Delete the pharmacy fact "${item.title}"?`)) return;
+    try {
+      await axios.delete(`/api/dbhandler?model=doYouKnow&id=${item.id}`);
+      toast.success("Pharmacy fact deleted.");
+      await fetchFacts();
+    } catch (error) {
+      console.error("Failed to delete Do You Know item:", error);
+      toast.error("Could not delete this pharmacy fact.");
+    }
+  };
+
   return (
-    <section
-      aria-label="Do You Know pharmacy health facts"
-      className="relative overflow-hidden bg-background py-10 md:py-14"
-    >
-      <div className="container mx-auto max-w-7xl px-4">
+    <>
+      <section
+        aria-label="Do You Know pharmacy health facts"
+        className="relative overflow-hidden bg-background py-10 md:py-14"
+      >
+        <div className="container mx-auto max-w-7xl px-4">
         <div className="mb-8 flex flex-col items-center gap-2 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-mint-border bg-mint px-3 py-1 text-xs font-semibold text-mint-foreground shadow-sm">
             <Lightbulb className="h-3.5 w-3.5 text-primary" />
@@ -72,6 +151,12 @@ export function DoYouKnowSection() {
           <p className="max-w-xl text-sm text-muted-foreground md:text-base">
             Essential pharmacist tips to help you use medicines safely and get better results
           </p>
+          {canManage && (
+            <Button type="button" onClick={openCreateDialog} className="mt-2 gap-2">
+              <Plus className="h-4 w-4" />
+              Add Pharmacy Fact
+            </Button>
+          )}
         </div>
 
         {loading ? (
@@ -103,8 +188,34 @@ export function DoYouKnowSection() {
                         <span className="rounded-full bg-accent-yellow px-2.5 py-0.5 text-xs font-bold text-foreground shadow-sm">
                           {item.categoryTag}
                         </span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-accent/20 bg-background/80 text-primary">
+                        <div className="flex items-center gap-2">
+                          {canManage && (
+                            <>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="secondary"
+                                className="h-8 w-8 rounded-full bg-background/90"
+                                aria-label={`Edit ${item.title}`}
+                                onClick={() => openEditDialog(item)}
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="destructive"
+                                className="h-8 w-8 rounded-full"
+                                aria-label={`Delete ${item.title}`}
+                                onClick={() => handleDelete(item)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-accent/20 bg-background/80 text-primary">
                           <Lightbulb className="h-6 w-6 font-semibold text-accent-yellow bg-accent-yellow/30 bg-blend-color-burn rounded-full animate-pulse" />
+                          </div>
                         </div>
                       </div>
                       <CardTitle className="text-2xl font-bold leading-snug text-foreground md:text-lg">
@@ -149,9 +260,75 @@ export function DoYouKnowSection() {
               <CarouselNext className="-right-4 bg-background/80 backdrop-blur-sm" />
             </div>
           </Carousel>
+        ) : canManage ? (
+          <div className="rounded-2xl border border-dashed border-accent/30 p-8 text-center text-sm text-muted-foreground">
+            No pharmacy facts yet. Add one to show it on the home page.
+          </div>
         ) : null}
-      </div>
-    </section>
+        </div>
+      </section>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? "Edit Pharmacy Fact" : "Add Pharmacy Fact"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="dyk-title">Title</Label>
+              <Input
+                id="dyk-title"
+                value={formData.title}
+                onChange={(event) => setFormData({ ...formData, title: event.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="dyk-fact">Fact</Label>
+              <Textarea
+                id="dyk-fact"
+                value={formData.fact}
+                onChange={(event) => setFormData({ ...formData, fact: event.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="dyk-advice">Pharmacist advice (optional)</Label>
+              <Textarea
+                id="dyk-advice"
+                value={formData.advice}
+                onChange={(event) => setFormData({ ...formData, advice: event.target.value })}
+              />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="dyk-category">Category label</Label>
+                <Input
+                  id="dyk-category"
+                  value={formData.categoryTag}
+                  onChange={(event) => setFormData({ ...formData, categoryTag: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="dyk-order">Display order</Label>
+                <Input
+                  id="dyk-order"
+                  type="number"
+                  min={0}
+                  value={formData.order}
+                  onChange={(event) => setFormData({ ...formData, order: Number(event.target.value) })}
+                  required
+                />
+              </div>
+            </div>
+            <Button type="submit" className="w-full" disabled={saving}>
+              {saving ? "Saving..." : editingItem ? "Save Changes" : "Add Fact"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -53,59 +53,56 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "The date range is invalid." }, { status: 400 })
     }
 
-    const [stocks, inventories] = await Promise.all([
-      prisma.inventory.findMany({
-        where: { type: "stock" },
-        select: {
-          date: true,
-          createdAt: true,
-          stocks: {
-            select: {
-              productName: true,
-              costPrice: true,
-              cartonCostPrice: true,
-              packCostPrice: true,
-              pcsCostPrice: true,
-              totalPcs: true,
-              qty: true,
-              cartonQty: true,
-              packsPerCarton: true,
-              packQty: true,
-              pcsCount: true,
-              pcsQty: true,
-            },
-          },
-        },
+    const [stocks, carts] = await Promise.all([
+      prisma.stock.findMany({
+        include: { product: { select: { name: true } }, inventory: { select: { date: true, createdAt: true } } },
       }),
-      prisma.inventory.findMany({
+      prisma.cart.findMany({
         where: {
-          type: "sale",
+          channel: "store",
+          status: "paid",
           ...(hasRange ? {
-            OR: [
-              { date: { gte: rangeStart, lte: rangeEnd } },
-              { rangeFrom: { lte: rangeEnd }, rangeTo: { gte: rangeStart } },
-            ],
+            saleDate: { gte: rangeStart, lte: rangeEnd },
           } : {}),
         },
-        orderBy: { date: "desc" },
-        include: { sales: true },
+        orderBy: [{ saleDate: "desc" }, { createdAt: "desc" }],
+        include: { products: { include: { product: { select: { name: true } } } } },
       }),
     ])
+    const inventories = carts.map((cart) => ({
+      id: cart.id,
+      date: cart.saleDate,
+      rangeFrom: cart.rangeFrom,
+      rangeTo: cart.rangeTo,
+      createdAt: cart.createdAt,
+      sales: cart.products.map((item) => {
+        const details = item.inventoryDetails && typeof item.inventoryDetails === "object" && !Array.isArray(item.inventoryDetails)
+          ? item.inventoryDetails as Record<string, unknown>
+          : {};
+        return {
+          ...details,
+          id: item.id,
+          customerSn: typeof details.customerSn === "number" ? details.customerSn : null,
+          productName: item.product?.name || item.customName || "",
+          totalPcs: item.quantity,
+          qty: item.quantity,
+          total: item.total ?? 0,
+          price: item.unitPrice ?? item.customPrice ?? 0,
+        };
+      }),
+    }))
 
-    const stockedNames = stocks.flatMap((inventory) => inventory.stocks.map((stock) => String(stock.productName ?? "").trim())).filter((name) => name.length > 0)
+    const stockedNames = stocks.map((stock) => stock.product.name.trim()).filter(Boolean)
     const stockedProducts = [...new Set<string>(stockedNames)]
       .sort((left, right) => left.localeCompare(right))
     const stockedNameSet = new Set(stockedProducts.map(normalize))
     const stockHistory = new Map<string, Array<{ date: Date; costs: ReturnType<typeof costsForStock> }>>()
-    for (const inventory of stocks) {
-      const stockDate = inventory.date ?? inventory.createdAt
-      for (const stock of inventory.stocks) {
-        const key = normalize(stock.productName)
-        if (!key) continue
-        const history = stockHistory.get(key) ?? []
-        history.push({ date: stockDate, costs: costsForStock(stock) })
-        stockHistory.set(key, history)
-      }
+    for (const stock of stocks) {
+      const key = normalize(stock.product.name)
+      if (!key) continue
+      const history = stockHistory.get(key) ?? []
+      history.push({ date: stock.inventory?.date ?? stock.createdAt, costs: costsForStock(stock) })
+      stockHistory.set(key, history)
     }
     stockHistory.forEach((history) => history.sort((left, right) => left.date.getTime() - right.date.getTime()))
 

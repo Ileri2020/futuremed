@@ -23,6 +23,7 @@ import { getSession, signIn } from "next-auth/react"
 import { Loader2, Mail, Lock, CheckCircle, AlertCircle } from 'lucide-react'
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { name } from '@/data/env'
+import { toast } from "sonner"
 
 export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => {
   const { setUser } = useAppContext();
@@ -67,8 +68,9 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
         ...session.user,
         avatarUrl: session.user.avatarUrl || session.user.image,
       });
-      setSuccessMessage('Login successful!');
       resetForm();
+      setSuccessMessage('Login successful!');
+      toast.success("Login successful.");
     } catch (error: any) {
       console.error('Login error:', error);
 
@@ -354,7 +356,7 @@ const Login = ({ open: controlledOpen, onOpenChange: setControlledOpen, hideTrig
 
   return (
     <div className='inline w-full'>
-      <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <Drawer open={isOpen} onOpenChange={setIsOpen} repositionInputs={false}>
         {!hideTrigger && (
           <DrawerTrigger asChild>
             <Button variant="outline" className='w-full'>Login</Button>
