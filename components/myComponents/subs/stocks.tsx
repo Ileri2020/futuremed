@@ -56,9 +56,7 @@ const Stocks = () => {
       if (categoryFilter) url += `&categoryName=${encodeURIComponent(categoryFilter)}`;
       if (concernFilter) url += `&concern=${encodeURIComponent(concernFilter)}`;
 
-      if (!isAdmin) {
-         url += `&requireImages=true&requirePrice=true`;
-      }
+      url += "&requirePrice=true";
 
       if (isFeatured) url += '&featured=true';
       if (isDiscounted) url += '&discounted=true';
