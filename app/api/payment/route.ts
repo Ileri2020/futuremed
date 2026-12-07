@@ -125,6 +125,15 @@ export async function POST(req: NextRequest) {
         });
 
         if (payment && payment.cart) {
+          const invalidItem = payment.cart.products.find(
+            (item) => !item.isSpecial && item.productId && (!Number.isFinite(item.unitPrice) || item.unitPrice <= 0)
+          );
+          if (invalidItem) {
+            return NextResponse.json(
+              { success: false, message: "This order contains a product without a valid price." },
+              { status: 400 }
+            );
+          }
           await prisma.cart.update({
             where: { id: payment.cartId },
             data: { status: "paid" },
@@ -203,7 +212,7 @@ export async function POST(req: NextRequest) {
     // ---------------- INITIATE CHECKOUT ----------------
     const { userId, items, cartId, deliveryFee = 0, deliveryAddressId, couponCode, discountAmount = 0, affiliateId } = body;
 
-    if (!userId || !items?.length) {
+    if (!userId || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
     if (!isStaff && userId !== sessionUser.id) {
@@ -215,10 +224,36 @@ export async function POST(req: NextRequest) {
 
     // Server-side total calculation
     const regularItems = items.filter((item: any) => !item.isSpecial && !item.productId?.startsWith("special-"));
+    if (regularItems.some((item: any) => typeof item.productId !== "string" || !item.productId)) {
+      return NextResponse.json({ error: "A valid product is required for every cart item." }, { status: 400 });
+    }
     const products = await prisma.product.findMany({
       where: { id: { in: regularItems.map((item: any) => item.productId).filter(Boolean) } },
       include: { bulkPrices: true }
     });
+    const productsById = new Map<string, (typeof products)[number]>(
+      products.map((product) => [product.id, product])
+    );
+    for (const item of regularItems) {
+      const quantity = Number(item.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        return NextResponse.json({ error: "Cart quantities must be positive numbers." }, { status: 400 });
+      }
+      const product = productsById.get(item.productId);
+      if (!product) {
+        return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
+      }
+      const bulk = item.bulkPriceId
+        ? product.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId)
+        : undefined;
+      if (item.bulkPriceId && !bulk) {
+        return NextResponse.json({ error: `The selected bulk price for "${product.name}" is no longer available.` }, { status: 400 });
+      }
+      const unitPrice = Number(bulk?.price ?? product.price);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        return NextResponse.json({ error: `"${product.name}" cannot be purchased until a price is set.` }, { status: 400 });
+      }
+    }
 
     const markup = PRICE_MARKUPS[user.role] || 1.3;
     
@@ -229,14 +264,15 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      const product = products.find(p => p.id === item.productId);
-      if (!product) continue;
-
-      let price = product.price;
-      if (item.bulkPriceId) {
-        const bulk = product.bulkPrices.find(b => b.id === item.bulkPriceId);
-        if (bulk) price = bulk.price;
+      const product = productsById.get(item.productId);
+      if (!product) {
+        return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
       }
+
+      const bulk = item.bulkPriceId
+        ? product.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId)
+        : undefined;
+      const price = bulk?.price ?? product.price;
       
       subtotal += (Number(price) * Number(markup)) * Number(item.quantity);
     }

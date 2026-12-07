@@ -36,6 +36,8 @@ const Description = () => {
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
+  const purchasePrice = Number(selectedBulk ? selectedBulk.price : product?.price);
+  const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
   const whatsappNumber = "2348000000000"; // Replace with real company number
   const speakToRepUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'm interested in the controlled medicine: ${product?.name}. Please guide me on how to proceed.`)}`;
@@ -76,6 +78,10 @@ const Description = () => {
   const handleAddToCart = () => {
     if (product) {
       const basePrice = selectedBulk ? selectedBulk.price : product.price;
+      if (!Number.isFinite(Number(basePrice)) || Number(basePrice) <= 0) {
+        toast.error("This product cannot be purchased until a price is set.");
+        return;
+      }
       addItem({
         ...product,
         price: basePrice,
@@ -299,9 +305,14 @@ const Description = () => {
                 Speak to a Representative
               </Button>
             ) : (
-                <Button size="lg" onClick={handleAddToCart} className="w-full gap-2 rounded-xl h-14 text-lg">
+                <Button
+                  size="lg"
+                  onClick={handleAddToCart}
+                  disabled={!canPurchase}
+                  className="w-full gap-2 rounded-xl h-14 text-lg"
+                >
                   <ShoppingCart className="h-5 w-5" />
-                  Add to Cart
+                  {canPurchase ? "Add to Cart" : "Price unavailable"}
                 </Button>
             )}
           </div>

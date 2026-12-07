@@ -294,10 +294,10 @@ export const HeroBannerSection = () => {
               </Link>
 
               <Link
-                href="/supermarket"
+                href="/contact"
                 className="inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-2 border-accent bg-transparent px-4 text-accent font-semibold transition-colors hover:bg-forest-foreground/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-yellow sm:flex-none sm:text-sm"
               >
-                Supermarket
+                Ask a Pharmacist
               </Link>
 
               {/* <div className="flex items-center gap-2 sm:gap-3">

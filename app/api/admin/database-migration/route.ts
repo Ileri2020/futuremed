@@ -12,6 +12,64 @@ const PAGE_SIZE_MAX = 30;
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 const DEFAULT_PRODUCT_LINK_SIMILARITY_THRESHOLD = 40;
 
+type ProductTransferOptions = {
+  includeImages: boolean;
+  includeDescription: boolean;
+  includePrice: boolean;
+  includeActiveIngredients: boolean;
+  includeHealthConcerns: boolean;
+  includeUses: boolean;
+  includeSpecifications: boolean;
+  includeBrand: boolean;
+};
+
+function getProductTransferOptions(value: unknown, allowPrice: boolean): ProductTransferOptions {
+  const options = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return {
+    includeImages: options.includeImages === true,
+    includeDescription: options.includeDescription === true,
+    includePrice: allowPrice && options.includePrice === true,
+    includeActiveIngredients: options.includeActiveIngredients === true,
+    includeHealthConcerns: options.includeHealthConcerns === true,
+    includeUses: options.includeUses === true,
+    includeSpecifications: options.includeSpecifications === true,
+    includeBrand: options.includeBrand === true,
+  };
+}
+
+async function ensureActiveIngredient(name: string) {
+  const trimmedName = name.trim();
+  if (!trimmedName) return null;
+  const existing = await prisma.activeIngredient.findFirst({
+    where: { name: { equals: trimmedName, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  return (await prisma.activeIngredient.create({ data: { name: trimmedName }, select: { id: true } })).id;
+}
+
+async function ensureHealthConcern(name: string) {
+  const trimmedName = name.trim();
+  if (!trimmedName) return null;
+  const existing = await prisma.healthConcern.findFirst({
+    where: { name: { equals: trimmedName, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  return (await prisma.healthConcern.create({ data: { name: trimmedName }, select: { id: true } })).id;
+}
+
+async function ensureBrand(name: string) {
+  const trimmedName = name.trim();
+  if (!trimmedName) return null;
+  const existing = await prisma.brand.findFirst({
+    where: { name: { equals: trimmedName, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (existing) return existing.id;
+  return (await prisma.brand.create({ data: { name: trimmedName }, select: { id: true } })).id;
+}
+
 function getSimilarityThreshold(searchParams: URLSearchParams) {
   const rawThreshold = searchParams.get("threshold");
   if (rawThreshold === null) return DEFAULT_PRODUCT_LINK_SIMILARITY_THRESHOLD / 100;
@@ -151,7 +209,11 @@ async function ensureCategory(name: string, details?: { description?: string | n
   return created.id;
 }
 
-async function migrateLegacyProduct(sourceProductId: string, allowExistingMatch: boolean) {
+async function migrateLegacyProduct(
+  sourceProductId: string,
+  allowExistingMatch: boolean,
+  options: ProductTransferOptions
+) {
   const sourceDb = getLegacyPrisma();
   const existingLink = await prisma.migrationProductLink.findUnique({
     where: { sourceProductId },
@@ -161,7 +223,7 @@ async function migrateLegacyProduct(sourceProductId: string, allowExistingMatch:
 
   const source = await sourceDb.product.findUnique({
     where: { id: sourceProductId },
-    include: { category: true },
+    include: { category: true, activeIngredients: true, healthConcerns: true, brand: true },
   });
   if (!source) throw new Error(`Legacy product ${sourceProductId} was not found.`);
 
@@ -179,25 +241,37 @@ async function migrateLegacyProduct(sourceProductId: string, allowExistingMatch:
   }
 
   const categoryId = await ensureCategory(source.category.name, source.category);
+  const activeIngredientIds = options.includeActiveIngredients
+    ? (await Promise.all(source.activeIngredients.map((item) => ensureActiveIngredient(item.name))))
+        .filter((id): id is string => id !== null)
+    : [];
+  const healthConcernIds = options.includeHealthConcerns
+    ? (await Promise.all(source.healthConcerns.map((item) => ensureHealthConcern(item.name))))
+        .filter((id): id is string => id !== null)
+    : [];
+  const brandId = options.includeBrand && source.brand?.name
+    ? await ensureBrand(source.brand.name)
+    : null;
   const target = await prisma.product.create({
     data: {
       name: source.name,
-      description: source.description || undefined,
+      description: options.includeDescription ? source.description || undefined : undefined,
       categoryId,
-      activeIngredientIds: [],
-      for: Array.isArray(source.for) ? source.for : [],
+      activeIngredientIds,
+      for: options.includeUses && Array.isArray(source.for) ? source.for : [],
       price: 0,
-      healthConcernIds: [],
-      images: Array.isArray(source.images) ? source.images : [],
-      regulatoryClassification: source.regulatoryClassification || "OTC",
-      requiresPrescription: source.requiresPrescription || false,
-      weight: source.weight || undefined,
-      numberPcs: source.numberPcs || undefined,
-      form: source.form || undefined,
-      scarce: source.scarce ?? undefined,
-      barcode: source.barcode || undefined,
-      minimumQuantity: source.minimumQuantity ?? undefined,
-      inventorySize: source.inventorySize || undefined,
+      healthConcernIds,
+      images: options.includeImages && Array.isArray(source.images) ? source.images : [],
+      regulatoryClassification: options.includeSpecifications ? source.regulatoryClassification || "OTC" : "OTC",
+      requiresPrescription: options.includeSpecifications ? source.requiresPrescription : false,
+      weight: options.includeSpecifications ? source.weight || undefined : undefined,
+      numberPcs: options.includeSpecifications ? source.numberPcs || undefined : undefined,
+      form: options.includeSpecifications ? source.form || undefined : undefined,
+      scarce: options.includeSpecifications ? source.scarce ?? undefined : undefined,
+      barcode: options.includeSpecifications ? source.barcode || undefined : undefined,
+      minimumQuantity: options.includeSpecifications ? source.minimumQuantity ?? undefined : undefined,
+      inventorySize: options.includeSpecifications ? source.inventorySize || undefined : undefined,
+      ...(brandId ? { brand: { connect: { id: brandId } } } : {}),
     },
     select: { id: true },
   });
@@ -385,6 +459,33 @@ async function getSectionData(searchParams: URLSearchParams) {
     };
   }
 
+  if (section === "doYouKnow") {
+    const sourceDb = getLegacyPrisma();
+    const sourceWhere: Prisma.DoYouKnowWhereInput = query
+      ? {
+          OR: [
+            { title: { contains: query, mode: "insensitive" } },
+            { fact: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {};
+    const [sourceItems, destinationItems] = await Promise.all([
+      sourceDb.doYouKnow.findMany({
+        where: sourceWhere,
+        orderBy: [{ order: "asc" }, { title: "asc" }],
+      }),
+      prisma.doYouKnow.findMany({ select: { title: true } }),
+    ]);
+    const destinationTitles = new Set(destinationItems.map((item) => item.title.trim().toLowerCase()));
+    const availableItems = sourceItems.filter((item) => !destinationTitles.has(item.title.trim().toLowerCase()));
+    return {
+      doYouKnows: availableItems.slice(skip, skip + limit),
+      total: availableItems.length,
+      page,
+      limit,
+    };
+  }
+
   if (section === "packs") {
     const sourceDb = getLegacyPrisma();
     const linkedPacks = await prisma.migrationPackLink.findMany({ select: { sourcePackId: true } });
@@ -434,6 +535,112 @@ async function getSectionData(searchParams: URLSearchParams) {
   }
 
   throw new Error("Unknown migration section.");
+}
+
+async function linkLegacyProduct(
+  sourceDb: ReturnType<typeof getLegacyPrisma>,
+  sourceProductId: string,
+  targetProductId: string,
+  options: ProductTransferOptions
+) {
+  if (!OBJECT_ID_PATTERN.test(sourceProductId) || !OBJECT_ID_PATTERN.test(targetProductId)) {
+    throw new Error("Select a valid source and destination product.");
+  }
+  const [source, target, existingSource, existingTarget] = await Promise.all([
+    sourceDb.product.findUnique({
+      where: { id: sourceProductId },
+      include: { category: true, activeIngredients: true, healthConcerns: true, brand: true },
+    }),
+    prisma.product.findUnique({
+      where: { id: targetProductId },
+      select: {
+        id: true,
+        categoryId: true,
+        description: true,
+        images: true,
+        activeIngredientIds: true,
+        healthConcernIds: true,
+        for: true,
+        weight: true,
+        numberPcs: true,
+        form: true,
+        regulatoryClassification: true,
+        requiresPrescription: true,
+        scarce: true,
+        barcode: true,
+        minimumQuantity: true,
+        inventorySize: true,
+        brandId: true,
+      },
+    }),
+    prisma.migrationProductLink.findUnique({ where: { sourceProductId }, select: { id: true } }),
+    prisma.migrationProductLink.findUnique({ where: { targetProductId }, select: { id: true } }),
+  ]);
+  if (!source || !target) throw new Error("The selected product was not found.");
+  if (existingSource || existingTarget) throw new Error("This product has already been linked.");
+
+  const shopkiteCategory = await prisma.category.findUnique({
+    where: { name: "Shopkite Inventory" },
+    select: { id: true },
+  });
+  if (!shopkiteCategory || target.categoryId !== shopkiteCategory.id) {
+    throw new Error("Only Shopkite Inventory products can be linked here.");
+  }
+  if (target.images.length > 0 && target.description?.trim()) {
+    throw new Error("This product already has images and a description.");
+  }
+  const updateData: Prisma.ProductUpdateInput = {};
+  if (options.includeImages && target.images.length === 0 && source.images?.length) {
+    updateData.images = source.images;
+  }
+  if (options.includeDescription && !target.description?.trim() && source.description?.trim()) {
+    updateData.description = source.description;
+  }
+  if (options.includePrice) updateData.price = source.price;
+  if (options.includeActiveIngredients && target.activeIngredientIds.length === 0 && source.activeIngredients.length) {
+    const ids = (await Promise.all(source.activeIngredients.map((item) => ensureActiveIngredient(item.name))))
+      .filter((id): id is string => id !== null);
+    if (ids.length) updateData.activeIngredients = { connect: ids.map((id) => ({ id })) };
+  }
+  if (options.includeHealthConcerns && target.healthConcernIds.length === 0 && source.healthConcerns.length) {
+    const ids = (await Promise.all(source.healthConcerns.map((item) => ensureHealthConcern(item.name))))
+      .filter((id): id is string => id !== null);
+    if (ids.length) updateData.healthConcerns = { connect: ids.map((id) => ({ id })) };
+  }
+  if (options.includeUses && target.for.length === 0 && source.for.length) {
+    updateData.for = source.for;
+  }
+  if (options.includeSpecifications) {
+    if (!target.weight && source.weight) updateData.weight = source.weight;
+    if (!target.numberPcs && source.numberPcs) updateData.numberPcs = source.numberPcs;
+    if (!target.form && source.form) updateData.form = source.form;
+    if (target.regulatoryClassification === "OTC" && source.regulatoryClassification) {
+      updateData.regulatoryClassification = source.regulatoryClassification;
+    }
+    if (!target.requiresPrescription && source.requiresPrescription) {
+      updateData.requiresPrescription = true;
+    }
+    if (target.scarce == null && source.scarce != null) updateData.scarce = source.scarce;
+    if (!target.barcode && source.barcode) updateData.barcode = source.barcode;
+    if (target.minimumQuantity == null && source.minimumQuantity != null) {
+      updateData.minimumQuantity = source.minimumQuantity;
+    }
+    if (!target.inventorySize && source.inventorySize) updateData.inventorySize = source.inventorySize;
+  }
+  if (options.includeBrand && !target.brandId && source.brand?.name) {
+    const brandId = await ensureBrand(source.brand.name);
+    if (brandId) updateData.brand = { connect: { id: brandId } };
+  }
+  if (Object.keys(updateData).length === 0) {
+    throw new Error("No selected product details are available to copy.");
+  }
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.product.update({ where: { id: targetProductId }, data: updateData });
+    await transaction.migrationProductLink.create({
+      data: { sourceProductId, targetProductId, kind: "linked" },
+    });
+  });
 }
 
 function parseCsvNumber(value: string, label: string, rowNumber: number, allowEmpty = false) {
@@ -779,54 +986,51 @@ export async function POST(req: NextRequest) {
     const sourceDb = getLegacyPrisma();
 
     if (action === "link-product") {
-      const { sourceProductId, targetProductId } = body;
-      if (!OBJECT_ID_PATTERN.test(sourceProductId || "") || !OBJECT_ID_PATTERN.test(targetProductId || "")) {
-        return NextResponse.json({ error: "Select a valid source and destination product." }, { status: 400 });
+      await linkLegacyProduct(
+        sourceDb,
+        body.sourceProductId,
+        body.targetProductId,
+        getProductTransferOptions(body, true)
+      );
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "link-products") {
+      const links: unknown = body.links;
+      if (!Array.isArray(links) || links.length < 1 || links.length > PAGE_SIZE_MAX) {
+        return NextResponse.json({ error: "Select between 1 and 30 product matches to link." }, { status: 400 });
       }
-      const [source, target, existingSource, existingTarget] = await Promise.all([
-        sourceDb.product.findUnique({ where: { id: sourceProductId }, include: { category: true } }),
-        prisma.product.findUnique({
-          where: { id: targetProductId },
-          select: { id: true, categoryId: true, description: true, images: true },
-        }),
-        prisma.migrationProductLink.findUnique({ where: { sourceProductId }, select: { id: true } }),
-        prisma.migrationProductLink.findUnique({ where: { targetProductId }, select: { id: true } }),
-      ]);
-      if (!source || !target) return NextResponse.json({ error: "The selected product was not found." }, { status: 404 });
-      if (existingSource || existingTarget) {
-        return NextResponse.json({ error: "This product has already been linked." }, { status: 409 });
+      if (links.some((item) =>
+        !item ||
+        typeof item !== "object" ||
+        !OBJECT_ID_PATTERN.test((item as { sourceProductId?: string }).sourceProductId || "") ||
+        !OBJECT_ID_PATTERN.test((item as { targetProductId?: string }).targetProductId || "")
+      )) {
+        return NextResponse.json({ error: "One or more selected product matches are invalid." }, { status: 400 });
       }
-      const shopkiteCategory = await prisma.category.findUnique({
-        where: { name: "Shopkite Inventory" },
-        select: { id: true },
-      });
-      if (!shopkiteCategory || target.categoryId !== shopkiteCategory.id) {
-        return NextResponse.json({ error: "Only Shopkite Inventory products can be linked here." }, { status: 400 });
-      }
-      if (target.images.length > 0 && target.description?.trim()) {
-        return NextResponse.json({ error: "This product already has images and a description." }, { status: 400 });
-      }
-      if (!source.images?.length && !source.description?.trim()) {
-        return NextResponse.json({ error: "The legacy product has no image or description to copy." }, { status: 400 });
+      const typedLinks = links as Array<{ sourceProductId: string; targetProductId: string }>;
+      if (
+        new Set(typedLinks.map((item) => item.sourceProductId)).size !== typedLinks.length ||
+        new Set(typedLinks.map((item) => item.targetProductId)).size !== typedLinks.length
+      ) {
+        return NextResponse.json({ error: "Each source and destination product can only be selected once." }, { status: 400 });
       }
 
-      await ensureCategory(source.category.name, source.category);
-      const updateData: Prisma.ProductUpdateInput = {};
-      if (body.includeImages === true && target.images.length === 0 && source.images?.length) {
-        updateData.images = source.images;
+      const linked: string[] = [];
+      const errors: Array<{ targetProductId: string; error: string }> = [];
+      const options = getProductTransferOptions(body, true);
+      for (const link of typedLinks) {
+        try {
+          await linkLegacyProduct(sourceDb, link.sourceProductId, link.targetProductId, options);
+          linked.push(link.targetProductId);
+        } catch (error) {
+          errors.push({
+            targetProductId: link.targetProductId,
+            error: error instanceof Error ? error.message : "Could not link this product.",
+          });
+        }
       }
-      if (body.includeDescription === true && !target.description?.trim() && source.description?.trim()) {
-        updateData.description = source.description;
-      }
-      if (body.includePrice === true) updateData.price = source.price;
-      if (Object.keys(updateData).length === 0) {
-        return NextResponse.json({ error: "No selected product details are available to copy." }, { status: 400 });
-      }
-      await prisma.product.update({ where: { id: targetProductId }, data: updateData });
-      await prisma.migrationProductLink.create({
-        data: { sourceProductId, targetProductId, kind: "linked" },
-      });
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: errors.length === 0, linked, errors });
     }
 
     if (action === "import-products") {
@@ -840,6 +1044,7 @@ export async function POST(req: NextRequest) {
       const imported: string[] = [];
       const skipped: string[] = [];
       const errors: string[] = [];
+      const options = getProductTransferOptions(body, false);
       for (const sourceId of sourceIds as string[]) {
         try {
           const existingLink = await prisma.migrationProductLink.findUnique({
@@ -862,10 +1067,54 @@ export async function POST(req: NextRequest) {
             skipped.push(sourceId);
             continue;
           }
-          await migrateLegacyProduct(sourceId, false);
+          await migrateLegacyProduct(sourceId, false, options);
           imported.push(sourceId);
         } catch (error) {
           errors.push(error instanceof Error ? error.message : `Could not import product ${sourceId}.`);
+        }
+      }
+      return NextResponse.json({ success: errors.length === 0, imported, skipped, errors });
+    }
+
+    if (action === "import-do-you-knows") {
+      const sourceIds: unknown = body.sourceDoYouKnowIds;
+      if (!Array.isArray(sourceIds) || sourceIds.length < 1 || sourceIds.length > PAGE_SIZE_MAX) {
+        return NextResponse.json({ error: "Select between 1 and 30 facts." }, { status: 400 });
+      }
+      if (sourceIds.some((id) => typeof id !== "string" || !OBJECT_ID_PATTERN.test(id))) {
+        return NextResponse.json({ error: "One or more Do You Know IDs are invalid." }, { status: 400 });
+      }
+      const sourceItems = await sourceDb.doYouKnow.findMany({
+        where: { id: { in: Array.from(new Set(sourceIds as string[])) } },
+      });
+      const imported: string[] = [];
+      const skipped: string[] = [];
+      const errors: string[] = [];
+      for (const sourceItem of sourceItems) {
+        try {
+          const existing = await prisma.doYouKnow.findFirst({
+            where: { title: { equals: sourceItem.title, mode: "insensitive" } },
+            select: { id: true },
+          });
+          if (existing) {
+            skipped.push(sourceItem.id);
+            continue;
+          }
+          await prisma.doYouKnow.create({
+            data: {
+              title: sourceItem.title,
+              fact: sourceItem.fact,
+              advice: sourceItem.advice || undefined,
+              categoryTag: sourceItem.categoryTag || undefined,
+              active: sourceItem.active,
+              order: sourceItem.order,
+              createdAt: sourceItem.createdAt,
+              updatedAt: sourceItem.updatedAt,
+            },
+          });
+          imported.push(sourceItem.id);
+        } catch (error) {
+          errors.push(error instanceof Error ? error.message : `Could not import fact ${sourceItem.id}.`);
         }
       }
       return NextResponse.json({ success: errors.length === 0, imported, skipped, errors });
@@ -926,7 +1175,19 @@ export async function POST(req: NextRequest) {
 
           const targetProductIds: string[] = [];
           for (const sourceProductId of sourcePack.productIds) {
-            targetProductIds.push(await migrateLegacyProduct(sourceProductId, true));
+            targetProductIds.push(await migrateLegacyProduct(
+              sourceProductId,
+              true,
+              getProductTransferOptions({
+                includeImages: true,
+                includeDescription: true,
+                includeActiveIngredients: true,
+                includeHealthConcerns: true,
+                includeUses: true,
+                includeSpecifications: true,
+                includeBrand: true,
+              }, false)
+            ));
           }
           const duplicateName = await prisma.healthPack.findFirst({
             where: { name: { equals: sourcePack.name, mode: "insensitive" } },

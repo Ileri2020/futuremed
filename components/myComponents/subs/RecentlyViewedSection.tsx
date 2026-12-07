@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Clock,
   EyeOff,
-  HeartPulse,
   History,
   ShoppingCart,
   ShieldCheck,
@@ -35,6 +34,7 @@ import {
 } from "@/lib/browsing-history";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { cn } from "@/lib/utils";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 type FeedSource = "viewed" | "purchased" | "arrival";
 
@@ -87,15 +87,12 @@ function CompactProductCard({
       />
       <Link href={`/products/${product.id}`} className="relative z-10 flex flex-1 flex-col">
         <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-white p-2">
-          {product.images?.[0] ? (
-            <img
-              src={product.images[0]}
-              alt={product.name}
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <HeartPulse className="h-8 w-8 text-muted-foreground" />
-          )}
+          <AppLogoFallbackImage
+            src={product.images?.[0] || "/futuremed-icon.svg"}
+            alt={product.name}
+            fallbackSrc="/futuremed-icon.svg"
+            className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+          />
           {showSourceBadge && (
             <span className="absolute left-2 top-2 rounded-full border border-mint-border bg-mint px-2 py-0.5 text-xs font-medium text-mint-foreground">
               {SOURCE_BADGE_LABEL[product.source]}

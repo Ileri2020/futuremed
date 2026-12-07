@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
-import { ArrowRight, HeartPulse } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -12,6 +12,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 interface HealthConcernItem {
   name: string;
@@ -51,19 +52,22 @@ function HealthConcernCard({ concern }: { concern: HealthConcernItem }) {
         <div className="relative aspect-square overflow-hidden bg-white">
           {concern.images.length > 0 ? (
             concern.images.map((img, idx) => (
-              <img
+              <AppLogoFallbackImage
                 key={`${concern.name}-${idx}`}
                 src={img}
                 alt={concern.name}
+                fallbackSrc="/futuremed-icon.svg"
                 className={`absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-1000 ${
                   idx === currentImageIndex ? "opacity-100" : "opacity-0"
                 }`}
               />
             ))
           ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <HeartPulse className="h-10 w-10 text-muted-foreground" />
-            </div>
+            <AppLogoFallbackImage
+              src="/futuremed-icon.svg"
+              alt={`${concern.name} product image unavailable`}
+              className="h-full w-full object-contain p-4"
+            />
           )}
         </div>
 

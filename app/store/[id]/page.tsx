@@ -18,6 +18,8 @@ const Description = () => {
   const { id } = useParams();
   const { addItem } = useCart();
   const { user } = useAppContext()
+  const purchasePrice = product ? Number(getProductPrice(product, user?.role)) : 0;
+  const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
   useEffect(() => {
     const fetchProductDetails = async () => {
@@ -49,6 +51,10 @@ const Description = () => {
 
   const handleAddToCart = () => {
     if (product) {
+      if (!canPurchase) {
+        toast.error("This product cannot be purchased until a price is set.");
+        return;
+      }
       addItem(product, 1);
       toast.success(`${product.name} added to cart`);
     }
@@ -180,9 +186,14 @@ const Description = () => {
           )}
 
           <div className="flex flex-wrap gap-4 pt-4">
-            <Button size="lg" onClick={handleAddToCart} className="flex-1 gap-2 rounded-xl h-14 text-lg">
+            <Button
+              size="lg"
+              onClick={handleAddToCart}
+              disabled={!canPurchase}
+              className="flex-1 gap-2 rounded-xl h-14 text-lg"
+            >
               <ShoppingCart className="h-5 w-5" />
-              Add to Cart
+              {canPurchase ? "Add to Cart" : "Price unavailable"}
             </Button>
             <Button size="lg" variant="outline" className="flex-1 gap-2 rounded-xl h-14 text-lg border-2">
               <MessageCircle className="h-5 w-5 text-green-500" />

@@ -28,14 +28,15 @@ import { useCart } from "@/hooks/use-cart";
 import CategoryForm from "@/prisma/forms/CategoryForm";
 import FeaturedProductForm from "@/prisma/forms/FeaturedProductForm";
 import { ProductCard } from "./productCard";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 async function getCategories() {
   const res = await fetch(`/api/dbhandler?model=category`);
   if (!res.ok) return [];
   const categories = await res.json();
   return categories.map((cat: any) => {
-    const productImages = cat.products?.flatMap((p: any) => p.images).slice(0, 3) || [];
-    const images = productImages.length > 0 ? productImages : [cat.image || "/logo.png"];
+    const productImages = cat.products?.flatMap((p: any) => p.images || []).filter(Boolean).slice(0, 3) || [];
+    const images = productImages.length > 0 ? productImages : [cat.image || "/futuremed-icon.svg"];
 
     return {
       id: cat.id,
@@ -122,10 +123,11 @@ const CategoryCard = ({
       >
         <div className="relative aspect-square overflow-hidden bg-white">
           {category.images.map((img: string, idx: number) => (
-            <img
+            <AppLogoFallbackImage
               key={idx}
               src={img}
               alt={category.name}
+              fallbackSrc="/futuremed-icon.svg"
               className={`absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-1000 ${
                 idx === currentImageIndex ? "opacity-100" : "opacity-0"
               }`}
@@ -304,20 +306,48 @@ export function HomeOffersSection() {
             }))
         : [];
 
-      if (mappedFeatured.length > 0) {
-        setOffers(mappedFeatured);
-      } else {
+      let featuredCategories: any[] = [];
+      try {
+        const categoryRes = await fetch("/api/dbhandler?model=category&limit=500");
+        const categoryData = await categoryRes.json();
+        const categories = Array.isArray(categoryData) ? categoryData : [];
+        const productCategories = [
+          categories.find((category: any) => /wine/i.test(category.name || "")),
+          categories.find((category: any) => /skin[\s-]*care|skincare/i.test(category.name || "")),
+        ].filter((category: any) => category?.id);
+        const categoryProducts = await Promise.all(productCategories.map(async (category: any) => {
+          const response = await fetch(
+            `/api/dbhandler?model=product&categoryId=${encodeURIComponent(category.id)}&requirePrice=true&requireImages=true&minimal=true&limit=1`
+          );
+          const products = await response.json();
+          return Array.isArray(products) ? products[0] : null;
+        }));
+        featuredCategories = categoryProducts
+          .filter((product: any) => product?.id && Number(product.price) > 0)
+          .map((product: any) => ({
+            ...product,
+            categoryName: product.category?.name || "Featured Offer",
+          }));
+      } catch (error) {
+        console.error("Failed to load wine and skincare featured products", error);
+      }
+
+      let baseOffers = mappedFeatured;
+      if (baseOffers.length === 0) {
         const fallbackRes = await fetch("/api/dbhandler?model=product&minimal=true&limit=12");
         const fallbackData = await fallbackRes.json();
-        setOffers(
-          Array.isArray(fallbackData)
-            ? fallbackData.map((p: any) => ({
-                ...p,
-                categoryName: p.category?.name || "Featured Offer",
-              }))
-            : []
-        );
+        baseOffers = Array.isArray(fallbackData)
+          ? fallbackData.map((p: any) => ({
+              ...p,
+              categoryName: p.category?.name || "Featured Offer",
+            }))
+          : [];
       }
+      const featuredIds = new Set(featuredCategories.map((product) => product.id));
+      setOffers([
+        ...featuredCategories,
+        ...baseOffers.filter((product) => !featuredIds.has(product.id)),
+      ].slice(0, 15));
     } catch (err) {
       console.error("Failed to fetch offers", err);
     } finally {

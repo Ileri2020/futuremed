@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Autoplay from "embla-carousel-autoplay";
 import axios from "axios";
-import { ArrowRight, Edit3, HeartPulse, PackageCheck, Plus, ShoppingCart, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, Edit3, PackageCheck, Plus, ShoppingCart, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Card,
@@ -34,6 +34,7 @@ import { useAppContext } from "@/hooks/useAppContext";
 import { useCart } from "@/hooks/use-cart";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { HealthPackEditor } from "./HealthPackEditor";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 interface PackProduct extends ProductWithStock {
   images?: string[];
@@ -69,7 +70,7 @@ function HealthPackCard({
   const resolvedImage =
     pack.image ||
     pack.products?.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] ||
-    "/logo.png";
+    "/futuremed-icon.svg";
 
   const originalTotal = (pack.products || []).reduce(
     (sum, p) => sum + (getProductPrice(p, role) || Number(p.price || 0)),
@@ -93,9 +94,10 @@ function HealthPackCard({
 
       {/* Top Image (falls back to first product image if pack has no explicit image) */}
       <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center overflow-hidden border-b border-accent/15 bg-white p-4">
-        <img
+        <AppLogoFallbackImage
           src={resolvedImage}
           alt={pack.name}
+          fallbackSrc="/futuremed-icon.svg"
           className="h-full w-full object-contain"
         />
 
@@ -213,13 +215,18 @@ function HealthPackCard({
                     >
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white border border-border">
                         {item.images?.[0] ? (
-                          <img
+                          <AppLogoFallbackImage
                             src={item.images[0]}
                             alt={item.name}
+                            fallbackSrc="/futuremed-icon.svg"
                             className="h-full w-full object-contain p-1"
                           />
                         ) : (
-                          <HeartPulse className="h-5 w-5 text-muted-foreground" />
+                          <AppLogoFallbackImage
+                            src="/futuremed-icon.svg"
+                            alt={`${item.name} image unavailable`}
+                            className="h-full w-full object-contain p-1"
+                          />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">

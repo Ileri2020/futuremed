@@ -20,6 +20,41 @@ interface CategoryOption {
   name: string;
 }
 
+function ProductTransferOptionsPanel({
+  options,
+  onChange,
+  showPrice,
+}: {
+  options: ProductTransferOptions;
+  onChange: (options: ProductTransferOptions) => void;
+  showPrice: boolean;
+}) {
+  const fields: Array<{ key: keyof ProductTransferOptions; label: string }> = [
+    { key: "includeImages", label: "Images" },
+    { key: "includeDescription", label: "Description" },
+    { key: "includeActiveIngredients", label: "Active ingredients / constituents" },
+    { key: "includeHealthConcerns", label: "Health concerns" },
+    { key: "includeUses", label: "Uses / patient groups" },
+    { key: "includeSpecifications", label: "Product specifications and prescription details" },
+    { key: "includeBrand", label: "Brand" },
+    ...(showPrice ? [{ key: "includePrice" as const, label: "Price" }] : []),
+  ];
+
+  return (
+    <div className="flex flex-wrap gap-4 rounded-md border p-3">
+      {fields.map(({ key, label }) => (
+        <label key={key} className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={options[key]}
+            onCheckedChange={(checked) => onChange({ ...options, [key]: checked === true })}
+          />
+          Copy {label.toLowerCase()}
+        </label>
+      ))}
+    </div>
+  );
+}
+
 interface MigrationProduct {
   id: string;
   name: string;
@@ -49,6 +84,27 @@ interface MigrationPack {
   productIds: string[];
   discount?: number;
   categoryTag?: string | null;
+}
+
+interface MigrationDoYouKnow {
+  id: string;
+  title: string;
+  fact: string;
+  advice?: string | null;
+  categoryTag?: string | null;
+  active: boolean;
+  order: number;
+}
+
+interface ProductTransferOptions {
+  includeImages: boolean;
+  includeDescription: boolean;
+  includePrice: boolean;
+  includeActiveIngredients: boolean;
+  includeHealthConcerns: boolean;
+  includeUses: boolean;
+  includeSpecifications: boolean;
+  includeBrand: boolean;
 }
 
 interface MigrationMatch extends MigrationProduct {
@@ -114,7 +170,13 @@ function useMigrationList<T>(
     getJson<Record<string, unknown>>(`/api/admin/database-migration?${params}`)
       .then((payload) => {
         if (!active) return;
-        const key = section === "categories" ? "categories" : section === "packs" ? "packs" : "products";
+        const key = section === "categories"
+          ? "categories"
+          : section === "packs"
+            ? "packs"
+            : section === "doYouKnow"
+              ? "doYouKnows"
+              : "products";
         setItems(Array.isArray(payload[key]) ? (payload[key] as T[]) : []);
         setTotal(typeof payload.total === "number" ? payload.total : 0);
       })
@@ -239,45 +301,14 @@ function FilterRow({
 function TargetLinkCard({
   product,
   matches,
-  includeImages,
-  includeDescription,
-  includePrice,
-  onLinked,
+  selectedId,
+  onSelect,
 }: {
   product: MigrationProduct;
   matches: MigrationMatch[];
-  includeImages: boolean;
-  includeDescription: boolean;
-  includePrice: boolean;
-  onLinked: () => void;
+  selectedId?: string;
+  onSelect: (targetProductId: string, sourceProductId: string) => void;
 }) {
-  const [selectedId, setSelectedId] = useState(matches[0]?.id || "");
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    setSelectedId(matches[0]?.id || "");
-  }, [matches, product.id]);
-
-  const linkSelected = async () => {
-    if (!selectedId) return;
-    setSaving(true);
-    try {
-      await postJson({
-        action: "link-product",
-        sourceProductId: selectedId,
-        targetProductId: product.id,
-        includeImages,
-        includeDescription,
-        includePrice,
-      });
-      toast.success(`${product.name} linked to its legacy product.`);
-      onLinked();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not link products.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <Card className="overflow-hidden rounded-2xl border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/20 shadow-sm">
       <CardHeader className="pb-3">
@@ -285,6 +316,9 @@ function TargetLinkCard({
           <div className="min-w-0">
             <CardTitle className="text-base font-bold">{product.name}</CardTitle>
             <CardDescription className="mt-1">{product.category?.name || "Uncategorized"}</CardDescription>
+            <p className="mt-1 text-sm font-bold text-primary">
+              Destination price: {product.price == null ? "—" : `₦${Math.round(product.price).toLocaleString()}`}
+            </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {!product.images?.length && (
@@ -320,8 +354,8 @@ function TargetLinkCard({
                   <input
                     type="radio"
                     name={`match-${product.id}`}
-                    checked={selected}
-                    onChange={() => setSelectedId(match.id)}
+                    checked={selectedId === match.id}
+                    onChange={() => onSelect(product.id, match.id)}
                     className="mt-1 accent-primary"
                   />
                   <Image
@@ -352,12 +386,6 @@ function TargetLinkCard({
               </label>
             );
           })}
-        </div>
-        <div className="flex justify-end border-t border-border/60 pt-3">
-          <Button type="button" size="sm" disabled={!selectedId || saving} onClick={linkSelected}>
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Link2 className="mr-2 h-4 w-4" />}
-            Link selected product
-          </Button>
         </div>
       </CardContent>
     </Card>
@@ -470,14 +498,25 @@ export default function DatabaseMigrationWorkspace() {
   const [linkQuery, setLinkQuery] = useState("");
   const [linkSearchQuery, setLinkSearchQuery] = useState("");
   const [linkSimilarityThreshold, setLinkSimilarityThreshold] = useState(40);
-  const [includeImages, setIncludeImages] = useState(true);
-  const [includeDescription, setIncludeDescription] = useState(true);
-  const [includePrice, setIncludePrice] = useState(false);
+  const [selectedLinkOptions, setSelectedLinkOptions] = useState<Record<string, string>>({});
+  const [bulkLinkBusy, setBulkLinkBusy] = useState(false);
+  const [productTransferOptions, setProductTransferOptions] = useState<ProductTransferOptions>({
+    includeImages: true,
+    includeDescription: true,
+    includePrice: false,
+    includeActiveIngredients: false,
+    includeHealthConcerns: false,
+    includeUses: false,
+    includeSpecifications: false,
+    includeBrand: false,
+  });
   const [productQuery, setProductQuery] = useState("");
   const [productCategory, setProductCategory] = useState("");
   const [productPage, setProductPage] = useState(1);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [categoryPage, setCategoryPage] = useState(1);
+  const [doYouKnowQuery, setDoYouKnowQuery] = useState("");
+  const [doYouKnowPage, setDoYouKnowPage] = useState(1);
   const [packQuery, setPackQuery] = useState("");
   const [packPage, setPackPage] = useState(1);
   const [qualityQuery, setQualityQuery] = useState("");
@@ -487,16 +526,22 @@ export default function DatabaseMigrationWorkspace() {
   const productSelection = useSelection();
   const categorySelection = useSelection();
   const packSelection = useSelection();
+  const doYouKnowSelection = useSelection();
 
   useEffect(() => {
     const timer = setTimeout(() => setLinkSearchQuery(linkQuery), 300);
     return () => clearTimeout(timer);
   }, [linkQuery]);
 
+  useEffect(() => {
+    setSelectedLinkOptions({});
+  }, [linkSearchQuery, linkSimilarityThreshold]);
+
   const linkage = useProductLinkage(linkSearchQuery, linkSimilarityThreshold, selectedSection === "linkage");
   const products = useMigrationList<MigrationProduct>("products", productPage, productQuery, productCategory, selectedSection === "products");
   const importedCategories = useMigrationList<MigrationCategory>("categories", categoryPage, categoryQuery, "", selectedSection === "categories");
   const packs = useMigrationList<MigrationPack>("packs", packPage, packQuery, "", selectedSection === "packs");
+  const doYouKnows = useMigrationList<MigrationDoYouKnow>("doYouKnow", doYouKnowPage, doYouKnowQuery, "", selectedSection === "doYouKnow");
   const quality = useMigrationList<MigrationProduct>("quality", qualityPage, qualityQuery, qualityCategory, selectedSection === "quality");
 
   useEffect(() => {
@@ -545,9 +590,10 @@ export default function DatabaseMigrationWorkspace() {
   const runImport = async (
     action: string,
     ids: string[],
-    key: "sourceProductIds" | "sourceCategoryIds" | "sourcePackIds",
+    key: "sourceProductIds" | "sourceCategoryIds" | "sourcePackIds" | "sourceDoYouKnowIds",
     clear: () => void,
-    refresh: () => void
+    refresh: () => void,
+    extraBody: Record<string, unknown> = {}
   ) => {
     if (!ids.length) {
       toast.error("Select at least one item.");
@@ -562,6 +608,7 @@ export default function DatabaseMigrationWorkspace() {
       }>({
         action,
         [key]: ids,
+        ...extraBody,
       });
       const importedCount = typeof result.imported === "number" ? result.imported : result.imported?.length ?? 0;
       const skippedCount = typeof result.skipped === "number" ? result.skipped : result.skipped?.length ?? 0;
@@ -576,11 +623,59 @@ export default function DatabaseMigrationWorkspace() {
     }
   };
 
-  const linkOptions = useMemo(() => [
-    { label: "Copy product images", checked: includeImages, set: setIncludeImages },
-    { label: "Copy product description", checked: includeDescription, set: setIncludeDescription },
-    { label: "Copy product price", checked: includePrice, set: setIncludePrice },
-  ], [includeImages, includeDescription, includePrice]);
+  const selectLinkOption = (targetProductId: string, sourceProductId: string) => {
+    const alreadySelectedFor = Object.entries(selectedLinkOptions).find(
+      ([targetId, sourceId]) => targetId !== targetProductId && sourceId === sourceProductId
+    );
+    if (alreadySelectedFor) {
+      toast.error("A legacy product can only be linked to one destination product.");
+      return;
+    }
+
+    setSelectedLinkOptions((current) => {
+      if (current[targetProductId] === sourceProductId) return current;
+      if (!current[targetProductId] && Object.keys(current).length >= PAGE_SIZE) {
+        toast.error(`Select no more than ${PAGE_SIZE} product matches at a time.`);
+        return current;
+      }
+      return { ...current, [targetProductId]: sourceProductId };
+    });
+  };
+
+  const submitProductLinks = async () => {
+    const links = Object.entries(selectedLinkOptions).map(([targetProductId, sourceProductId]) => ({
+      targetProductId,
+      sourceProductId,
+    }));
+    if (!links.length) {
+      toast.error("Choose a legacy match for at least one product first.");
+      return;
+    }
+
+    setBulkLinkBusy(true);
+    try {
+      const result = await postJson<{
+        linked: string[];
+        errors: Array<{ targetProductId: string; error: string }>;
+      }>({
+        action: "link-products",
+        links,
+        ...productTransferOptions,
+      });
+      if (result.linked.length) {
+        toast.success(`Linked ${result.linked.length} product${result.linked.length === 1 ? "" : "s"}.`);
+        setSelectedLinkOptions({});
+        linkage.refresh();
+      }
+      if (result.errors.length) {
+        toast.error(`${result.errors.length} product link${result.errors.length === 1 ? "" : "s"} failed. ${result.errors[0].error}`);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not link selected products.");
+    } finally {
+      setBulkLinkBusy(false);
+    }
+  };
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-8">
@@ -603,6 +698,7 @@ export default function DatabaseMigrationWorkspace() {
             <SelectItem value="linkage">Products linkage</SelectItem>
             <SelectItem value="products">Products import</SelectItem>
             <SelectItem value="categories">Categories import</SelectItem>
+            <SelectItem value="doYouKnow">Do You Know import</SelectItem>
             <SelectItem value="packs">Pack sales import</SelectItem>
             <SelectItem value="quality">Products missing image or price</SelectItem>
           </SelectContent>
@@ -672,14 +768,11 @@ export default function DatabaseMigrationWorkspace() {
             <span>%</span>
           </label>
         </div>
-        <div className="flex flex-wrap gap-4 rounded-md border p-3">
-          {linkOptions.map((option) => (
-            <label key={option.label} className="flex items-center gap-2 text-sm">
-              <Checkbox checked={option.checked} onCheckedChange={(value) => option.set(value === true)} />
-              {option.label}
-            </label>
-          ))}
-        </div>
+        <ProductTransferOptionsPanel
+          options={productTransferOptions}
+          onChange={setProductTransferOptions}
+          showPrice
+        />
         {linkage.loading && linkage.items.length === 0 ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -692,10 +785,8 @@ export default function DatabaseMigrationWorkspace() {
                 key={product.id}
                 product={product}
                 matches={matches}
-                includeImages={includeImages}
-                includeDescription={includeDescription}
-                includePrice={includePrice}
-                onLinked={linkage.refresh}
+                selectedId={selectedLinkOptions[product.id]}
+                onSelect={selectLinkOption}
               />
             ))}
             {!linkage.items.length && (
@@ -704,32 +795,49 @@ export default function DatabaseMigrationWorkspace() {
               </p>
             )}
             {linkage.items.length > 0 && (
-              <div className="flex items-center justify-between gap-3 border-t pt-3">
-                <p className="text-sm text-muted-foreground">
-                  Page {linkage.page} · {linkage.items.length} matched product{linkage.items.length === 1 ? "" : "s"}
-                </p>
-                <div className="flex gap-2">
+              <>
+                <div className="flex items-center justify-between gap-3 border-t pt-3">
+                  <p className="text-sm text-muted-foreground">
+                    Page {linkage.page} · {linkage.items.length} matched product{linkage.items.length === 1 ? "" : "s"}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={linkage.page <= 1 || linkage.loading || bulkLinkBusy}
+                      onClick={linkage.previousPage}
+                    >
+                      <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!linkage.hasNextPage || linkage.loading || bulkLinkBusy}
+                      onClick={linkage.nextPage}
+                    >
+                      {linkage.loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+                      Next <ChevronRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-3 rounded-xl border border-accent/20 bg-accent/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    {Object.keys(selectedLinkOptions).length} product match{Object.keys(selectedLinkOptions).length === 1 ? "" : "es"} selected across loaded pages.
+                    {" "}Select one suggestion per product; nothing is selected by default.
+                  </p>
                   <Button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={linkage.page <= 1 || linkage.loading}
-                    onClick={linkage.previousPage}
+                    disabled={bulkLinkBusy || Object.keys(selectedLinkOptions).length === 0}
+                    onClick={submitProductLinks}
+                    className="shrink-0 gap-2"
                   >
-                    <ChevronLeft className="mr-1 h-4 w-4" /> Previous
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={!linkage.hasNextPage || linkage.loading}
-                    onClick={linkage.nextPage}
-                  >
-                    {linkage.loading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-                    Next <ChevronRight className="ml-1 h-4 w-4" />
+                    {bulkLinkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+                    Link selected products
                   </Button>
                 </div>
-              </div>
+              </>
             )}
           </div>
         )}
@@ -748,12 +856,24 @@ export default function DatabaseMigrationWorkspace() {
           onCategoryChange={(value) => { setProductCategory(value); setProductPage(1); }}
           categories={legacyCategories}
         />
+        <ProductTransferOptionsPanel
+          options={productTransferOptions}
+          onChange={setProductTransferOptions}
+          showPrice={false}
+        />
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">{productSelection.selected.length} selected</p>
           <Button
             type="button"
             disabled={busyAction || !productSelection.selected.length}
-            onClick={() => runImport("import-products", productSelection.selected, "sourceProductIds", productSelection.clear, products.refresh)}
+            onClick={() => runImport(
+              "import-products",
+              productSelection.selected,
+              "sourceProductIds",
+              productSelection.clear,
+              products.refresh,
+              { ...productTransferOptions }
+            )}
           >
             {busyAction ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
             Import selected products
@@ -781,7 +901,7 @@ export default function DatabaseMigrationWorkspace() {
       {selectedSection === "categories" && (
       <SectionCard
         title="Categories import"
-        description="Import selected legacy categories. Existing destination categories with matching names are left unchanged."
+        description="Import category records only. This does not create products; use Products import for explicit product migration, where each new product starts with a zero price."
       >
         <FilterRow
           query={categoryQuery}
@@ -808,6 +928,54 @@ export default function DatabaseMigrationWorkspace() {
             ))}
             {!importedCategories.items.length && <p className="text-sm text-muted-foreground">No unimported categories match this search.</p>}
             <Pager page={categoryPage} total={importedCategories.total} onChange={setCategoryPage} />
+          </div>
+        )}
+      </SectionCard>
+      )}
+
+      {selectedSection === "doYouKnow" && (
+      <SectionCard
+        title="Do You Know import"
+        description="Import legacy pharmacy facts and advice. Existing destination facts with the same title are skipped, so repeating an import will not create duplicates."
+      >
+        <FilterRow
+          query={doYouKnowQuery}
+          onQueryChange={(value) => { setDoYouKnowQuery(value); setDoYouKnowPage(1); }}
+        />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{doYouKnowSelection.selected.length} selected</p>
+          <Button
+            type="button"
+            disabled={busyAction || !doYouKnowSelection.selected.length}
+            onClick={() => runImport(
+              "import-do-you-knows",
+              doYouKnowSelection.selected,
+              "sourceDoYouKnowIds",
+              doYouKnowSelection.clear,
+              doYouKnows.refresh
+            )}
+          >
+            <Upload className="mr-2 h-4 w-4" /> Import selected facts
+          </Button>
+        </div>
+        {doYouKnows.loading ? <p className="text-sm text-muted-foreground">Loading legacy facts...</p> : (
+          <div className="space-y-3">
+            {doYouKnows.items.map((item) => (
+              <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+                <Checkbox
+                  checked={doYouKnowSelection.selected.includes(item.id)}
+                  onCheckedChange={() => doYouKnowSelection.toggle(item.id)}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{item.title}</span>
+                  {item.categoryTag && <span className="block text-xs text-muted-foreground">{item.categoryTag}</span>}
+                  <span className="mt-1 block text-sm">{item.fact}</span>
+                  {item.advice && <span className="mt-1 block text-xs text-muted-foreground">Advice: {item.advice}</span>}
+                </span>
+              </label>
+            ))}
+            {!doYouKnows.items.length && <p className="text-sm text-muted-foreground">No unimported facts match this search.</p>}
+            <Pager page={doYouKnowPage} total={doYouKnows.total} onChange={setDoYouKnowPage} />
           </div>
         )}
       </SectionCard>

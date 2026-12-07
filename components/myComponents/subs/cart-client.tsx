@@ -206,6 +206,11 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
   const hasSavedCart = Boolean(savedCartMeta?.cartId);
   const showCheckoutButton = items.length > 0 && (!hasSavedCart || !isCartUnchanged);
   const showPaymentButtons = items.length > 0 && hasSavedCart && isCartUnchanged;
+  const hasUnpricedProduct = items.some((item: any) => {
+    if (item.isSpecial || item.id?.startsWith("special-")) return false;
+    const price = Number(item.price);
+    return !Number.isFinite(price) || price <= 0;
+  });
 
   const role = user?.role || "customer";
   const markup = PRICE_MARKUPS[role as keyof typeof PRICE_MARKUPS] || 1.3;
@@ -303,6 +308,10 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     }
     if (!selectedAddressId) {
       toast.error("Please select a delivery address");
+      return;
+    }
+    if (hasUnpricedProduct) {
+      toast.error("Remove products without a price before checkout.");
       return;
     }
 
@@ -644,12 +653,18 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
            )}
 
           {/* Buttons Block */}
+          {hasUnpricedProduct && (
+            <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs font-semibold text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              Remove products without a price before checkout. They cannot be paid for until the store sets a price.
+            </div>
+          )}
           {user?.id !== 'nil' && !isCheckingOut && (
             <div className="space-y-2">
               {showCheckoutButton && (
                 <Button 
                   className="w-full h-11 rounded-xl font-black shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all gap-2"
-                  disabled={!selectedAddressId || !termsAccepted}
+                  disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
                   onClick={() => handlePaymentMethod(null)}
                 >
                     <LayoutList className="w-4 h-4" />
@@ -662,7 +677,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                   <div className="grid grid-cols-2 gap-2">
                     <Button 
                       className="w-full h-10 rounded-xl font-black border-2 border-primary/20 hover:bg-primary/5 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted}
+                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
                       onClick={() => handlePaymentMethod('monnify')}
                       variant="outline"
                     >
@@ -672,7 +687,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
 
                     <Button 
                       className="w-full h-10 rounded-xl font-black border-2 border-primary/20 hover:bg-primary/5 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted}
+                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
                       onClick={() => handlePaymentMethod('manual')}
                       variant="outline"
                     >
@@ -684,7 +699,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                   {user.role === 'admin' && (
                     <Button 
                       className="w-full h-10 rounded-xl font-black border-dashed border-2 border-amber-500 text-amber-600 hover:bg-amber-100 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted}
+                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
                       onClick={handleAdminTest}
                       variant="outline"
                     >

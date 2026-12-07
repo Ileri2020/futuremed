@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/sheet";
 import ProductForm from "@/prisma/forms/ProductForm";
 import axios from "axios";
+import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 
 type ProductCardProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -63,6 +64,7 @@ export function ProductCard({
   const [isHovered, setIsHovered] = React.useState(false);
   const [isAddingToCart, setIsAddingToCart] = React.useState(false);
   const [isInWishlist, setIsInWishlist] = React.useState(false);
+  const hasBasePrice = Number.isFinite(Number(product?.price)) && Number(product.price) > 0;
 
   React.useEffect(() => {
     if (product?.id) {
@@ -78,6 +80,10 @@ export function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!hasBasePrice) {
+      toast.error("This product cannot be purchased until a price is set.");
+      return;
+    }
     if (onAddToCart) {
       setIsAddingToCart(true);
       setTimeout(() => {
@@ -132,7 +138,7 @@ export function ProductCard({
   const currentPrice = getProductPrice(product, user?.role);
   const inStock = typeof product.inStock === 'boolean' ? product.inStock : isProductInStock(product);
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
-  const image = product?.images?.[0] || "/placeholder.png";
+  const image = product?.images?.[0] || "/futuremed-icon.svg";
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
@@ -309,9 +315,10 @@ export function ProductCard({
               orientation === "horizontal" ? "w-[40%] md:w-full" : "w-full"
             )}
           >
-            <img
+            <AppLogoFallbackImage
               alt={product?.name || "Product"}
               src={image}
+              fallbackSrc="/futuremed-icon.svg"
               className={cn(
                 "object-cover w-full h-full transition-transform duration-300 ease-in-out",
                 isHovered ? "scale-105" : "scale-100"
@@ -408,7 +415,7 @@ export function ProductCard({
                   <div className="w-full flex gap-2">
                     <Button
                       className="flex-1 gap-2 transition-all"
-                      disabled={isAddingToCart}
+                      disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
                       onClick={(e) => {
                         if (isControlled) {
                           e.preventDefault();
@@ -431,7 +438,7 @@ export function ProductCard({
                           ) : (
                             <ShoppingCart className="h-4 w-4" />
                           )}
-                          Add to Cart
+                          {hasBasePrice ? "Add to Cart" : "Price unavailable"}
                         </>
                       )}
                     </Button>
@@ -451,7 +458,7 @@ export function ProductCard({
                       isAddingToCart && "opacity-70",
                       isControlled && "bg-accent hover:bg-accent/90"
                     )}
-                    disabled={isAddingToCart}
+                    disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
                     onClick={(e) => {
                       if (isControlled) {
                         e.preventDefault();
@@ -474,7 +481,7 @@ export function ProductCard({
                         ) : (
                           <ShoppingCart className="h-4 w-4" />
                         )}
-                        Add to Cart
+                        {hasBasePrice ? "Add to Cart" : "Price unavailable"}
                       </>
                     )}
                   </Button>
@@ -497,7 +504,8 @@ export function ProductCard({
                   </div>
                   <Button
                     className="h-8 w-8 rounded-full"
-                    disabled={isAddingToCart}
+                    disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
+                    title={!isControlled && !hasBasePrice ? "Price unavailable" : "Add to cart"}
                     onClick={(e) => {
                       if (isControlled) {
                         e.preventDefault();
