@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getLegacyPrisma } from "@/lib/legacy-prisma";
+import { getWalkInCustomerId } from "@/lib/store-sales";
 
 export const runtime = "nodejs";
 
@@ -867,75 +868,83 @@ async function importShopkiteCsv(req: NextRequest) {
 
       if (!categoryId) throw new Error("Shopkite Inventory category could not be resolved.");
 
-      let product = row.barcode
+      const matchedProduct = row.barcode
         ? productsByBarcode.get(row.barcode)
         : productsByNameAndSize.get(getNameAndSizeKey(row.name, row.size));
-      if (!product) {
-        product = await prisma.product.create({
+      const product = await prisma.$transaction(async (transaction) => {
+        await transaction.shopkiteImport.create({
           data: {
-            name: row.name,
-            inventorySize: row.size || undefined,
-            barcode: row.barcode || undefined,
-            minimumQuantity: row.minimumQuantity,
-            categoryId,
-            activeIngredientIds: [],
-            for: [],
-            price: importPrices ? row.sellingPrice ?? 0 : 0,
-            healthConcernIds: [],
-            images: [],
+            sourceKey: row.sourceKey,
+            sourceRowNumber: row.rowNumber,
+            sourceData: row.sourceData,
+            ...(row.sourceCreatedAt ? { sourceCreatedAt: row.sourceCreatedAt } : {}),
+            ...(row.sourceUpdatedAt ? { sourceUpdatedAt: row.sourceUpdatedAt } : {}),
+          },
+        });
+        const savedProduct = matchedProduct
+          ? await transaction.product.update({
+              where: { id: matchedProduct.id },
+              data: {
+                inventorySize: row.size || matchedProduct.inventorySize || undefined,
+                barcode: row.barcode || matchedProduct.barcode || undefined,
+                minimumQuantity: row.minimumQuantity,
+                ...(importPrices && row.sellingPrice !== null ? { price: row.sellingPrice } : {}),
+              },
+            })
+          : await transaction.product.create({
+              data: {
+                name: row.name,
+                inventorySize: row.size || undefined,
+                barcode: row.barcode || undefined,
+                minimumQuantity: row.minimumQuantity,
+                categoryId,
+                activeIngredientIds: [],
+                for: [],
+                price: importPrices ? row.sellingPrice ?? 0 : 0,
+                healthConcernIds: [],
+                images: [],
+                ...(row.sourceCreatedAt ? { createdAt: row.sourceCreatedAt } : {}),
+                ...(row.sourceUpdatedAt ? { updatedAt: row.sourceUpdatedAt } : {}),
+              },
+            });
+        await transaction.stock.create({
+          data: {
+            productId: savedProduct.id,
+            addedQuantity: row.quantity,
+            expiry: row.expiry || undefined,
+            ...(importPrices && row.cost !== null
+              ? { costPrice: row.cost, costPerProduct: Math.round(row.cost) }
+              : {}),
+            ...(importPrices && row.sellingPrice !== null
+              ? { pricePerProduct: Math.round(row.sellingPrice) }
+              : {}),
             ...(row.sourceCreatedAt ? { createdAt: row.sourceCreatedAt } : {}),
             ...(row.sourceUpdatedAt ? { updatedAt: row.sourceUpdatedAt } : {}),
           },
         });
-        if (product.barcode && !productsByBarcode.has(product.barcode)) {
-          productsByBarcode.set(product.barcode, product);
-        }
-        const key = getNameAndSizeKey(product.name, product.inventorySize);
-        if (!productsByNameAndSize.has(key)) productsByNameAndSize.set(key, product);
-      } else {
-        product = await prisma.product.update({
-          where: { id: product.id },
-          data: {
-            inventorySize: row.size || product.inventorySize || undefined,
-            barcode: row.barcode || product.barcode || undefined,
-            minimumQuantity: row.minimumQuantity,
-            ...(importPrices && row.sellingPrice !== null ? { price: row.sellingPrice } : {}),
-          },
+        await transaction.shopkiteImport.update({
+          where: { sourceKey: row.sourceKey },
+          data: { productId: savedProduct.id },
         });
-        if (product.barcode && !productsByBarcode.has(product.barcode)) {
-          productsByBarcode.set(product.barcode, product);
-        }
-        const key = getNameAndSizeKey(product.name, product.inventorySize);
-        if (!productsByNameAndSize.has(key)) productsByNameAndSize.set(key, product);
+        return savedProduct;
+      });
+      if (product.barcode && !productsByBarcode.has(product.barcode)) {
+        productsByBarcode.set(product.barcode, product);
       }
-
-      await prisma.stock.create({
-        data: {
-          productId: product.id,
-          addedQuantity: row.quantity,
-          expiry: row.expiry || undefined,
-          ...(importPrices && row.cost !== null
-            ? { costPrice: row.cost, costPerProduct: Math.round(row.cost) }
-            : {}),
-          ...(importPrices && row.sellingPrice !== null
-            ? { pricePerProduct: Math.round(row.sellingPrice) }
-            : {}),
-          ...(row.sourceCreatedAt ? { createdAt: row.sourceCreatedAt } : {}),
-          ...(row.sourceUpdatedAt ? { updatedAt: row.sourceUpdatedAt } : {}),
-        },
-      });
-      await prisma.shopkiteImport.create({
-        data: {
-          sourceKey: row.sourceKey,
-          productId: product.id,
-          sourceRowNumber: row.rowNumber,
-          sourceData: row.sourceData,
-          ...(row.sourceCreatedAt ? { sourceCreatedAt: row.sourceCreatedAt } : {}),
-          ...(row.sourceUpdatedAt ? { sourceUpdatedAt: row.sourceUpdatedAt } : {}),
-        },
-      });
+      const key = getNameAndSizeKey(product.name, product.inventorySize);
+      if (!productsByNameAndSize.has(key)) productsByNameAndSize.set(key, product);
       imported += 1;
     } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const duplicate = await prisma.shopkiteImport.findUnique({
+          where: { sourceKey: row.sourceKey },
+          select: { id: true },
+        });
+        if (duplicate) {
+          skipped += 1;
+          continue;
+        }
+      }
       errors.push(
         `Row ${row.rowNumber}: ${error instanceof Error ? error.message : "import failed."}`
       );
@@ -951,6 +960,185 @@ async function importShopkiteCsv(req: NextRequest) {
     pricesImported: importPrices,
     sourceCreatedDatesAvailable: Boolean(createdHeader),
     sourceModifiedDatesAvailable: Boolean(updatedHeader),
+  });
+}
+
+async function importShopkiteSalesCsv(req: NextRequest) {
+  const formData = await req.formData();
+  const file = formData.get("file");
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: "Select a Shopkite sales CSV file to import." }, { status: 400 });
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    return NextResponse.json({ error: "CSV files must be 10 MB or smaller." }, { status: 413 });
+  }
+
+  const parsed = Papa.parse<Record<string, string>>(await file.text(), {
+    header: true,
+    skipEmptyLines: "greedy",
+  });
+  if (parsed.errors.length) {
+    return NextResponse.json(
+      { error: "Could not parse the sales CSV.", details: parsed.errors.slice(0, 5).map((error) => error.message) },
+      { status: 400 }
+    );
+  }
+  if (!parsed.data.length || parsed.data.length > 10000) {
+    return NextResponse.json({ error: "The CSV must contain between 1 and 10,000 sale rows." }, { status: 400 });
+  }
+
+  const headers = new Map(
+    Object.keys(parsed.data[0] || {}).map((key) => [key.replace(/^\uFEFF/, "").trim().toLowerCase(), key])
+  );
+  const requiredHeaders = [
+    "receipt no.",
+    "product name",
+    "quantity",
+    "total amount sold",
+    "type of sale",
+    "customers name",
+    "product category",
+    "time of sale",
+  ];
+  const missingHeaders = requiredHeaders.filter((header) => !headers.has(header));
+  if (missingHeaders.length) {
+    return NextResponse.json(
+      { error: `Sales CSV is missing required columns: ${missingHeaders.join(", ")}.` },
+      { status: 400 }
+    );
+  }
+
+  const validationErrors: string[] = [];
+  const salesRows = parsed.data.map((sourceRow, index) => {
+    const rowNumber = index + 2;
+    const value = (header: string) => String(sourceRow[headers.get(header)!] ?? "").trim();
+    const receiptNo = value("receipt no.");
+    const productName = value("product name");
+    const totalValue = value("total amount sold");
+    const saleType = value("type of sale");
+    const customerName = value("customers name");
+    const category = value("product category");
+    const timeOfSale = value("time of sale");
+    let quantity = 0;
+    let total = 0;
+    let saleDate: Date | null = null;
+    try {
+      if (!receiptNo || !productName) throw new Error(`Row ${rowNumber}: receipt number and product name are required.`);
+      quantity = parseCsvNumber(value("quantity"), "quantity", rowNumber)!;
+      if (!totalValue) throw new Error(`Row ${rowNumber}: total amount sold is required.`);
+      total = parseCsvNumber(totalValue, "total amount sold", rowNumber)!;
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        throw new Error(`Row ${rowNumber}: quantity must be a positive whole number.`);
+      }
+      saleDate = parseCsvDate(timeOfSale, rowNumber, "time of sale");
+      if (!saleDate) throw new Error(`Row ${rowNumber}: time of sale is required.`);
+    } catch (error) {
+      validationErrors.push(error instanceof Error ? error.message : `Row ${rowNumber}: invalid data.`);
+    }
+
+    return {
+      rowNumber,
+      receiptNo,
+      productName,
+      quantity,
+      total,
+      saleType,
+      customerName,
+      category,
+      saleDate,
+      sourceData: Object.fromEntries(
+        Object.entries(sourceRow).map(([key, rawValue]) => [key, String(rawValue ?? "")])
+      ),
+    };
+  });
+
+  if (validationErrors.length) {
+    return NextResponse.json(
+      { error: "Sales CSV validation failed; no sales were imported.", details: validationErrors.slice(0, 50), invalidRows: validationErrors.length },
+      { status: 400 }
+    );
+  }
+
+  const salesByReceipt = new Map<string, typeof salesRows>();
+  for (const row of salesRows) {
+    const receiptKey = `${row.receiptNo.trim().toLowerCase()}\u0000${row.saleDate!.toISOString()}`;
+    salesByReceipt.set(receiptKey, [...(salesByReceipt.get(receiptKey) || []), row]);
+  }
+  const receiptGroups = Array.from(salesByReceipt, ([key, rows]) => ({
+    key,
+    rows,
+    localSyncId: `shopkite-sale-${createHash("sha256").update(key).digest("hex")}`,
+  }));
+  const existingCarts = await prisma.cart.findMany({
+    where: { localSyncId: { in: receiptGroups.map((group) => group.localSyncId) } },
+    select: { localSyncId: true },
+  });
+  const existingSyncIds = new Set(existingCarts.map((cart) => cart.localSyncId).filter(Boolean));
+  const pendingGroups = receiptGroups.filter((group) => !existingSyncIds.has(group.localSyncId));
+  const products = pendingGroups.length
+    ? await prisma.product.findMany({ select: { id: true, name: true } })
+    : [];
+  const productsByName = new Map<string, typeof products>();
+  for (const product of products) {
+    const key = product.name.trim().replace(/\s+/g, " ").toLowerCase();
+    productsByName.set(key, [...(productsByName.get(key) || []), product]);
+  }
+  const userId = pendingGroups.length ? await getWalkInCustomerId() : null;
+  let imported = 0;
+  let skipped = existingSyncIds.size;
+  const errors: string[] = [];
+
+  for (const group of pendingGroups) {
+    try {
+      const items = group.rows.map((row) => {
+        const key = row.productName.trim().replace(/\s+/g, " ").toLowerCase();
+        const matches = productsByName.get(key) || [];
+        const product = matches.length === 1 ? matches[0] : null;
+        const unitPrice = row.total / row.quantity;
+        return {
+          productId: product?.id,
+          customName: row.productName,
+          quantity: row.quantity,
+          unitPrice,
+          customPrice: unitPrice,
+          total: row.total,
+          inventoryDetails: row.sourceData,
+        };
+      });
+      const total = items.reduce((sum, item) => sum + item.total, 0);
+      await prisma.cart.create({
+        data: {
+          userId: userId!,
+          total,
+          status: "paid",
+          channel: "store",
+          customerName: group.rows.find((row) => row.customerName)?.customerName || undefined,
+          saleDate: group.rows[0].saleDate!,
+          paymentMethod: `Shopkite import (${group.rows[0].saleType || "sale"})`,
+          localSyncId: group.localSyncId,
+          products: { create: items },
+        },
+      });
+      imported += 1;
+    } catch (error) {
+      errors.push(
+        `Receipt ${group.rows[0].receiptNo}: ${error instanceof Error ? error.message : "sale import failed."}`
+      );
+    }
+  }
+
+  return NextResponse.json({
+    success: errors.length === 0,
+    imported,
+    skipped,
+    receipts: receiptGroups.length,
+    unmatchedProducts: pendingGroups
+      .flatMap((group) => group.rows)
+      .filter((row) => (productsByName.get(row.productName.trim().replace(/\s+/g, " ").toLowerCase()) || []).length !== 1)
+      .map((row) => row.productName)
+      .filter((name, index, names) => names.indexOf(name) === index)
+      .slice(0, 50),
+    errors,
   });
 }
 
@@ -977,9 +1165,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    if (req.nextUrl.searchParams.get("section") === "shopkite") {
+    const section = req.nextUrl.searchParams.get("section");
+    if (section === "shopkite") {
       return await importShopkiteCsv(req);
     }
+    if (section === "shopkite-sales") return await importShopkiteSalesCsv(req);
 
     const body = await req.json();
     const action = typeof body?.action === "string" ? body.action : "";

@@ -495,6 +495,8 @@ export default function DatabaseMigrationWorkspace() {
   const [shopkiteFile, setShopkiteFile] = useState<File | null>(null);
   const [importPrices, setImportPrices] = useState(false);
   const [shopkiteBusy, setShopkiteBusy] = useState(false);
+  const [shopkiteSalesFile, setShopkiteSalesFile] = useState<File | null>(null);
+  const [shopkiteSalesBusy, setShopkiteSalesBusy] = useState(false);
   const [linkQuery, setLinkQuery] = useState("");
   const [linkSearchQuery, setLinkSearchQuery] = useState("");
   const [linkSimilarityThreshold, setLinkSimilarityThreshold] = useState(40);
@@ -584,6 +586,36 @@ export default function DatabaseMigrationWorkspace() {
       toast.error(error instanceof Error ? error.message : "Shopkite inventory import failed.");
     } finally {
       setShopkiteBusy(false);
+    }
+  };
+
+  const importShopkiteSales = async () => {
+    if (!shopkiteSalesFile) {
+      toast.error("Choose a Shopkite sales CSV first.");
+      return;
+    }
+    setShopkiteSalesBusy(true);
+    try {
+      const data = new FormData();
+      data.set("file", shopkiteSalesFile);
+      const response = await fetch("/api/admin/database-migration?section=shopkite-sales", {
+        method: "POST",
+        body: data,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.error || "Shopkite sales import failed.");
+      toast.success(`Imported ${result.imported} receipts; skipped ${result.skipped} already imported receipts.`);
+      if (result.unmatchedProducts?.length) {
+        toast.warning(
+          `Some sale lines were saved by product name but could not be linked to a unique catalog product: ${result.unmatchedProducts.slice(0, 5).join(", ")}${result.unmatchedProducts.length > 5 ? "…" : ""}`
+        );
+      }
+      if (result.errors?.length) toast.error(result.errors.slice(0, 3).join(" "));
+      setShopkiteSalesFile(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Shopkite sales import failed.");
+    } finally {
+      setShopkiteSalesBusy(false);
     }
   };
 
@@ -695,6 +727,7 @@ export default function DatabaseMigrationWorkspace() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="shopkite">Shopkite inventory migration</SelectItem>
+            <SelectItem value="shopkiteSales">Shopkite sales records import</SelectItem>
             <SelectItem value="linkage">Products linkage</SelectItem>
             <SelectItem value="products">Products import</SelectItem>
             <SelectItem value="categories">Categories import</SelectItem>
@@ -732,6 +765,33 @@ export default function DatabaseMigrationWorkspace() {
         </p>
         <p className="rounded-lg border border-accent/20 bg-accent/5 p-3 text-xs leading-relaxed text-muted-foreground">
           Imported products are assigned to the <strong>Shopkite Inventory</strong> category. The Products linkage section uses that category to find products missing images or descriptions and match them with the previous database.
+        </p>
+      </SectionCard>
+      )}
+
+      {selectedSection === "shopkiteSales" && (
+      <SectionCard
+        title="Shopkite sales records import"
+        description="Import Shopkite sale records as paid in-store sales, grouped by receipt and sale time. Existing sales are deduplicated by receipt and timestamp, so uploading the same report again will not add them twice."
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Input
+            type="file"
+            accept=".csv,text/csv"
+            aria-label="Shopkite exported sale records CSV"
+            onChange={(event) => setShopkiteSalesFile(event.target.files?.[0] || null)}
+          />
+          <Button type="button" disabled={!shopkiteSalesFile || shopkiteSalesBusy} onClick={importShopkiteSales}>
+            {shopkiteSalesBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            Import sales
+          </Button>
+        </div>
+        {shopkiteSalesFile && <p className="text-sm text-muted-foreground">Selected: {shopkiteSalesFile.name}</p>}
+        <p className="text-xs text-muted-foreground">
+          Sale totals, quantities, receipt numbers, customer names, categories, sale types, and timestamps are retained. Sale lines are linked only when a unique product name match exists; unmatched or ambiguous lines are still recorded by name and reported after import.
+        </p>
+        <p className="text-xs text-muted-foreground">
+          The inventory CSV importer also skips previously imported rows using stable row fingerprints, so re-uploading either Shopkite document does not create duplicate inventory or sales records.
         </p>
       </SectionCard>
       )}
