@@ -70,6 +70,7 @@ export function Tables({
   rows,
   onRowsChange,
   autocomplete,
+  restrictToOptions,
   showTotals = false,
   minWidth = "1100px",
   fixedLayout = false,
@@ -394,7 +395,30 @@ export function Tables({
                                 [rowIndex]: false,
                               }))
                             }
-                            window.setTimeout(() => setActiveSuggestion(null), 150)
+                            window.setTimeout(() => {
+                              setActiveSuggestion(null)
+                              const columnOptions = autocomplete?.[column.key] ?? []
+                              if (
+                                !readOnly &&
+                                !column.readOnly &&
+                                restrictToOptions?.includes(column.key) &&
+                                columnOptions.length > 0 &&
+                                displayValue.trim() !== ""
+                              ) {
+                                const match = columnOptions.find((option) => {
+                                  const optVal = typeof option === "string" ? option : option.value
+                                  return optVal.trim().toLowerCase() === displayValue.trim().toLowerCase()
+                                })
+                                if (match) {
+                                  const exactVal = typeof match === "string" ? match : match.value
+                                  if (exactVal !== displayValue) {
+                                    handleCellChange(rowIndex, column, exactVal)
+                                  }
+                                } else {
+                                  handleCellChange(rowIndex, column, "")
+                                }
+                              }
+                            }, 150)
                           }}
                         />
                         {isCurrentSuggestionActive && filteredSuggestions.length > 0 ? (

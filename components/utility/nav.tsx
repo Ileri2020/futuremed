@@ -43,7 +43,7 @@ const adminAnalyticsLinks = [
 const Nav = () => {
   const { data: session } = useSession();
   const pathname = usePathname();        
-  const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff")
+  const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff")
   const isAdmin = session?.user?.role === "admin"
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
@@ -53,7 +53,7 @@ const Nav = () => {
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
   const overflowLinks = navigationLinks.slice(maxVisibleLinks)
-  const isLinkActive = (path: string) => pathname === path || (path === "/stock" && pathname.startsWith("/stock/")) || (path === "/sales" && pathname.startsWith("/sales/")) || (path === "/count" && pathname.startsWith("/count/")) || (path === "/expenses" && pathname.startsWith("/expenses")) || (path === "/vitals" && pathname.startsWith("/vitals")) || (path === "/staff" && pathname.startsWith("/staff"))
+  const isLinkActive = (path: string) => pathname === path || (path === "/stock" && pathname.startsWith("/stock/")) || (path === "/sales" && (pathname.startsWith("/sales/") || pathname.startsWith("/multisales"))) || (path === "/count" && pathname.startsWith("/count/")) || (path === "/expenses" && pathname.startsWith("/expenses")) || (path === "/vitals" && pathname.startsWith("/vitals")) || (path === "/staff" && pathname.startsWith("/staff"))
   return (
     <nav className="flex items-center gap-6 text-xl">
       <TooltipProvider>

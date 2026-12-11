@@ -31,7 +31,7 @@ const Navbar = (): JSX.Element => {
   const { setUser, user } = useAppContext();
   const { data: session, status, update } = useSession();
   const pathname = usePathname();
-  const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/count") || pathname.startsWith("/expenses");
+  const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses");
   const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
   const accountImage = session?.user?.avatarUrl || session?.user?.image || user?.avatarUrl || user?.image;
   const showAccountAvatar = status === "authenticated" && user?.id !== "nil" && typeof accountImage === "string" && accountImage.trim().length > 0;

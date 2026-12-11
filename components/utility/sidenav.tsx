@@ -42,7 +42,7 @@ const Sidenav = () => {
     const { user, setUser } = useAppContext();
     const { data: session } = useSession();
     const pathname = usePathname();
-    const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff");
+    const inventoryMode = pathname.startsWith("/inventory/") || pathname.startsWith("/stock/") || pathname.startsWith("/sales/") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses") || pathname === "/stock" || pathname === "/sales" || pathname.startsWith("/vitals") || pathname.startsWith("/staff");
     const isAdmin = session?.user?.role === "admin";
     const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff";
     const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff";

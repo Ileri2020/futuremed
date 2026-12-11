@@ -12,7 +12,7 @@ export function Footer({ className }: { className?: string }) {
   const pathname = usePathname();
   const [categories, setCategories] = React.useState<{ id: string, name: string }[]>([]);
 
-  const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/expenses");
+  const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/multisales") || pathname.startsWith("/expenses");
 
   React.useEffect(() => {
     if (inventoryMode) return;
