@@ -13,7 +13,7 @@ import { SessionProvider } from "next-auth/react"
 import { usersession } from "@/session";
 import { Session } from "next-auth";
 import { LoginPopup } from "@/components/myComponents/subs/LoginPopup";
-import { name } from "@/data/env";
+import { appLogoUrl, name } from "@/data/env";
 
 // import {Roboto} from "next/font/google"
 
@@ -36,9 +36,9 @@ export const metadata: Metadata = {
   title: name,
   description: "Your one stop shop for health needs",
   icons: {
-    icon: [{ url: "/futuremed-icon.svg", type: "image/svg+xml" }],
-    shortcut: "/futuremed-icon.svg",
-    apple: "/futuremed-icon.svg",
+    icon: [{ url: appLogoUrl, type: "image/svg+xml" }],
+    shortcut: appLogoUrl,
+    apple: appLogoUrl,
   },
 };
 

@@ -15,6 +15,7 @@ import { InlinePriceFeedback } from "@/components/myComponents/subs/priceFeedbac
 import { useAppContext } from "@/hooks/useAppContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { toast } from "sonner";
+import { appLogoUrl, pharmacyWhatsappNumber } from "@/data/env";
 import {
   Dialog,
   DialogContent,
@@ -138,7 +139,7 @@ export function ProductCard({
   const currentPrice = getProductPrice(product, user?.role);
   const inStock = typeof product.inStock === 'boolean' ? product.inStock : isProductInStock(product);
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
-  const image = product?.images?.[0] || "/futuremed-icon.svg";
+  const image = product?.images?.[0] || appLogoUrl;
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
@@ -150,7 +151,7 @@ export function ProductCard({
   const displayPrice = firstBulk ? firstBulk.price * markup : currentPrice;
   const displayLabel = firstBulk ? `/${firstBulk.name}` : "";
 
-  const whatsappNumber = "2348000000000"; // Replace with real company number
+  const whatsappNumber = pharmacyWhatsappNumber;
   const speakToRepUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'm interested in the controlled medicine: ${product.name}. Please guide me on how to proceed.`)}`;
 
   // Rating Logic
@@ -318,7 +319,7 @@ export function ProductCard({
             <AppLogoFallbackImage
               alt={product?.name || "Product"}
               src={image}
-              fallbackSrc="/futuremed-icon.svg"
+              fallbackSrc={appLogoUrl}
               className={cn(
                 "object-cover w-full h-full transition-transform duration-300 ease-in-out",
                 isHovered ? "scale-105" : "scale-100"

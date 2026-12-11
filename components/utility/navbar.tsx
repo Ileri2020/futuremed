@@ -24,7 +24,7 @@ import { useAppContext } from "@/hooks/useAppContext";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { initializeAffiliateTracking } from "@/lib/affiliate-tracking";
-import { name } from "@/data/env";
+import { appLogoUrl, name } from "@/data/env";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const Navbar = (): JSX.Element => {
@@ -32,7 +32,7 @@ const Navbar = (): JSX.Element => {
   const { data: session, status, update } = useSession();
   const pathname = usePathname();
   const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/multisales") || pathname.startsWith("/count") || pathname.startsWith("/expenses");
-  const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/") || pathname === "/supermarket" || pathname.startsWith("/supermarket/");
+  const showSearch = pathname === "/" || pathname === "/store" || pathname.startsWith("/store/");
   const accountImage = session?.user?.avatarUrl || session?.user?.image || user?.avatarUrl || user?.image;
   const showAccountAvatar = status === "authenticated" && user?.id !== "nil" && typeof accountImage === "string" && accountImage.trim().length > 0;
   const brandWord = name.split(" ")[0] || name;
@@ -62,7 +62,7 @@ const Navbar = (): JSX.Element => {
             className="flex flex-1 md:flex-none max-h-[43px] md:max-h-[50px] overflow-clip justify-center items-center py-2 gap-1.5 sm:gap-2"
           >
             <Image
-              src="/futuremed-icon.svg"
+              src={appLogoUrl}
               alt={name}
               width={40}
               height={40}

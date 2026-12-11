@@ -14,7 +14,7 @@ import { SnapPrescription } from "../myComponents/subs/SnapPrescription";
 import { useAppContext } from "@/hooks/useAppContext";
 import { signOut, useSession } from "next-auth/react";
 import { Login, Signup } from "../myComponents/subs";
-import { name } from "@/data/env";
+import { appLogoUrl, name } from "@/data/env";
 
 const inventoryLinks = [
     { path: "/stock", name: "Stock", title: "Stock", icon: Package },
@@ -83,7 +83,7 @@ const Sidenav = () => {
                     />
                     <SheetTitle className="relative z-10 flex items-center gap-2.5 text-left text-2xl font-black text-primary tracking-tighter italic">
                         <img
-                            src="/futuremed-icon.svg"
+                            src={appLogoUrl}
                             alt={name}
                             width={32}
                             height={32}
@@ -121,7 +121,7 @@ const Sidenav = () => {
                         <nav className="relative z-10 flex flex-col gap-1">
                             {navigationLinks.map((link, index) => (
                                 (() => {
-                                    const isActive = pathname === link.path || (link.path === "/stock" && pathname.startsWith("/stock/")) || (link.path === "/sales" && pathname.startsWith("/sales/")) || (link.path === "/count" && pathname.startsWith("/count/")) || (link.path === "/expenses" && pathname.startsWith("/expenses")) || (link.path === "/vitals" && pathname.startsWith("/vitals")) || (link.path === "/staff" && pathname.startsWith("/staff"));
+                                    const isActive = pathname === link.path || (link.path === "/stock" && pathname.startsWith("/stock/")) || (link.path === "/sales" && (pathname.startsWith("/sales/") || pathname.startsWith("/multisales"))) || (link.path === "/count" && pathname.startsWith("/count/")) || (link.path === "/expenses" && pathname.startsWith("/expenses")) || (link.path === "/vitals" && pathname.startsWith("/vitals")) || (link.path === "/staff" && pathname.startsWith("/staff"));
                                     return (
                                 <Link 
                                     href={link.path} 

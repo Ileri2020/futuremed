@@ -22,6 +22,7 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import { appLogoUrl } from "@/data/env";
 
 // Fetch categories from backend
 async function getCategories() {
@@ -31,7 +32,7 @@ async function getCategories() {
   return categories.map((cat: any) => {
     // Collect up to 3 images from related products
     const productImages = cat.products?.flatMap((p: any) => p.images).slice(0, 3) || [];
-    const images = productImages.length > 0 ? productImages : [cat.image || "/logo.png"];
+    const images = productImages.length > 0 ? productImages : [cat.image || appLogoUrl];
     
     return {
       id: cat.id,

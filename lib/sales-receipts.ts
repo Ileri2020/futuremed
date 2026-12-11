@@ -1,4 +1,4 @@
-import { appDisplayDomain, appUrl, name } from "@/data/env"
+import { appDisplayDomain, appLogoUrl, appUrl, name, pharmacyAddress, pharmacyPhoneNumbers } from "@/data/env"
 
 export type SalesReceiptLine = {
   productName: string
@@ -48,7 +48,7 @@ const createReceiptPrintDocument = (receipts: SalesReceipt[], logoUrl: string) =
   const received = Math.max(0, receipt.cashPaid + receipt.posPayment - receipt.change)
   const balance = Math.max(0, receipt.total - received)
   return `<article class="receipt">
-    <header class="brand"><img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}"><p class="tagline">Pharmacy · Sales receipt</p><p>Ifelodun Bus Stop, Igbokuta Road</p><p>Tel: 08067239228 · 09159814350</p><p><a href="${escapeHtml(appUrl)}">${escapeHtml(appDisplayDomain)}</a></p></header>
+    <header class="brand"><img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}"><p class="tagline">Pharmacy · Sales receipt</p><p>${escapeHtml(pharmacyAddress)}</p><p>Tel: ${escapeHtml(pharmacyPhoneNumbers.map((phone) => phone.display).join(" · "))}</p><p><a href="${escapeHtml(appUrl)}">${escapeHtml(appDisplayDomain)}</a></p></header>
     <section class="meta"><div><span class="muted">Receipt</span><strong>${escapeHtml(receipt.receiptNumber)}</strong></div><div><span class="muted">Date</span><strong>${escapeHtml(receipt.date)}</strong></div></section>
     <div class="customer"><span class="muted">Customer</span><strong>${escapeHtml(receipt.customerName || "Walk-in customer")}</strong></div>
     <table><thead><tr><th>Item</th><th>Price</th><th>Amount</th></tr></thead><tbody>${receipt.rows.map((row) => `<tr><td><span class="product">${escapeHtml(row.productName)}</span><span class="qty">${escapeHtml(row.quantity)}</span></td><td>${formatReceiptMoney(row.unitPrice)}</td><td>${formatReceiptMoney(row.total)}</td></tr>`).join("")}</tbody></table>
@@ -61,7 +61,7 @@ const createReceiptPrintDocument = (receipts: SalesReceipt[], logoUrl: string) =
 export const openSalesReceiptPrintWindow = (receipts: SalesReceipt[]) => {
   if (typeof window === "undefined" || receipts.length === 0) return false
 
-  const htmlContent = createReceiptPrintDocument(receipts, `${window.location.origin}/greenlogo.png`)
+  const htmlContent = createReceiptPrintDocument(receipts, new URL(appLogoUrl, window.location.origin).href)
 
   try {
     let iframe = document.getElementById("sales-receipt-print-frame") as HTMLIFrameElement | null

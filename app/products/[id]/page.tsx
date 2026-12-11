@@ -19,6 +19,7 @@ import { PriceFeedback } from "@/components/myComponents/subs/priceFeedback"
 import Similar from "@/components/myComponents/subs/similar"
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
+import { appLogoUrl, pharmacyWhatsappNumber } from "@/data/env";
 
 const Description = () => {
   const [product, setProduct] = useState<any>(null);
@@ -39,7 +40,7 @@ const Description = () => {
   const purchasePrice = Number(selectedBulk ? selectedBulk.price : product?.price);
   const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
-  const whatsappNumber = "2348000000000"; // Replace with real company number
+  const whatsappNumber = pharmacyWhatsappNumber;
   const speakToRepUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'm interested in the controlled medicine: ${product?.name}. Please guide me on how to proceed.`)}`;
   const whatsappOrderUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'd like to order: ${product?.name}`)}`;
 
@@ -179,7 +180,7 @@ const Description = () => {
         {/* Product Image */}
         <div className="relative aspect-square overflow-hidden rounded-3xl border bg-white p-8 shadow-sm">
           <img
-            src={product.images?.[0] || "/logo.png"}
+            src={product.images?.[0] || appLogoUrl}
             alt={product.name}
             className="h-full w-full object-contain"
           />

@@ -10,6 +10,7 @@ import { toast } from "sonner"
 import { HeartPulse, Loader2, MessageCircle, ShoppingCart } from "lucide-react"
 import { useAppContext } from "@/hooks/useAppContext"
 import { getProductPrice, formatPrice } from "@/lib/stock-pricing"
+import { appLogoUrl } from "@/data/env"
 
 const Description = () => {
   const [product, setProduct] = useState<any>(null);
@@ -121,7 +122,7 @@ const Description = () => {
         {/* Product Image */}
         <div className="relative aspect-square overflow-hidden rounded-3xl border bg-white p-8 shadow-sm">
           <img
-            src={product.images?.[0] || "/logo.png"}
+            src={product.images?.[0] || appLogoUrl}
             alt={product.name}
             className="h-full w-full object-contain"
           />

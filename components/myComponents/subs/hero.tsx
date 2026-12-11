@@ -5,7 +5,7 @@ import { Phone, MessageCircle, Clock, ShieldCheck, HeartPulse, Camera, ArrowRigh
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { name } from "@/data/env";
+import { appSymbolLogoUrl, name, pharmacyPhoneNumbers } from "@/data/env";
 import Image from "next/image";
 import landingimg from '@/public/pharmacist.png'
 import { RiseAndFadeText } from "./textctrl";
@@ -170,7 +170,7 @@ const Hero = () => {
 
       {/* Quick Action Floating Widget */}
       <div className="fixed left-6 bottom-24 z-50 flex flex-col gap-2">
-        <a href="tel:+2348188762448" className="bg-primary text-white p-3 rounded-full shadow-2xl hover:scale-110 transition-transform flex items-center gap-2 group">
+        <a href={`tel:${pharmacyPhoneNumbers[0].tel}`} className="bg-primary text-white p-3 rounded-full shadow-2xl hover:scale-110 transition-transform flex items-center gap-2 group">
           <Phone className="w-6 h-6" />
           <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 font-medium whitespace-nowrap">Call to Order</span>
         </a>
@@ -244,7 +244,7 @@ export const HeroBannerSection = () => {
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex h-20 w-20 p-1 shrink-0 items-center justify-center sm:h-20 sm:w-20 rounded-lg shadow-lg shadow-accent-green/70 bg-gradient-to-br from-transparent via-accent-yellow/10 to-accent-yellow/30 animate-pulse [animation-duration:2s]">
                 <Image
-                  src="/futuremed-pharmacy-symbol.svg"
+                  src={appSymbolLogoUrl}
                   alt=""
                   width={120}
                   height={120}

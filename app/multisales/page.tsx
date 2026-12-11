@@ -13,7 +13,7 @@ import { Tables, AutocompleteOption, TableColumn, TableRow } from "@/components/
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt, type SalesReceiptLine } from "@/lib/sales-receipts"
 import { GitMerge } from "lucide-react"
 import { toast } from "sonner"
-import { appDisplayDomain, appUrl, name } from "@/data/env"
+import { appDisplayDomain, appLogoUrl, appUrl, name, pharmacyAddress, pharmacyPhoneNumbers } from "@/data/env"
 
 const salesColumns: TableColumn[] = [
   { key: "sn", label: "S/N", type: "number", required: true, className: "w-10" },
@@ -659,7 +659,7 @@ const MultiSalesPage = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" asChild><Link href="/sales">Quick sales</Link></Button>
-          <Button variant="outline" onClick={() => router.push(`/sales/daily?date=${format(selectedDate, "yyyy-MM-dd")}`)}>Today&apos;s sales</Button>
+          <Button variant="outline" onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}>Today&apos;s sales</Button>
           <Dialog open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
             <DialogTrigger asChild>
               <Button variant="outline">View sales</Button>
@@ -869,10 +869,10 @@ const MultiSalesPage = () => {
             {pendingReceipts.map((receipt) => (
               <article key={receipt.receiptNumber} className="mx-auto max-w-md border bg-white p-3 text-slate-900 shadow-sm">
                 <header className="border-b border-dashed pb-2 text-center">
-                  <Image src="/greenlogo.png" alt={name} width={160} height={64} className="mx-auto mb-1 h-8 w-auto object-contain" />
+                  <Image src={appLogoUrl} alt={name} width={160} height={64} className="mx-auto mb-1 h-8 w-auto object-contain" />
                   <p className="text-[9px] uppercase tracking-[0.15em] text-slate-500">Pharmacy · Sales receipt</p>
-                  <p className="mt-1 text-[9px] text-slate-500">Ifelodun Bus Stop, Igbokuta Road</p>
-                  <p className="text-[9px] text-slate-500">Tel: 08067239228 · 09159814350</p>
+                  <p className="mt-1 text-[9px] text-slate-500">{pharmacyAddress}</p>
+                  <p className="text-[9px] text-slate-500">Tel: {pharmacyPhoneNumbers.map((phone) => phone.display).join(" · ")}</p>
                   <a href={appUrl} className="text-[9px] text-sky-700">{appDisplayDomain}</a>
                 </header>
                 <div className="my-2 flex justify-between gap-3 text-[10px]">

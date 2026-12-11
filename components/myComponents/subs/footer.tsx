@@ -67,7 +67,6 @@ export function Footer({ className }: { className?: string }) {
     { href: "/privacy", label: "Privacy" },
     { href: "/terms", label: "Terms" },
     { href: "/cookies", label: "Cookies" },
-    { href: "/sitemap", label: "Sitemap" },
   ];
 
   const columns = [

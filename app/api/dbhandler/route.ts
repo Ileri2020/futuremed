@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcrypt";
 import cloudinary from "cloudinary";
 import { auth } from "@/auth";
+import { appLogoUrl } from "@/data/env";
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -284,7 +285,7 @@ export async function GET(req: NextRequest) {
           ? doc.productIds.map((pid: any) => pid?.$oid || (typeof pid === "string" ? pid : "")).filter(Boolean)
           : [];
         const packProducts = orderedIds.map((pid) => productMap.get(pid)).filter(Boolean) as any[];
-        const fallbackImage = packProducts.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] || "/logo.png";
+        const fallbackImage = packProducts.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] || appLogoUrl;
 
         return {
           id: packId,

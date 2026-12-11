@@ -1,10 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
-import { Eye, EyeOff, Minus, Plus, Printer, RotateCcw, Save, Search, ShoppingCart, Trash2, X } from "lucide-react"
+import { Eye, EyeOff, Minus, Plus, Printer, RotateCcw, Save, ScanLine, Search, ShoppingCart, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -67,6 +67,7 @@ export default function QuickSalesPage() {
   const [viewRange, setViewRange] = useState<{ from?: Date; to?: Date }>({})
 
   const [productNames, setProductNames] = useState<string[]>([])
+  const [barcodeProductMap, setBarcodeProductMap] = useState<Map<string, string[]>>(() => new Map())
   const [stockPricing, setStockPricing] = useState<Record<string, CatalogPricing>>({})
   const [catalogPrices, setCatalogPrices] = useState<Record<string, number>>({})
   const [availabilityMap, setAvailabilityMap] = useState<Record<string, AvailabilityItem>>({})
@@ -74,6 +75,8 @@ export default function QuickSalesPage() {
   const [catalogLoaded, setCatalogLoaded] = useState(false)
 
   const [searchQuery, setSearchQuery] = useState("")
+  const [barcodeDialogOpen, setBarcodeDialogOpen] = useState(false)
+  const [barcodeValue, setBarcodeValue] = useState("")
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(0)
 
@@ -94,6 +97,7 @@ export default function QuickSalesPage() {
   const [savedReceiptNumber, setSavedReceiptNumber] = useState<string | null>(null)
   const isSubmittingRef = useRef(false)
   const blurTimeoutRef = useRef<number | null>(null)
+  const barcodeInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     try {
@@ -105,6 +109,12 @@ export default function QuickSalesPage() {
       // Ignore localStorage unavailability
     }
   }, [])
+
+  useEffect(() => {
+    if (!barcodeDialogOpen) return
+    const focusTimer = window.setTimeout(() => barcodeInputRef.current?.focus(), 0)
+    return () => window.clearTimeout(focusTimer)
+  }, [barcodeDialogOpen])
 
   useEffect(() => {
     let active = true
@@ -126,12 +136,18 @@ export default function QuickSalesPage() {
 
         const dbPriceMap: Record<string, number> = {}
         const dbNames: string[] = []
+        const dbBarcodeMap = new Map<string, string[]>()
         if (Array.isArray(productsJson)) {
-          productsJson.forEach((item: { name?: string; price?: number }) => {
+          productsJson.forEach((item: { name?: string; price?: number; barcode?: string | null }) => {
             const trimmed = String(item?.name || "").trim()
             if (trimmed) {
               dbNames.push(trimmed)
               dbPriceMap[trimmed] = Number(item?.price || 0)
+              const barcode = String(item?.barcode || "").trim()
+              if (barcode) {
+                const matches = dbBarcodeMap.get(barcode) ?? []
+                if (!matches.includes(trimmed)) dbBarcodeMap.set(barcode, [...matches, trimmed])
+              }
             }
           })
         }
@@ -152,6 +168,7 @@ export default function QuickSalesPage() {
         }
 
         setCatalogPrices(dbPriceMap)
+        setBarcodeProductMap(dbBarcodeMap)
         setStockPricing(catalogJson?.stockPricing && typeof catalogJson.stockPricing === "object" ? catalogJson.stockPricing : {})
         setProductNames(mergedUniqueNames)
         setAvailabilityMap(availLookup)
@@ -179,8 +196,8 @@ export default function QuickSalesPage() {
     return map
   }, [productNames])
 
-  const getProductPrices = (name: string) => {
-    const pricing = stockPricing[name]
+  const getProductPrices = useCallback((name: string) => {
+    const pricing = stockPricing[name.trim().toLowerCase()]
     const basePrice = catalogPrices[name] ?? 0
     const retailPrice =
       pricing?.pcsSalesPrice ??
@@ -198,7 +215,7 @@ export default function QuickSalesPage() {
       wholesalePrice: Number(wholesalePrice || 0),
       costPrice: pricing?.pcsCostPrice ?? pricing?.costPrice,
     }
-  }
+  }, [catalogPrices, stockPricing])
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -228,7 +245,7 @@ export default function QuickSalesPage() {
   const selectedPricing = useMemo(() => {
     if (!selectedProduct) return { retailPrice: 0, wholesalePrice: 0, costPrice: undefined }
     return getProductPrices(selectedProduct)
-  }, [selectedProduct, stockPricing, catalogPrices])
+  }, [getProductPrices, selectedProduct])
 
   const activeUnitPrice = isWholesale ? selectedPricing.wholesalePrice : selectedPricing.retailPrice
   const selectedTotalPrice = selectedQuantity * activeUnitPrice
@@ -300,14 +317,43 @@ export default function QuickSalesPage() {
     setHighlightedIndex(0)
   }
 
+  const handleBarcodeSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const barcode = barcodeValue.trim()
+    if (!barcode) {
+      toast.error("Scan or enter a product barcode first.")
+      return
+    }
+
+    const matches = barcodeProductMap.get(barcode) ?? []
+    if (matches.length === 0) {
+      toast.error("No product in the database matches this barcode.")
+      return
+    }
+    if (matches.length > 1) {
+      toast.error("This barcode belongs to multiple products. Search by product name instead.")
+      return
+    }
+
+    const productName = validProductMap.get(matches[0].toLowerCase())
+    if (!productName) {
+      toast.error("The scanned product is not available in the loaded database catalog.")
+      return
+    }
+
+    handleSelectProduct(productName)
+    setBarcodeValue("")
+    setBarcodeDialogOpen(false)
+  }
+
   const adjustQuantity = (delta: number) => {
     const next = Math.max(1, selectedQuantity + delta)
     setQuantityInput(String(next))
   }
 
   const handleAddToSalesList = () => {
-    if (saveState === "saved") {
-      toast.error("This customer order is already saved. Start a new order to add more items.")
+    if (saveState === "saved" || saveState === "saving") {
+      toast.error("This customer order is being saved or has already been saved.")
       return
     }
     if (!selectedProduct || !validProductMap.has(selectedProduct.toLowerCase())) {
@@ -375,6 +421,8 @@ export default function QuickSalesPage() {
     setSavedReceiptNumber(null)
     setSelectedProduct(null)
     setSearchQuery("")
+    setDropdownOpen(false)
+    setCustomerDropdownOpen(false)
     setQuantityInput("1")
     setIsWholesale(false)
   }
@@ -501,26 +549,30 @@ export default function QuickSalesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 overflow-x-hidden p-4 sm:p-6">
       {/* Header bar */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Sales</h1>
-          <p className="text-sm text-muted-foreground">
-            Search verified catalog products, select Retail or Wholesale, and build a customer receipt.
+      <div className="relative isolate flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/35 p-5 shadow-lg shadow-accent/25 sm:flex-row sm:items-center sm:p-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/30 to-accent/35 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-12 h-36 w-36 rounded-full bg-gradient-to-br from-accent/10 via-accent/25 to-accent-secondary/30 blur-3xl" />
+        <div className="relative z-10">
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.2em] text-primary">FutureMed · Point of sale</p>
+          <h1 className="text-3xl font-black tracking-tight text-foreground">Quick sales</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            Choose a catalog product, set a price and quantity, then save a customer receipt.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative z-10 flex flex-wrap items-center gap-2">
           <Button variant="outline" asChild>
-            <Link href="/multisales">Multisales</Link>
+            <Link href="/multisales" className="border-accent/30 bg-background/70 hover:bg-accent/10">Multisales</Link>
           </Button>
           <Button
             variant="outline"
-            onClick={() => router.push(`/sales/daily?date=${format(selectedDate, "yyyy-MM-dd")}`)}
+            onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}
+            className="border-accent/30 bg-background/70 hover:bg-accent/10"
           >
             Today&apos;s sales
           </Button>
           <Dialog open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">View sales</Button>
+              <Button variant="outline" className="border-accent/30 bg-background/70 hover:bg-accent/10">View sales</Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
@@ -600,124 +652,179 @@ export default function QuickSalesPage() {
       </div>
 
       {/* Product Search Input with Multisales-style DB-only dropdown */}
-      <Card className="border-border bg-card shadow-sm">
-        <CardContent className="pt-5">
-          <div className="relative">
+      <Card className="relative isolate overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 shadow-md shadow-accent/25">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl" />
+        <CardContent className="relative z-10 pt-5">
+          <div>
             <Label htmlFor="quick-sales-search" className="mb-2 block text-sm font-medium text-foreground">
               Select product to sell
             </Label>
-            <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="quick-sales-search"
-                type="text"
-                role="combobox"
-                aria-expanded={dropdownOpen}
-                aria-autocomplete="list"
-                autoComplete="off"
-                placeholder={catalogLoaded ? "Type letters of a product in database..." : "Loading product catalog..."}
-                className="h-11 pl-9 pr-9 text-sm"
-                value={searchQuery}
-                onFocus={() => {
-                  if (searchQuery.trim().length > 0 && searchQuery !== selectedProduct) {
-                    setDropdownOpen(true)
-                  }
-                }}
-                onBlur={() => {
-                  blurTimeoutRef.current = window.setTimeout(() => {
-                    setDropdownOpen(false)
-                  }, 150)
-                }}
-                onChange={(event) => {
-                  const nextValue = event.target.value
-                  setSearchQuery(nextValue)
-                  setHighlightedIndex(0)
-                  setDropdownOpen(nextValue.trim().length > 0)
-                  if (selectedProduct && nextValue.trim().toLowerCase() !== selectedProduct.toLowerCase()) {
-                    setSelectedProduct(null)
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (!dropdownOpen || filteredProducts.length === 0) return
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault()
-                    setHighlightedIndex((prev) => (prev + 1) % filteredProducts.length)
-                  } else if (event.key === "ArrowUp") {
-                    event.preventDefault()
-                    setHighlightedIndex((prev) => (prev - 1 + filteredProducts.length) % filteredProducts.length)
-                  } else if (event.key === "Enter") {
-                    event.preventDefault()
-                    const target = filteredProducts[highlightedIndex]
-                    if (target) handleSelectProduct(target)
-                  } else if (event.key === "Escape") {
-                    setDropdownOpen(false)
-                  }
-                }}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  className="absolute right-2.5 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  onClick={() => {
-                    setSearchQuery("")
-                    setSelectedProduct(null)
-                    setDropdownOpen(false)
-                  }}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <div className="relative min-w-0 flex-1">
+                <div className="relative flex items-center">
+                  <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="quick-sales-search"
+                    type="text"
+                    role="combobox"
+                    aria-expanded={dropdownOpen}
+                    aria-autocomplete="list"
+                    autoComplete="off"
+                    placeholder={catalogLoaded ? "Type letters of a product in database..." : "Loading product catalog..."}
+                    className="h-11 pl-9 pr-9 text-sm"
+                    value={searchQuery}
+                    onFocus={() => {
+                      if (searchQuery.trim().length > 0 && searchQuery !== selectedProduct) {
+                        setDropdownOpen(true)
+                      }
+                    }}
+                    onBlur={() => {
+                      blurTimeoutRef.current = window.setTimeout(() => {
+                        setDropdownOpen(false)
+                      }, 150)
+                    }}
+                    onChange={(event) => {
+                      const nextValue = event.target.value
+                      setSearchQuery(nextValue)
+                      setHighlightedIndex(0)
+                      setDropdownOpen(nextValue.trim().length > 0)
+                      if (selectedProduct && nextValue.trim().toLowerCase() !== selectedProduct.toLowerCase()) {
+                        setSelectedProduct(null)
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (!dropdownOpen || filteredProducts.length === 0) return
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault()
+                        setHighlightedIndex((prev) => (prev + 1) % filteredProducts.length)
+                      } else if (event.key === "ArrowUp") {
+                        event.preventDefault()
+                        setHighlightedIndex((prev) => (prev - 1 + filteredProducts.length) % filteredProducts.length)
+                      } else if (event.key === "Enter") {
+                        event.preventDefault()
+                        const target = filteredProducts[highlightedIndex]
+                        if (target) handleSelectProduct(target)
+                      } else if (event.key === "Escape") {
+                        setDropdownOpen(false)
+                      }
+                    }}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      className="absolute right-2.5 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      onClick={() => {
+                        setSearchQuery("")
+                        setSelectedProduct(null)
+                        setDropdownOpen(false)
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
 
-            {dropdownOpen && searchQuery.trim().length > 0 && (
-              <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg">
-                {filteredProducts.length > 0 ? (
-                  filteredProducts.map((productName, idx) => {
-                    const { retailPrice, wholesalePrice } = getProductPrices(productName)
-                    const avail = availabilityMap[productName.toLowerCase()]?.availablePieces ?? 0
-                    const isHighlighted = idx === highlightedIndex
-                    return (
-                      <button
-                        key={productName}
-                        type="button"
-                        onMouseDown={(event) => {
-                          event.preventDefault()
-                          handleSelectProduct(productName)
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-sm px-3 py-2 text-left text-sm transition-colors ${
-                          isHighlighted
-                            ? "bg-accent text-accent-foreground"
-                            : "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate font-medium">{productName}</div>
-                          <div className="text-xs text-muted-foreground">
-                            (Retail {formatMoney(retailPrice)} · Wholesale {formatMoney(wholesalePrice)})
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          {avail} pcs
-                        </span>
-                      </button>
-                    )
-                  })
-                ) : (
-                  <div className="px-3 py-3 text-sm text-muted-foreground">
-                    No matching product in database. Only existing catalog products can be sold.
+                {dropdownOpen && searchQuery.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg">
+                    {filteredProducts.length > 0 ? (
+                      filteredProducts.map((productName, idx) => {
+                        const { retailPrice, wholesalePrice } = getProductPrices(productName)
+                        const avail = availabilityMap[productName.toLowerCase()]?.availablePieces ?? 0
+                        const isHighlighted = idx === highlightedIndex
+                        return (
+                          <button
+                            key={productName}
+                            type="button"
+                            onMouseDown={(event) => {
+                              event.preventDefault()
+                              handleSelectProduct(productName)
+                            }}
+                            className={`flex w-full items-center justify-between gap-3 rounded-sm px-3 py-2 text-left text-sm transition-colors ${
+                              isHighlighted
+                                ? "bg-accent text-accent-foreground"
+                                : "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-medium">{productName}</div>
+                              <div className="text-xs text-muted-foreground">
+                                (Retail {formatMoney(retailPrice)} · Wholesale {formatMoney(wholesalePrice)})
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                              {avail} pcs
+                            </span>
+                          </button>
+                        )
+                      })
+                    ) : (
+                      <div className="px-3 py-3 text-sm text-muted-foreground">
+                        No matching product in database. Only existing catalog products can be sold.
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 shrink-0 border-accent/40 sm:w-auto"
+                disabled={!catalogLoaded}
+                onClick={() => setBarcodeDialogOpen(true)}
+              >
+                <ScanLine className="mr-2 h-4 w-4" />
+                Scan barcode
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
 
+      <Dialog
+        open={barcodeDialogOpen}
+        onOpenChange={(open) => {
+          setBarcodeDialogOpen(open)
+          if (!open) setBarcodeValue("")
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Scan product barcode</DialogTitle>
+            <DialogDescription>
+              Connect a USB or Bluetooth scanner in keyboard mode, then scan while this field is focused. Most scanners enter the code and press Enter.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleBarcodeSubmit} className="space-y-4">
+            <Label htmlFor="barcode-scan-input">Barcode</Label>
+            <Input
+              ref={barcodeInputRef}
+              id="barcode-scan-input"
+              type="text"
+              autoComplete="off"
+              autoFocus
+              value={barcodeValue}
+              onChange={(event) => setBarcodeValue(event.target.value)}
+              placeholder="Scan or enter barcode"
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setBarcodeDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                <Search className="mr-2 h-4 w-4" />
+                Find product
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Selected Product Card */}
       {selectedProduct && !dropdownOpen && (
-        <Card className="border-primary/25 bg-card shadow-md">
-          <CardHeader className="pb-3">
+        <Card className="relative isolate overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/30">
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 -right-10 h-32 w-32 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl" />
+          <CardHeader className="relative z-10 pb-3">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -734,7 +841,7 @@ export default function QuickSalesPage() {
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-5">
+          <CardContent className="relative z-10 space-y-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-center">
               {/* Small slider toggle UI for Retail / Wholesale */}
               <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3">
@@ -867,11 +974,11 @@ export default function QuickSalesPage() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex justify-end border-t border-border pt-4">
+          <CardFooter className="relative z-10 flex justify-end border-t border-border/70 pt-4">
             <Button
               type="button"
               onClick={handleAddToSalesList}
-              disabled={saveState === "saved"}
+              disabled={saveState === "saving" || saveState === "saved"}
               className="w-full gap-2 sm:w-auto"
             >
               <ShoppingCart className="h-4 w-4" />
@@ -883,7 +990,8 @@ export default function QuickSalesPage() {
 
       {/* Customer's Order Receipt Table */}
       {orderItems.length > 0 && (
-        <Card className="border-border bg-card shadow-sm">
+        <Card className="relative isolate overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 shadow-md shadow-accent/25">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br from-transparent via-accent-secondary/25 dark:via-accent-secondary/75 to-accent-secondary/70 dark:to-accent-secondary blur-2xl" />
           <CardHeader className="border-b border-border pb-4">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
               <div>
@@ -899,7 +1007,7 @@ export default function QuickSalesPage() {
                 <input
                   id="pos-sale-date"
                   type="date"
-                  disabled={saveState === "saved"}
+                  disabled={saveState === "saving" || saveState === "saved"}
                   className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground disabled:opacity-60"
                   value={format(selectedDate, "yyyy-MM-dd")}
                   onChange={(event) => {
@@ -920,7 +1028,7 @@ export default function QuickSalesPage() {
                   id="pos-customer-name"
                   type="text"
                   autoComplete="off"
-                  disabled={saveState === "saved"}
+                  disabled={saveState === "saving" || saveState === "saved"}
                   placeholder="Walk-in Customer"
                   className="mt-1 h-9 text-sm"
                   value={customerName}
@@ -957,7 +1065,7 @@ export default function QuickSalesPage() {
                 </Label>
                 <select
                   id="pos-payment-method"
-                  disabled={saveState === "saved"}
+                  disabled={saveState === "saving" || saveState === "saved"}
                   className="mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm text-foreground disabled:opacity-60"
                   value={paymentMethod}
                   onChange={(event) => setPaymentMethod(event.target.value as "cash" | "pos" | "cash&pos")}
@@ -977,7 +1085,7 @@ export default function QuickSalesPage() {
                     id="pos-cash-paid"
                     type="number"
                     min={0}
-                    disabled={saveState === "saved"}
+                    disabled={saveState === "saving" || saveState === "saved"}
                     placeholder="0.00"
                     className="mt-1 h-9 text-sm"
                     value={cashPaid}
@@ -995,7 +1103,7 @@ export default function QuickSalesPage() {
                     id="pos-pos-paid"
                     type="number"
                     min={0}
-                    disabled={saveState === "saved"}
+                    disabled={saveState === "saving" || saveState === "saved"}
                     placeholder="0.00"
                     className="mt-1 h-9 text-sm"
                     value={posPayment}
@@ -1019,7 +1127,7 @@ export default function QuickSalesPage() {
             </div>
           </CardHeader>
 
-          <CardContent className="p-0">
+          <CardContent className="relative z-10 p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -1081,7 +1189,7 @@ export default function QuickSalesPage() {
             </div>
           </CardContent>
 
-          <CardFooter className="flex flex-col justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+          <CardFooter className="relative z-10 flex flex-col justify-between gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center">
             <div className="text-sm text-muted-foreground">
               {orderItems.length} item{orderItems.length === 1 ? "" : "s"} in receipt
             </div>

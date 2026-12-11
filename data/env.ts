@@ -21,12 +21,14 @@ export const appDomain = "healthcliquecare.com"
 export const appOrigin = `https://${appDomain}`
 export const appUrl = `${appOrigin}/`
 export const appDisplayDomain = `www.${appDomain}`
+export const appLogoUrl = "/futuremed-icon.svg"
+export const appSymbolLogoUrl = "/futuremed-pharmacy-symbol.svg"
 export const localUrl = "http://localhost:3000"
 export const localHttpsUrl = "https://localhost:3000"
 export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
 // Contact & Social
-export const supportEmail = "futuremedpharmacy@gmai.com"
+export const supportEmail = "futuremedpharmacy@gmail.com"
 export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
 export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
 export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`

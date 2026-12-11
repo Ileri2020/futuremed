@@ -35,6 +35,7 @@ import {
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { cn } from "@/lib/utils";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 type FeedSource = "viewed" | "purchased" | "arrival";
 
@@ -88,9 +89,9 @@ function CompactProductCard({
       <Link href={`/products/${product.id}`} className="relative z-10 flex flex-1 flex-col">
         <div className="relative flex h-28 w-full items-center justify-center overflow-hidden bg-white p-2">
           <AppLogoFallbackImage
-            src={product.images?.[0] || "/futuremed-icon.svg"}
+            src={product.images?.[0] || appLogoUrl}
             alt={product.name}
-            fallbackSrc="/futuremed-icon.svg"
+            fallbackSrc={appLogoUrl}
             className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
           />
           {showSourceBadge && (

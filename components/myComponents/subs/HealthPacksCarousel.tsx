@@ -35,6 +35,7 @@ import { useCart } from "@/hooks/use-cart";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { HealthPackEditor } from "./HealthPackEditor";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 interface PackProduct extends ProductWithStock {
   images?: string[];
@@ -70,7 +71,7 @@ function HealthPackCard({
   const resolvedImage =
     pack.image ||
     pack.products?.find((p) => Array.isArray(p.images) && p.images[0])?.images?.[0] ||
-    "/futuremed-icon.svg";
+    appLogoUrl;
 
   const originalTotal = (pack.products || []).reduce(
     (sum, p) => sum + (getProductPrice(p, role) || Number(p.price || 0)),
@@ -97,7 +98,7 @@ function HealthPackCard({
         <AppLogoFallbackImage
           src={resolvedImage}
           alt={pack.name}
-          fallbackSrc="/futuremed-icon.svg"
+          fallbackSrc={appLogoUrl}
           className="h-full w-full object-contain"
         />
 
@@ -218,12 +219,12 @@ function HealthPackCard({
                           <AppLogoFallbackImage
                             src={item.images[0]}
                             alt={item.name}
-                            fallbackSrc="/futuremed-icon.svg"
+                            fallbackSrc={appLogoUrl}
                             className="h-full w-full object-contain p-1"
                           />
                         ) : (
                           <AppLogoFallbackImage
-                            src="/futuremed-icon.svg"
+                            src={appLogoUrl}
                             alt={`${item.name} image unavailable`}
                             className="h-full w-full object-contain p-1"
                           />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ImgHTMLAttributes } from "react";
+import { appLogoUrl } from "@/data/env";
 
 interface AppLogoFallbackImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   fallbackSrc?: string;
@@ -8,7 +9,8 @@ interface AppLogoFallbackImageProps extends ImgHTMLAttributes<HTMLImageElement> 
 
 export function AppLogoFallbackImage({
   src,
-  fallbackSrc = "/futuremed-icon.svg",
+  fallbackSrc = appLogoUrl,
+  alt = "",
   onError,
   ...props
 }: AppLogoFallbackImageProps) {
@@ -21,6 +23,7 @@ export function AppLogoFallbackImage({
   return (
     <img
       {...props}
+      alt={alt}
       src={imageSrc}
       onError={(event) => {
         onError?.(event);

@@ -29,6 +29,7 @@ import CategoryForm from "@/prisma/forms/CategoryForm";
 import FeaturedProductForm from "@/prisma/forms/FeaturedProductForm";
 import { ProductCard } from "./productCard";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 async function getCategories() {
   const res = await fetch(`/api/dbhandler?model=category`);
@@ -36,7 +37,7 @@ async function getCategories() {
   const categories = await res.json();
   return categories.map((cat: any) => {
     const productImages = cat.products?.flatMap((p: any) => p.images || []).filter(Boolean).slice(0, 3) || [];
-    const images = productImages.length > 0 ? productImages : [cat.image || "/futuremed-icon.svg"];
+    const images = productImages.length > 0 ? productImages : [cat.image || appLogoUrl];
 
     return {
       id: cat.id,
@@ -127,7 +128,7 @@ const CategoryCard = ({
               key={idx}
               src={img}
               alt={category.name}
-              fallbackSrc="/futuremed-icon.svg"
+              fallbackSrc={appLogoUrl}
               className={`absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-1000 ${
                 idx === currentImageIndex ? "opacity-100" : "opacity-0"
               }`}

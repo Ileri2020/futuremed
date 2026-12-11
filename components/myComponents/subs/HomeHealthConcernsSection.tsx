@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
+import { appLogoUrl } from "@/data/env";
 
 interface HealthConcernItem {
   name: string;
@@ -56,7 +57,7 @@ function HealthConcernCard({ concern }: { concern: HealthConcernItem }) {
                 key={`${concern.name}-${idx}`}
                 src={img}
                 alt={concern.name}
-                fallbackSrc="/futuremed-icon.svg"
+                fallbackSrc={appLogoUrl}
                 className={`absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-1000 ${
                   idx === currentImageIndex ? "opacity-100" : "opacity-0"
                 }`}
@@ -64,7 +65,7 @@ function HealthConcernCard({ concern }: { concern: HealthConcernItem }) {
             ))
           ) : (
             <AppLogoFallbackImage
-              src="/futuremed-icon.svg"
+              src={appLogoUrl}
               alt={`${concern.name} product image unavailable`}
               className="h-full w-full object-contain p-4"
             />

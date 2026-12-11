@@ -8,7 +8,7 @@ export async function GET(req: Request) {
 
     const products = await prisma.product.findMany({
       orderBy: { name: "asc" },
-      select: withPrices ? { name: true, price: true } : { name: true },
+      select: withPrices ? { name: true, price: true, barcode: true } : { name: true },
     })
     return NextResponse.json(withPrices ? products : products.map((product) => product.name))
   } catch (error) {

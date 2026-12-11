@@ -40,7 +40,6 @@ import {
   AlertCircle,
   CreditCard,
   Plus,
-  Database,
   LayoutGrid,
   LayoutList,
   Users,
@@ -538,12 +537,6 @@ const Account = () => {
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Admin Tools</h2>
               </div>
               <div className="p-5 space-y-3">
-                <Link href="/sheet">
-                  <Button className="w-full gap-2 bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200">
-                    <Database className="h-4 w-4" />
-                    Data Sheet Manager
-                  </Button>
-                </Link>
                 <Button 
                   onClick={downloadAllDatabaseObjects}
                   disabled={downloadingDataOps}

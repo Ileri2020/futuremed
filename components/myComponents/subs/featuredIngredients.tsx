@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import axios from "axios";
+import { appLogoUrl } from "@/data/env";
 
 const IngredientCard = ({ ingredient, count, images }: { ingredient: string, count: number, images: string[] }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -154,7 +155,7 @@ const FeaturedIngredients = () => {
                   <IngredientCard 
                     ingredient={ing.name} 
                     count={ing.count} 
-                    images={ing.images.length > 0 ? ing.images : ["/logo.png"]} 
+                    images={ing.images.length > 0 ? ing.images : [appLogoUrl]}
                   />
                 </CarouselItem>
               ))}
@@ -172,7 +173,7 @@ const FeaturedIngredients = () => {
                   <IngredientCard 
                     ingredient={ing.name} 
                     count={ing.count} 
-                    images={ing.images.length > 0 ? ing.images : ["/logo.png"]} 
+                    images={ing.images.length > 0 ? ing.images : [appLogoUrl]}
                   />
                 </CarouselItem>
               ))}
