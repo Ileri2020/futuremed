@@ -24,7 +24,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAppContext } from "@/hooks/useAppContext";
 import { Badge } from "@/components/ui/badge";
-import { formatPrice, PRICE_MARKUPS } from "@/lib/stock-pricing";
+import { formatPrice } from "@/lib/stock-pricing";
 import { toast } from "sonner";
 
 interface Message {
@@ -67,6 +67,13 @@ interface ShoppingDraftItem {
   quantity: number;
 }
 
+interface PharmacyReviewOrder {
+  id: string;
+  createdAt: string;
+  customer: { id: string; name: string | null };
+  products: { id: string; name: string; quantity: number; status: string }[];
+}
+
 export const ChatInterface = () => {
   const { user } = useAppContext();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -82,13 +89,12 @@ export const ChatInterface = () => {
   const [shoppingDraft, setShoppingDraft] = useState<Record<string, ShoppingDraftItem>>({});
   const [isSearchingProducts, setIsSearchingProducts] = useState(false);
   const [isAttachingCart, setIsAttachingCart] = useState(false);
+  const [pharmacyOrders, setPharmacyOrders] = useState<PharmacyReviewOrder[]>([]);
+  const [reviewingItemId, setReviewingItemId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = user.role === "admin" || user.role === "staff";
-  const isVerifiedPharmacist =
-    user.role === "professional" &&
-    user.professionalType === "pharmacist" &&
-    user.verificationStatus === "verified";
+  const isVerifiedPharmacist = isAdmin;
   // ── For Customers: auto-select admin ──────────────────────────────
   useEffect(() => {
     if (!isAdmin) {
@@ -115,7 +121,13 @@ export const ChatInterface = () => {
 
       const nonAdminUsers: UserListItem[] = usersRes.data
         .filter((u: UserListItem) => u.role !== "admin" && u.role !== "staff")
-        .map((u: any) => ({ ...u, lastMessage: undefined, lastMessageTime: undefined, unreadCount: 0 }));
+        .map((u: any) => ({
+          ...u,
+          role: "customer",
+          lastMessage: undefined,
+          lastMessageTime: undefined,
+          unreadCount: 0,
+        }));
 
       const allMessages = msgsRes.data as Message[];
 
@@ -188,13 +200,30 @@ export const ChatInterface = () => {
     }
   };
 
+  const fetchPharmacyOrders = async () => {
+    if (isAdmin && !selectedUserId) {
+      setPharmacyOrders([]);
+      return;
+    }
+    try {
+      const query = isAdmin ? `?userId=${encodeURIComponent(selectedUserId || "")}` : "";
+      const response = await axios.get<PharmacyReviewOrder[]>(`/api/pharmacist/orders${query}`);
+      setPharmacyOrders(response.data);
+    } catch (error) {
+      console.error("Failed to load pharmacy review orders:", error);
+      toast.error("Could not load prescription approval statuses.");
+    }
+  };
+
   // Initial load + polling
   useEffect(() => {
     fetchUsersWithMessages();
     fetchMessages();
+    fetchPharmacyOrders();
     const interval = setInterval(() => {
       fetchUsersWithMessages();
       fetchMessages();
+      fetchPharmacyOrders();
     }, 30000);
     return () => clearInterval(interval);
   }, [selectedUserId, user.id]);
@@ -278,6 +307,24 @@ export const ChatInterface = () => {
       toast.error("Could not attach products to the customer's cart.");
     } finally {
       setIsAttachingCart(false);
+    }
+  };
+
+  const handlePrescriptionReview = async (
+    orderId: string,
+    cartItemId: string,
+    status: "approved" | "rejected",
+  ) => {
+    setReviewingItemId(cartItemId);
+    try {
+      await axios.patch("/api/pharmacist/orders", { orderId, cartItemId, status });
+      toast.success(status === "approved" ? "Prescription approved." : "Prescription not approved.");
+      await Promise.all([fetchPharmacyOrders(), fetchMessages(), fetchUsersWithMessages()]);
+    } catch (error) {
+      console.error("Prescription review failed:", error);
+      toast.error(axios.isAxiosError(error) ? error.response?.data?.error || "Could not update approval." : "Could not update approval.");
+    } finally {
+      setReviewingItemId(null);
     }
   };
 
@@ -398,7 +445,7 @@ export const ChatInterface = () => {
                         variant="outline"
                         className="text-[9px] h-4 px-1 mt-0.5 font-bold capitalize border-accent/20 text-accent-green"
                       >
-                        {u.role}
+                        {u.role === "professional" ? "customer" : u.role}
                       </Badge>
                     </div>
                   </div>
@@ -425,7 +472,7 @@ export const ChatInterface = () => {
                 <AvatarFallback><UserIcon /></AvatarFallback>
               </Avatar>
               <div>
-                <h3 className="font-bold text-sm">{isAdmin ? selectedUser?.name || "Customer" : "Pharmacist"}</h3>
+                <h3 className="font-bold text-sm">{isAdmin ? selectedUser?.name || "Customer" : "Pharmacy team"}</h3>
                 {isAdmin && (
                   <p className="text-[10px] text-muted-foreground capitalize">{selectedUser?.role} · {selectedUser?.email}</p>
                 )}
@@ -475,7 +522,7 @@ export const ChatInterface = () => {
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold">{product.name}</p>
                               <p className="text-[10px] text-muted-foreground">
-                                ₦{formatPrice(product.price * (PRICE_MARKUPS.customer || 1.35))}
+                                ₦{formatPrice(product.price)}
                               </p>
                             </div>
                             <Button
@@ -542,6 +589,53 @@ export const ChatInterface = () => {
             {/* Messages */}
             <ScrollArea className="flex-1 bg-gradient-to-br from-background via-accent/5 to-accent-secondary/10 p-4 shadow-inner sm:p-6" ref={scrollRef}>
               <div className="flex flex-col gap-4">
+                {pharmacyOrders.map((order) => (
+                  <section key={order.id} className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-bold">
+                        Paid order #{order.id.slice(-8).toUpperCase()}
+                        {isAdmin && ` · ${order.customer.name || "Customer"}`}
+                      </p>
+                      <Badge variant="outline">Pharmacy review</Badge>
+                    </div>
+                    <div className="space-y-2">
+                      {order.products.map((item) => (
+                        <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background/80 px-2 py-2">
+                          <div>
+                            <p className="text-xs font-semibold">{item.name} × {item.quantity}</p>
+                            <Badge
+                              variant={item.status === "approved" ? "default" : item.status === "rejected" ? "destructive" : "secondary"}
+                              className="mt-1 text-[9px] capitalize"
+                            >
+                              {item.status === "approved" ? "Approved" : item.status === "rejected" ? "Not approved" : "Approval pending"}
+                            </Badge>
+                          </div>
+                          {isAdmin && item.status === "pending" && (
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={reviewingItemId === item.id}
+                                onClick={() => handlePrescriptionReview(order.id, item.id, "approved")}
+                              >
+                                {reviewingItemId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Approve"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={reviewingItemId === item.id}
+                                onClick={() => handlePrescriptionReview(order.id, item.id, "rejected")}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))}
                 {messages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-4">
                     <MessageSquare size={40} className="opacity-20" />

@@ -7,9 +7,9 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/lib/stock-pricing";
+import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import axios from "axios";
-import { Loader2, RefreshCcw, ShoppingCart, Plus, Search, ArrowLeftRight, Shield } from "lucide-react";
+import { Loader2, RefreshCcw, ShoppingCart, Plus, Search, ArrowLeftRight, Shield, MapPin, LocateFixed } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import MonnifyPaymentButton from "@/components/payment/monnify";
 // Check if Flutterwave hook exists
@@ -18,9 +18,8 @@ import { useAppContext } from "@/hooks/useAppContext";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useCart } from "@/hooks/use-cart";
-import { getStoredAffiliateReferral } from "@/lib/affiliate-tracking";
 import { toast } from "sonner";
-import { appNameUpper, name } from "@/data/env";
+import { appNameUpper, deliveryPricePerKm } from "@/data/env";
 
 interface CartDetailsProps {
     cartId: string;
@@ -30,12 +29,12 @@ interface CartDetailsProps {
 interface CartItem {
     id: string;
     quantity: number;
-    product: {
-        id: string;
-        name: string;
-        price: number;
+    pharmacyApprovalStatus?: string;
+    product: (ProductWithStock & {
         images: string[];
-    } | null;
+        requiresPrescription?: boolean;
+        regulatoryClassification?: string;
+    }) | null;
     customName?: string;
     customPrice?: number;
     isSpecial?: boolean;
@@ -47,6 +46,10 @@ interface CartData {
     name?: string;
     total: number;
     deliveryFee?: number;
+    deliveryAddressId?: string | null;
+    couponCode?: string | null;
+    discountAmount?: number;
+    affiliateId?: string | null;
     status: string;
     prescriptionUrl?: string;
     pharmacistSummary?: string;
@@ -67,6 +70,7 @@ const normalizeState = (state?: string | null): string | null => {
 interface Address {
     id: string;
     address?: string | null;
+    formattedAddress?: string | null;
     city?: string | null;
     state?: string | null;
 }
@@ -75,10 +79,22 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
     const [cart, setCart] = useState<CartData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const { user } = useAppContext();
+    const { user, setUser } = useAppContext();
     const { clearCart, addItem } = useCart();
 
     const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+    const [withDelivery, setWithDelivery] = useState(true);
+    const [deliveryFeeQuote, setDeliveryFeeQuote] = useState(0);
+    const [deliveryDistanceKm, setDeliveryDistanceKm] = useState<number | null>(null);
+    const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
+    const [isQuotingDelivery, setIsQuotingDelivery] = useState(false);
+    const [paymentCheckout, setPaymentCheckout] = useState<{ tx_ref: string; amount: number } | null>(null);
+    const [isStartingCardPayment, setIsStartingCardPayment] = useState(false);
+    const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
+    const [addressSearch, setAddressSearch] = useState("");
+    const [addressSuggestions, setAddressSuggestions] = useState<Array<{ placeId: string; description: string }>>([]);
+    const [isSearchingAddress, setIsSearchingAddress] = useState(false);
+    const [isLocatingAddress, setIsLocatingAddress] = useState(false);
     const [isEditingName, setIsEditingName] = useState(false);
     const [editedName, setEditedName] = useState("");
 
@@ -171,49 +187,71 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
 
     const handleWalletPayment = async () => {
         if (!cart || !user) return;
-        if ((user.walletBalance || 0) < totalAmount) {
-            toast.error("Insufficient wallet balance. Please top up your Health Wallet.");
+        if (withDelivery && (!selectedAddressId || isQuotingDelivery || deliveryQuoteError)) {
+            toast.error(deliveryQuoteError || "Select a verified address or choose pickup.");
             return;
         }
-
+        setIsPayingWithWallet(true);
         try {
-           // 1. Deduct from wallet
-           const newBalance = user.walletBalance - totalAmount;
-           await axios.put(`/api/dbhandler?model=user&id=${user.id}`, { walletBalance: newBalance });
+            const response = await axios.post("/api/payment/wallet", {
+                cartId: cart.id,
+                addressId: selectedAddressId,
+                deliveryMode: withDelivery ? "delivery" : "pickup",
+            });
+            setUser({ ...user, walletBalance: response.data.walletBalance });
+            setCart((current) => current ? {
+                ...current,
+                status: "paid",
+                total: response.data.total,
+                deliveryFee: deliveryFee,
+                deliveryAddressId: withDelivery ? selectedAddressId : null,
+            } : null);
+            setPaymentCheckout(null);
+            toast.success("Order paid successfully via Health Wallet.");
+            onPaymentSuccess?.();
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Wallet payment failed. Please try again.");
+        } finally {
+            setIsPayingWithWallet(false);
+        }
+    };
 
-           // 2. Mark cart as paid
-           await axios.put(`/api/dbhandler?model=cart&id=${cart.id}`, {
-               status: "paid",
-               total: totalAmount,
-               deliveryFee: deliveryFee
-           });
-
-           // 3. Check for affiliate referral and credit commission
-           const affiliateReferral = getStoredAffiliateReferral();
-           if (affiliateReferral) {
-               try {
-                   const commissionResponse = await axios.post('/api/affiliate/commission', {
-                       affiliateId: affiliateReferral.affiliateId,
-                       amount: totalAmount,
-                       orderId: cart.id,
-                   });
-                   if (commissionResponse.data.success) {
-                       toast.success(`Affiliate commission credited: ₦${commissionResponse.data.commission.toFixed(2)}`);
-                   }
-               } catch (commissionError) {
-                   console.error('Failed to credit affiliate commission:', commissionError);
-                   // Don't show error toast to user as payment was successful
-               }
-           }
-
-           // 4. Update local state
-           setCart(prev => prev ? ({ ...prev, status: "paid" }) : null);
-           toast.success("Order paid successfully via Health Wallet!");
-
-           if (onPaymentSuccess) onPaymentSuccess();
-        } catch (err) {
-           console.error("Wallet payment failed", err);
-           toast.error("Payment failed. Please try again.");
+    const initiateCardPayment = async () => {
+        if (!cart || !user) return;
+        if (withDelivery && (!selectedAddressId || isQuotingDelivery || deliveryQuoteError)) {
+            toast.error(deliveryQuoteError || "Select a verified address or choose pickup.");
+            return;
+        }
+        setIsStartingCardPayment(true);
+        try {
+            const response = await axios.post("/api/payment", {
+                userId: user.id,
+                cartId: cart.id,
+                items: validProducts.map((item) => ({
+                    productId: item.product?.id || item.id,
+                    quantity: item.quantity,
+                    isSpecial: !!item.isSpecial,
+                    customPrice: item.customPrice,
+                    customName: item.customName,
+                })),
+                deliveryAddressId: selectedAddressId,
+                deliveryMode: withDelivery ? "delivery" : "pickup",
+                couponCode: cart.couponCode,
+                affiliateId: cart.affiliateId,
+            });
+            setCart((current) => current ? {
+                ...current,
+                total: response.data.amount,
+                deliveryFee: withDelivery ? deliveryFee : 0,
+                deliveryAddressId: withDelivery ? selectedAddressId : null,
+            } : null);
+            setPaymentCheckout({ tx_ref: response.data.tx_ref, amount: response.data.amount });
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Could not prepare secure card payment.");
+        } finally {
+            setIsStartingCardPayment(false);
         }
     };
 
@@ -221,7 +259,62 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
         if (user?.addresses?.length && !selectedAddressId) {
             setSelectedAddressId(user.addresses[0].id);
         }
-    }, [user?.addresses]);
+    }, [user?.addresses, selectedAddressId]);
+
+    const saveMapAddress = async (location: { placeId?: string; latitude?: number; longitude?: number }) => {
+        try {
+            const response = await axios.post("/api/shipping/addresses", {
+                ...location,
+                phone: user?.phone || user?.contact || "",
+            });
+            setUser({ ...user, addresses: [...(user?.addresses || []), response.data] });
+            setSelectedAddressId(response.data.id);
+            setAddressSearch("");
+            setAddressSuggestions([]);
+            toast.success("Verified delivery address saved.");
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Could not save this verified address.");
+        }
+    };
+
+    const searchDeliveryAddresses = async () => {
+        if (addressSearch.trim().length < 3) {
+            toast.error("Enter at least 3 characters to search for an address.");
+            return;
+        }
+        setIsSearchingAddress(true);
+        setAddressSuggestions([]);
+        try {
+            const response = await axios.get("/api/shipping/places", { params: { q: addressSearch.trim() } });
+            setAddressSuggestions(response.data.suggestions || []);
+            if (!response.data.suggestions?.length) toast.info("No matching addresses found.");
+        } catch (error) {
+            const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+            toast.error(message || "Address search is unavailable.");
+        } finally {
+            setIsSearchingAddress(false);
+        }
+    };
+
+    const useCurrentLocation = () => {
+        if (!navigator.geolocation) {
+            toast.error("Location services are not available in this browser.");
+            return;
+        }
+        setIsLocatingAddress(true);
+        navigator.geolocation.getCurrentPosition(
+            async ({ coords }) => {
+                await saveMapAddress({ latitude: coords.latitude, longitude: coords.longitude });
+                setIsLocatingAddress(false);
+            },
+            (error) => {
+                setIsLocatingAddress(false);
+                toast.error(error.message || "Could not access your current location.");
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    };
 
     useEffect(() => {
         const fetchCartDetails = async () => {
@@ -236,6 +329,7 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                     const data = Array.isArray(res.data) ? res.data.find((c: any) => c.id === cartId) : res.data;
                     setCart(data);
                     setEditedName(data?.name || "");
+                    if (data?.deliveryAddressId) setSelectedAddressId(data.deliveryAddressId);
                 } else {
                     setError("Cart not found.");
                 }
@@ -263,29 +357,60 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
         }
     }
 
-    const calculateDeliveryFee = (address?: Address | null): number => {
-        return 3000; // Flat fee for store deliveries
-    };
-
     const selectedAddress = user?.addresses?.find((a: Address) => a.id === selectedAddressId);
     
     // Safety check, handles DB nested products correctly if the structure is raw or transformed
     const validProducts = Array.isArray(cart?.products) ? cart.products : [];
     
     const subtotal = validProducts.reduce((acc, item) => {
-        const price = item.customPrice || item?.product?.price || (item as any)?.price || 0;
+        const price = item.isSpecial
+            ? Number(item.customPrice) || 0
+            : item.product
+                ? getProductPrice(item.product)
+                : 0;
         return acc + (price * (item?.quantity || 1));
     }, 0);
 
-    const isLocked = cart?.status === "paid" || cart?.status === "completed" || cart?.status === "unconfirmed" || !!cart?.payment;
+    const isLocked = cart?.status === "paid" || cart?.status === "completed" || cart?.status === "unconfirmed";
 
     const deliveryFee = isLocked
         ? (cart?.deliveryFee ?? 0)
-        : validProducts.length > 0 ? calculateDeliveryFee(selectedAddress) : 0;
+        : withDelivery ? deliveryFeeQuote : 0;
 
     const totalAmount = isLocked
         ? (cart?.total || 0)
         : subtotal + deliveryFee;
+
+    useEffect(() => {
+        if (isLocked || !withDelivery || !selectedAddressId) {
+            setDeliveryFeeQuote(0);
+            setDeliveryDistanceKm(null);
+            setDeliveryQuoteError("");
+            setIsQuotingDelivery(false);
+            return;
+        }
+        let active = true;
+        setIsQuotingDelivery(true);
+        setDeliveryQuoteError("");
+        axios.post("/api/shipping/quote", { addressId: selectedAddressId })
+            .then((response) => {
+                if (!active) return;
+                setDeliveryFeeQuote(Number(response.data.deliveryFee) || 0);
+                setDeliveryDistanceKm(Number(response.data.distanceKm) || 0);
+            })
+            .catch((error) => {
+                if (!active) return;
+                setDeliveryFeeQuote(0);
+                setDeliveryDistanceKm(null);
+                setDeliveryQuoteError(error.response?.data?.error || "Could not calculate the delivery price.");
+            })
+            .finally(() => {
+                if (active) setIsQuotingDelivery(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, [isLocked, selectedAddressId, withDelivery]);
 
     const handleMakeCurrent = () => {
         if (!cart) return;
@@ -319,21 +444,6 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
         });
         toast.success("Items added to your active cart!");
     };
-
-    const markAsPaid = async () => {
-        try {
-            await axios.put(`/api/dbhandler?model=cart&id=${cart?.id}`, {
-                status: "unconfirmed",
-                total: totalAmount,
-                deliveryFee: deliveryFee
-            });
-            setCart(prev => prev ? ({ ...prev, status: "unconfirmed" }) : null);
-            toast.success("Payment marked as pending verification.");
-            if (onPaymentSuccess) onPaymentSuccess();
-        } catch (err) {
-            toast.error("Failed to update cart status");
-        }
-    }
 
     if (loading) {
         return (
@@ -491,6 +601,18 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                                                                 Special Order / Scarce
                                                             </Badge>
                                                         )}
+                                                        {(isSpecial || product?.requiresPrescription ||
+                                                            product?.regulatoryClassification === "Prescription Medicine") && (
+                                                            <div className="flex flex-wrap gap-1">
+                                                                <Badge variant="outline" className="text-[8px] h-4 border-amber-500/40 text-amber-700">
+                                                                    Requires pharmacy approval
+                                                                </Badge>
+                                                                <Badge variant="secondary" className="text-[8px] h-4">
+                                                                    {item.pharmacyApprovalStatus === "approved" ? "Approved" :
+                                                                        item.pharmacyApprovalStatus === "rejected" ? "Not approved" : "Approval pending"}
+                                                                </Badge>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                     {(user?.role === "admin" || user?.role === "staff") && !isSpecial && (
                                                         <Button 
@@ -638,15 +760,80 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                                         >
                                             {user.addresses.map((address: Address) => (
                                                 <option key={address.id} value={address.id}>
-                                                    {[address.address, address.city, address.state].filter(Boolean).join(", ")}
+                                                    {address.formattedAddress || [address.address, address.city, address.state].filter(Boolean).join(", ")}
                                                 </option>
                                             ))}
                                         </select>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        <p className="text-sm text-destructive">No addresses found in profile.</p>
+                                        <p className="text-sm text-muted-foreground">No saved addresses. Search for one or use your current location.</p>
                                     </div>
+                                )}
+                                <div className="flex gap-2">
+                                    <div className="relative min-w-0 flex-1">
+                                        <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input
+                                            aria-label="Search delivery address"
+                                            placeholder="Type an address, then search OpenStreetMap"
+                                            value={addressSearch}
+                                            onChange={(event) => setAddressSearch(event.target.value)}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") {
+                                                    event.preventDefault();
+                                                    void searchDeliveryAddresses();
+                                                }
+                                            }}
+                                            className="h-10 pl-9 pr-10 text-xs"
+                                        />
+                                        <Button
+                                            type="button"
+                                            size="icon"
+                                            variant="ghost"
+                                            title="Use current location"
+                                            aria-label="Use current location"
+                                            disabled={isLocatingAddress}
+                                            onClick={useCurrentLocation}
+                                            className="absolute right-1 top-1 h-8 w-8"
+                                        >
+                                            {isLocatingAddress
+                                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                : <LocateFixed className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                    <Button type="button" size="sm" onClick={searchDeliveryAddresses} disabled={isSearchingAddress}>
+                                        {isSearchingAddress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                        <span className="sr-only">Search addresses</span>
+                                    </Button>
+                                </div>
+                                {addressSuggestions.length > 0 && (
+                                    <div className="max-h-48 overflow-y-auto rounded-lg border bg-background shadow-lg">
+                                        {addressSuggestions.map((suggestion) => (
+                                            <button
+                                                key={suggestion.placeId}
+                                                type="button"
+                                                className="block w-full border-b px-3 py-2 text-left text-xs hover:bg-muted"
+                                                onClick={() => saveMapAddress({ placeId: suggestion.placeId })}
+                                            >
+                                                {suggestion.description}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                <Button
+                                    type="button"
+                                    variant={withDelivery ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setWithDelivery((current) => !current)}
+                                    className="w-full"
+                                >
+                                    {withDelivery ? "Delivery (distance-based fee)" : "Pickup (no delivery fee)"}
+                                </Button>
+                                {withDelivery && isQuotingDelivery && (
+                                    <p className="text-xs text-muted-foreground">Calculating road distance...</p>
+                                )}
+                                {withDelivery && deliveryQuoteError && (
+                                    <p className="text-xs text-destructive">{deliveryQuoteError}</p>
                                 )}
                             </div>
                         )}
@@ -659,9 +846,19 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                         <div className="flex justify-between text-sm">
                             <span className="flex items-center gap-2">
                                 Delivery Fee
-                                {!isLocked && <span className="text-xs text-muted-foreground">({selectedAddress?.state || "Standard"})</span>}
+                                {!isLocked && withDelivery && (
+                                    <span className="text-xs text-muted-foreground">
+                                        ({selectedAddress?.state || "Delivery"} · ₦{deliveryPricePerKm}/km)
+                                    </span>
+                                )}
                             </span>
-                            <span>₦{formatPrice(deliveryFee)}</span>
+                            <span>
+                                {isLocked && deliveryFee === 0
+                                    ? "FREE / PICKUP"
+                                    : !withDelivery
+                                        ? "FREE / PICKUP"
+                                        : `₦${deliveryFee.toLocaleString("en-NG")}${deliveryDistanceKm !== null ? ` (${deliveryDistanceKm.toFixed(1)} km)` : ""}`}
+                            </span>
                         </div>
 
                         <Separator />
@@ -671,77 +868,64 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                             <span>₦{formatPrice(totalAmount)}</span>
                         </div>
 
-                        {!isLocked && user && selectedAddressId && (
+                        {!isLocked && user && (!withDelivery || selectedAddressId) && (
                              <div className="space-y-2 w-full mt-4">
                                  <Button 
                                      className="w-full h-12 rounded-xl font-black bg-gradient-to-r from-indigo-600 to-violet-600 hover:scale-[1.02] transition-transform shadow-lg shadow-indigo-500/20" 
                                      onClick={handleWalletPayment}
+                                     disabled={isPayingWithWallet || (withDelivery && (isQuotingDelivery || !!deliveryQuoteError))}
                                  >
-                                     <Shield className="mr-2 h-4 w-4" />
-                                     Pay with Health Wallet
+                                     {isPayingWithWallet ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shield className="mr-2 h-4 w-4" />}
+                                     Pay in Full with Health Wallet
                                  </Button>
 
-                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                     <Button className="w-full h-12 rounded-xl font-bold border-2" variant="outline" onClick={markAsPaid}>
-                                         Pay via Flutterwave/Card
-                                     </Button>
-
+                                 <div className="grid grid-cols-1 gap-2">
+                                     {!paymentCheckout ? (
+                                         <Button
+                                             className="w-full h-12 rounded-xl font-bold border-2"
+                                             variant="outline"
+                                             onClick={initiateCardPayment}
+                                             disabled={isStartingCardPayment || (withDelivery && (isQuotingDelivery || !!deliveryQuoteError))}
+                                         >
+                                             {isStartingCardPayment && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                             Prepare secure card payment
+                                         </Button>
+                                     ) : (
                                      <MonnifyPaymentButton
-                                         reference={cart?.id ? `HC_${cart.id}` : `HC_${Date.now()}`}
-                                         amount={totalAmount}
+                                         reference={paymentCheckout.tx_ref}
+                                         amount={paymentCheckout.amount}
                                          currency="NGN"
                                          email={user?.email || ''}
                                          phoneNumber={user?.phone || ''}
                                          name={user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'Guest'}
-                                         onSuccess={async (response) => {
-                                             toast.success('Monnify payment completed. Updating order status...');
-                                             if (!cart) return;
+                                         onSuccess={async () => {
+                                             if (!paymentCheckout) return;
                                              try {
-                                                 await axios.put(`/api/dbhandler?model=cart&id=${cart.id}`, {
-                                                     status: 'paid',
-                                                     total: totalAmount,
-                                                     deliveryFee,
-                                                     payment: {
-                                                         method: 'monnify',
-                                                         amount: totalAmount,
-                                                         tx_ref: response?.reference || response?.transactionReference || '',
-                                                     },
+                                                 const confirmation = await axios.post('/api/payment?action=confirm', {
+                                                     tx_ref: paymentCheckout.tx_ref,
+                                                     method: 'monnify',
                                                  });
-                                                 setCart({ ...cart, status: 'paid' });
-
-                                                 // Check for affiliate referral and credit commission
-                                                 const affiliateReferral = getStoredAffiliateReferral();
-                                                 if (affiliateReferral) {
-                                                     try {
-                                                         const commissionResponse = await axios.post('/api/affiliate/commission', {
-                                                             affiliateId: affiliateReferral.affiliateId,
-                                                             amount: totalAmount,
-                                                             orderId: cart.id,
-                                                             cartId: cart.id,
-                                                         });
-                                                         if (commissionResponse.data.success) {
-                                                             toast.success(`Affiliate commission credited: ₦${commissionResponse.data.commission.toFixed(2)}`);
-                                                         }
-                                                     } catch (commissionError) {
-                                                         console.error('Failed to credit affiliate commission:', commissionError);
-                                                         // Don't show error toast to user as payment was successful
-                                                     }
+                                                 if (!confirmation.data.success) {
+                                                     throw new Error(confirmation.data.message || "Payment could not be verified.");
                                                  }
-
+                                                 setCart((current) => current ? { ...current, status: "paid" } : null);
+                                                 setPaymentCheckout(null);
+                                                 toast.success("Payment verified and order marked as paid.");
                                                  onPaymentSuccess?.();
                                              } catch (error) {
-                                                 console.error('Failed to mark cart paid after Monnify success', error);
-                                                 toast.error('Could not finalize order status after Monnify payment');
+                                                 console.error('Payment confirmation failed', error);
+                                                 toast.error('Payment could not be verified. Please contact the pharmacy before retrying.');
                                              }
                                          }}
                                          onFailure={(error) => {
                                              console.error('Monnify error', error);
                                          }}
                                      />
+                                     )}
                                  </div>
                              </div>
                         )}
-                        {!isLocked && user && !selectedAddressId && (
+                        {!isLocked && user && withDelivery && !selectedAddressId && (
                              <p className="text-sm text-destructive mt-2 text-center font-bold">Please add an address in your account settings.</p>
                         )}
                     </div>

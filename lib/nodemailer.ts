@@ -72,13 +72,22 @@ export const sendPaymentConfirmationEmail = async (to: string, data: {
         console.log('Sending payment confirmation email to:', to);
         const productRows = data.products.map((item: any) => {
             const p = item.product || item;
+            const requiresApproval = item.isSpecial ||
+                p.requiresPrescription ||
+                p.regulatoryClassification === "Prescription Medicine";
+            const approvalStatus = item.pharmacyApprovalStatus === "approved"
+                ? "Approved"
+                : item.pharmacyApprovalStatus === "rejected"
+                    ? "Not approved"
+                    : "Approval pending";
             return `
             <tr>
                 <td style="padding: 12px 8px; border-bottom: 1px solid #f3f4f6; font-size: 14px; color: #374151;">
                     ${p.name} ${item.bulkName ? `<br><span style="font-size: 11px; color: #4f46e5; font-weight: bold;">(${item.bulkName})</span>` : ''}
+                    ${requiresApproval ? `<br><span style="font-size: 11px; color: #92400e; font-weight: bold;">Requires pharmacy approval · ${approvalStatus}</span>` : ''}
                 </td>
                 <td style="padding: 12px 8px; border-bottom: 1px solid #f3f4f6; text-align: center; color: #6b7280;">${item.quantity}</td>
-                <td style="padding: 12px 8px; border-bottom: 1px solid #f3f4f6; text-align: right; font-weight: bold; color: #111827;">₦${(item.price || p.price || 0).toLocaleString()}</td>
+                <td style="padding: 12px 8px; border-bottom: 1px solid #f3f4f6; text-align: right; font-weight: bold; color: #111827;">₦${(item.unitPrice || item.price || p.price || 0).toLocaleString()}</td>
             </tr>
         `;}).join('');
 

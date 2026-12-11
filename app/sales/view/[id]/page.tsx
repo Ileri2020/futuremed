@@ -18,7 +18,6 @@ const salesColumns: TableColumn[] = [
   { key: "pack", label: "Pack", type: "boolean", conditionalFields: [{ key: "packQty", label: "Pack Qty" }] },
   { key: "pcsQty", label: "Pcs Qty", type: "number" },
   { key: "totalPcs", label: "Total Pcs", type: "number", readOnly: true },
-  { key: "wholesale", label: "Wholesale", type: "boolean" },
   { key: "salesPrice", label: "Sales Price", type: "number" },
   { key: "total", label: "Total Price", type: "number", readOnly: true },
 ]

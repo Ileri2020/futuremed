@@ -24,11 +24,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "A valid JSON request is required." }, { status: 400 });
   }
 
-  const input = body as { image?: unknown; mimeType?: unknown; manualText?: unknown };
+  const input = body as { image?: unknown; mimeType?: unknown; manualText?: unknown; consent?: unknown };
   const image = typeof input.image === "string" ? input.image : "";
   const mimeType = typeof input.mimeType === "string" ? input.mimeType : "image/jpeg";
   const manualText = typeof input.manualText === "string" ? input.manualText.trim() : "";
 
+  if (input.consent !== true) {
+    return NextResponse.json({ error: "Explicit consent is required before prescription data can be processed." }, { status: 400 });
+  }
   if (image.length > MAX_IMAGE_BASE64_LENGTH || manualText.length > MAX_MANUAL_TEXT_LENGTH) {
     return NextResponse.json({ error: "The image or prescription text exceeds the allowed size." }, { status: 413 });
   }

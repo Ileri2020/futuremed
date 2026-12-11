@@ -1,27 +1,19 @@
 "use server";
 
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcrypt";
 import cloudinary from "cloudinary";
 import { auth } from "@/auth";
 import { appLogoUrl } from "@/data/env";
+import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
-
-const PRICE_MARKUPS: Record<string, number> = {
-  customer: 1.3,
-  professional: 1.2,
-  wholesaler: 1.1,
-  admin: 1.1,
-  staff: 1.1,
-  visitor: 1.3,
-  user: 1.3,
-};
 
 function getProductCardSelect(relations: string[] = ["category", "brand", "stock"]): any {
   const select: Record<string, unknown> = {
@@ -297,7 +289,11 @@ export async function GET(req: NextRequest) {
           categoryTag: doc.categoryTag || "Health Pack",
           products: packProducts,
         };
-      });
+      }).filter((pack) => !pack.products.some((product: any) =>
+        product.requiresPrescription ||
+        product.regulatoryClassification === "Prescription Medicine" ||
+        product.regulatoryClassification === "Controlled Medicine"
+      ));
 
       return NextResponse.json(hydrated);
     } catch (error) {
@@ -311,7 +307,12 @@ export async function GET(req: NextRequest) {
       const [concernMap, productDocs] = await Promise.all([
         getCategoryHealthConcernMap(),
         prisma.product.findMany({
-          where: { images: { isEmpty: false }, price: { gt: 0 } },
+          where: {
+            images: { isEmpty: false },
+            price: { gt: 0 },
+            requiresPrescription: false,
+            regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+          },
           select: { id: true, categoryId: true, images: true },
           orderBy: { createdAt: "desc" },
           take: 1500,
@@ -462,6 +463,14 @@ export async function GET(req: NextRequest) {
     if (!id) {
       if (model === "featuredProduct") {
         return NextResponse.json(await prisma.featuredProduct.findMany({
+          where: {
+            product: {
+              is: {
+                requiresPrescription: false,
+                regulatoryClassification: { notIn: ["Controlled Medicine", "Prescription Medicine"] },
+              },
+            },
+          },
           take: limit,
           skip: offset,
           include: card
@@ -503,7 +512,14 @@ export async function GET(req: NextRequest) {
             take: limit,
             skip: offset,
             include: { 
-              products: { take: 3, select: { images: true } },
+              products: {
+                where: {
+                  requiresPrescription: false,
+                  regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+                },
+                take: 3,
+                select: { images: true },
+              },
               _count: { select: { products: true } }
             }
           }),
@@ -528,6 +544,7 @@ export async function GET(req: NextRequest) {
         const idsParam = searchParams.get("ids");
         
         const where: any = {};
+        if (!isStaff || picker) where.regulatoryClassification = { not: "Controlled Medicine" };
         if (idsParam) {
           const ids = idsParam.split(",").map((s) => s.trim()).filter(Boolean);
           if (ids.length > 0) where.id = { in: ids };
@@ -545,7 +562,13 @@ export async function GET(req: NextRequest) {
             ],
           });
         }
-        if (featuredOnly) where.Featured = { isNot: null };
+        if (featuredOnly) {
+          where.Featured = { isNot: null };
+          andClauses.push({
+            requiresPrescription: false,
+            regulatoryClassification: { not: "Prescription Medicine" },
+          });
+        }
         if (discountedOnly) {
           const visibilityFilter = isStaff
             ? {}
@@ -553,6 +576,10 @@ export async function GET(req: NextRequest) {
               ? { OR: [{ approved: true }, { creatorId: sessionUser.id }] }
               : { approved: true };
           where.heavilyDiscountedProducts = { some: visibilityFilter };
+              andClauses.push({
+                requiresPrescription: false,
+                regulatoryClassification: { not: "Prescription Medicine" },
+              });
         }
 
         const searchQuery = searchParams.get("query")?.trim();
@@ -700,7 +727,7 @@ export async function GET(req: NextRequest) {
               where,
               include: {
                   user: { select: { id: true, email: true, name: true, contact: true } },
-                  products: { include: { product: true } },
+                  products: { include: { product: { include: { stock: true } } } },
                   payment: true
               },
               take: limit,
@@ -730,7 +757,7 @@ export async function GET(req: NextRequest) {
 
       if (model === "cart") {
           include.user = { select: { id: true, email: true, name: true, contact: true, addresses: true } };
-          include.products = { include: { product: true } };
+          include.products = { include: { product: { include: { stock: true } } } };
           include.payment = true;
       }
       if (model === "message") {
@@ -743,6 +770,13 @@ export async function GET(req: NextRequest) {
         include: Object.keys(include).length > 0 ? include : undefined
       });
       if (!item) return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      if (
+        model === "product" &&
+        !isStaff &&
+        (item as { regulatoryClassification?: string }).regulatoryClassification === "Controlled Medicine"
+      ) {
+        return NextResponse.json({ error: "This product is not available online." }, { status: 404 });
+      }
       if (model === "post") {
         const post = await prisma.post.findUnique({
           where: { id },
@@ -785,7 +819,7 @@ export async function POST(req: NextRequest) {
   const session = await auth();
   const role = (session?.user as any)?.role || "visitor";
 
-  const protectedModels = ["product", "category", "featuredProduct", "stock", "coupon", "brand", "post"];
+  const protectedModels = ["product", "category", "featuredProduct", "stock", "coupon", "brand", "post", "user"];
   if (protectedModels.includes(model || "") && role !== "admin" && role !== "staff") {
     return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
   }
@@ -808,10 +842,17 @@ export async function POST(req: NextRequest) {
       }
       const products = await prisma.product.findMany({
         where: { id: { in: pack.productIds } },
-        select: { id: true },
+        select: { id: true, requiresPrescription: true, regulatoryClassification: true },
       });
       if (products.length !== pack.productIds.length) {
         return NextResponse.json({ error: "One or more selected products could not be found." }, { status: 400 });
+      }
+      if (products.some((product) =>
+        product.requiresPrescription ||
+        product.regulatoryClassification === "Prescription Medicine" ||
+        product.regulatoryClassification === "Controlled Medicine"
+      )) {
+        return NextResponse.json({ error: "Prescription-only and controlled medicines cannot be included in promotional health packs." }, { status: 400 });
       }
       const nowIso = { $date: new Date().toISOString() };
       await prisma.$runCommandRaw({
@@ -890,6 +931,18 @@ export async function POST(req: NextRequest) {
     body = await req.json();
   }
 
+  if (model === "user") {
+    if (body.role === "professional") {
+      return NextResponse.json({ error: "The professional account role is no longer supported." }, { status: 400 });
+    }
+    if (role !== "admin" && ["admin", "staff"].includes(body.role)) {
+      return NextResponse.json({ error: "Only administrators can assign admin or staff roles." }, { status: 403 });
+    }
+    if (body.walletBalance !== undefined && !["admin", "staff"].includes(role || "")) {
+      return NextResponse.json({ error: "Wallet balances can only be updated by verified payment workflows or pharmacy staff." }, { status: 403 });
+    }
+  }
+
   const sessionUser = session?.user as { id?: string } | undefined;
   if (model === "review" || model === "priceFeedback") {
     if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -939,6 +992,13 @@ export async function POST(req: NextRequest) {
   if (model === "shippingAddress" && (!sessionUser?.id || body.userId !== sessionUser.id)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
+  if (
+    model === "shippingAddress" &&
+    !["admin", "staff"].includes(role || "") &&
+    ["formattedAddress", "placeId", "latitude", "longitude"].some((key) => body[key] !== undefined)
+  ) {
+    return NextResponse.json({ error: "Map location data must be saved through address verification." }, { status: 403 });
+  }
   if (model === "cart" && (!sessionUser?.id || body.userId !== sessionUser.id)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
@@ -973,35 +1033,38 @@ export async function POST(req: NextRequest) {
   try {
     if (model === "cart") {
       const { userId, products, status } = body;
+      type CartProduct = Prisma.ProductGetPayload<{
+        select: {
+          id: true;
+          name: true;
+          price: true;
+          requiresPrescription: true;
+          regulatoryClassification: true;
+        };
+      }>;
       const dbProducts = await prisma.product.findMany({
         where: { id: { in: products.map((p: any) => p.productId).filter(Boolean) } },
-        select: { id: true, price: true, bulkPrices: true },
-      });
-
-      let total = 0;
-      let userRole = "customer";
-      if (userId && userId !== "nil") {
-        const dbUser = await prisma.user.findUnique({ where: { id: userId } });
-        if (dbUser) userRole = dbUser.role;
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          requiresPrescription: true,
+          regulatoryClassification: true,
+        },
+      }) as CartProduct[];
+      if (dbProducts.some((product) => product.regulatoryClassification === "Controlled Medicine")) {
+        return NextResponse.json({ error: "Controlled medicines are not available for online sale." }, { status: 400 });
       }
-      const markup = PRICE_MARKUPS[userRole] || 1.3;
-
-      products.forEach((item: any) => {
-        if (item.productId?.startsWith("special-")) {
-            total += (item.customPrice || 0) * item.quantity;
-            return;
+      const productById = new Map(dbProducts.map((product) => [product.id, product] as const));
+      let total = 0;
+      for (const item of products as any[]) {
+        const found = productById.get(item.productId);
+        const unitPrice = item.isSpecial ? Number(item.customPrice || 0) : Number(found?.price || 0);
+        if (!item.isSpecial && !found) {
+          return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
         }
-        
-        const found = dbProducts.find((p) => p.id === item.productId);
-        if (found) {
-            let itemPrice = found.price;
-            if (item.bulkPriceId) {
-                const bulk = found.bulkPrices.find(b => b.id === item.bulkPriceId);
-                if (bulk) itemPrice = bulk.price;
-            }
-            total += (itemPrice * markup) * item.quantity;
-        }
-      });
+        total += unitPrice * Number(item.quantity);
+      }
 
       return NextResponse.json(await prisma.cart.create({
         data: {
@@ -1014,8 +1077,19 @@ export async function POST(req: NextRequest) {
               quantity: p.quantity,
               customName: p.customName || (p.productId?.startsWith('special-') ? p.name : null),
               customPrice: p.customPrice,
-              bulkPriceId: p.bulkPriceId,
-              isSpecial: !!p.isSpecial || p.productId?.startsWith('special-')
+              bulkPriceId: null,
+              isSpecial: !!p.isSpecial || p.productId?.startsWith('special-'),
+              unitPrice: p.isSpecial
+                ? Number(p.customPrice || 0)
+                : productById.get(p.productId)?.price || 0,
+              total: (p.isSpecial
+                ? Number(p.customPrice || 0)
+                : productById.get(p.productId)?.price || 0) * Number(p.quantity),
+              pharmacyApprovalStatus: p.isSpecial ||
+                productById.get(p.productId)?.requiresPrescription ||
+                productById.get(p.productId)?.regulatoryClassification === "Prescription Medicine"
+                  ? "pending"
+                  : "not_required",
             })) 
           },
         },
@@ -1054,6 +1128,27 @@ export async function POST(req: NextRequest) {
             price: parseFloat(bp.price)
           }))
         };
+      }
+    }
+
+    if (model === "featuredProduct") {
+      const productId = typeof body.productId === "string" ? body.productId : "";
+      if (!productId) {
+        return NextResponse.json({ error: "A product ID is required." }, { status: 400 });
+      }
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        select: { requiresPrescription: true, regulatoryClassification: true },
+      });
+      if (!product) {
+        return NextResponse.json({ error: "Product not found." }, { status: 404 });
+      }
+      if (
+        product.requiresPrescription ||
+        product.regulatoryClassification === "Prescription Medicine" ||
+        product.regulatoryClassification === "Controlled Medicine"
+      ) {
+        return NextResponse.json({ error: "Prescription-only and controlled medicines cannot be featured." }, { status: 400 });
       }
     }
 
@@ -1106,10 +1201,17 @@ export async function PUT(req: NextRequest) {
       }
       const products = await prisma.product.findMany({
         where: { id: { in: pack.productIds } },
-        select: { id: true },
+        select: { id: true, requiresPrescription: true, regulatoryClassification: true },
       });
       if (products.length !== pack.productIds.length) {
         return NextResponse.json({ error: "One or more selected products could not be found." }, { status: 400 });
+      }
+      if (products.some((product) =>
+        product.requiresPrescription ||
+        product.regulatoryClassification === "Prescription Medicine" ||
+        product.regulatoryClassification === "Controlled Medicine"
+      )) {
+        return NextResponse.json({ error: "Prescription-only and controlled medicines cannot be included in promotional health packs." }, { status: 400 });
       }
       const result: any = await prisma.$runCommandRaw({
         update: "HealthPack",
@@ -1229,13 +1331,38 @@ export async function PUT(req: NextRequest) {
   const { id: _, ...updatedData } = body;
   const sessionUser = session?.user as { id?: string; role?: string } | undefined;
   const isStaff = role === "admin" || role === "staff";
+  if (model === "user" && updatedData.role === "professional") {
+    return NextResponse.json({ error: "The professional account role is no longer supported." }, { status: 400 });
+  }
+  if (model === "user" && role !== "admin" && ["admin", "staff"].includes(updatedData.role)) {
+    return NextResponse.json({ error: "Only administrators can assign admin or staff roles." }, { status: 403 });
+  }
+  if (model === "featuredProduct" && typeof updatedData.productId === "string") {
+    const product = await prisma.product.findUnique({
+      where: { id: updatedData.productId },
+      select: { requiresPrescription: true, regulatoryClassification: true },
+    });
+    if (!product) {
+      return NextResponse.json({ error: "Product not found." }, { status: 404 });
+    }
+    if (
+      product.requiresPrescription ||
+      product.regulatoryClassification === "Prescription Medicine" ||
+      product.regulatoryClassification === "Controlled Medicine"
+    ) {
+      return NextResponse.json({ error: "Prescription-only and controlled medicines cannot be featured." }, { status: 400 });
+    }
+  }
   if (!isStaff) {
     if (model === "user") {
       if (!sessionUser?.id || sessionUser.id !== id) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
       }
-      if (updatedData.role !== undefined && !["customer", "professional", "wholesaler"].includes(updatedData.role)) {
-        return NextResponse.json({ error: "Invalid account role" }, { status: 403 });
+      if (updatedData.role !== undefined) {
+        return NextResponse.json({ error: "Account roles can only be changed by an administrator." }, { status: 403 });
+      }
+      if (updatedData.walletBalance !== undefined) {
+        return NextResponse.json({ error: "Wallet balances can only be updated by verified payment workflows or pharmacy staff." }, { status: 403 });
       }
       if (updatedData.verificationStatus !== undefined && !["unverified", "pending"].includes(updatedData.verificationStatus)) {
         return NextResponse.json({ error: "Invalid verification status" }, { status: 403 });
@@ -1246,6 +1373,21 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
       }
     } else if (model === "shippingAddress") {
+      if (
+        !isStaff &&
+        ["formattedAddress", "placeId", "latitude", "longitude"].some((key) => updatedData[key] !== undefined)
+      ) {
+        return NextResponse.json({ error: "Map location data must be saved through address verification." }, { status: 403 });
+      }
+      if (
+        !isStaff &&
+        ["address", "city", "state", "zip", "country"].some((key) => updatedData[key] !== undefined)
+      ) {
+        updatedData.formattedAddress = null;
+        updatedData.placeId = null;
+        updatedData.latitude = null;
+        updatedData.longitude = null;
+      }
       const address = await prisma.shippingAddress.findUnique({ where: { id }, select: { userId: true } });
       if (!sessionUser?.id || address?.userId !== sessionUser.id || (updatedData.userId !== undefined && updatedData.userId !== sessionUser.id)) {
         return NextResponse.json({ error: "Unauthorized access" }, { status: 403 });
@@ -1335,6 +1477,13 @@ export async function PUT(req: NextRequest) {
       where: { id: String(id) },
       data: updatedData,
     });
+    if (model === "cart" && updatedData.status === "paid") {
+      try {
+        await notifyPaidPrescriptionOrder(String(id));
+      } catch (notificationError) {
+        console.error(`Could not notify pharmacy staff about paid order ${id}:`, notificationError);
+      }
+    }
     if (model === "category" && updated?.id && pendingCategoryHealthConcern !== null) {
       await saveCategoryHealthConcern(updated.id, pendingCategoryHealthConcern);
       return NextResponse.json({ ...updated, healthConcern: pendingCategoryHealthConcern });

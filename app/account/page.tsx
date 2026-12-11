@@ -17,7 +17,6 @@ import Link from "next/link"
 import axios from "axios"
 import { toast } from "sonner"
 import Papa from "papaparse"
-import { AccountUpgrade } from "@/components/myComponents/subs/AccountUpgrade"
 import { AdminUserManager } from "@/components/myComponents/subs/AdminUserManager"
 import { AdminBulkManager } from "@/components/myComponents/subs/AdminBulkManager"
 import { AffiliateDialog } from "@/components/myComponents/subs/AffiliateDialog"
@@ -34,12 +33,10 @@ import {
   Shield,
   Building,
   Clock,
-  Briefcase,
   Building2,
   CheckCircle,
   AlertCircle,
   CreditCard,
-  Plus,
   LayoutGrid,
   LayoutList,
   Users,
@@ -399,7 +396,7 @@ const Account = () => {
               <div className="flex items-center gap-2">
                 <Badge variant={user.role === "admin" ? "default" : "secondary"} className="capitalize text-xs">
                   {user.role === "admin" && <Shield className="h-3 w-3 mr-1" />}
-                  {user.role || "customer"}
+                  {user.role === "professional" ? "customer" : user.role || "customer"}
                 </Badge>
                 {user.verificationStatus === "verified" && (
                   <Badge variant="outline" className="text-[10px] border-green-500 text-green-600 bg-green-50 py-0 h-5">
@@ -457,26 +454,6 @@ const Account = () => {
                 <p className="text-xs font-black uppercase tracking-widest">{user.name}</p>
               </div>
               <div className="flex flex-col items-end gap-2">
-                 <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="h-8 rounded-lg bg-white/20 border-white/30 hover:bg-white/30 text-[10px] font-black uppercase gap-1"
-                    onClick={async () => {
-                        const amount = parseFloat(prompt("Enter amount to top up:", "5000") || "0");
-                        if (amount > 0) {
-                            try {
-                                const newBalance = (user.walletBalance || 0) + amount;
-                                await axios.put(`/api/dbhandler?model=user&id=${user.id}`, { walletBalance: newBalance });
-                                setUser({ ...user, walletBalance: newBalance });
-                                toast.success(`₦${amount.toLocaleString()} added to your wallet!`);
-                            } catch (err) {
-                                toast.error("Top up failed");
-                            }
-                        }
-                    }}
-                 >
-                    <Plus className="h-3 w-3" /> Top Up
-                 </Button>
                  <div className="flex -space-x-2">
                     <div className="h-8 w-8 rounded-full bg-white/20 backdrop-blur-md border border-white/30" />
                     <div className="h-8 w-8 rounded-full bg-white/40 backdrop-blur-md border border-white/30" />
@@ -527,7 +504,7 @@ const Account = () => {
           </div>
         )}
 
-        {/* Admin: full user manager. Staff: nothing. Customer/Professional/Wholesaler: upgrade prompt */}
+        {/* Admin tools */}
         {user.role === "admin" ? (
           <>
             <AdminBulkManager />
@@ -572,8 +549,6 @@ const Account = () => {
               </div>
             </div>
           </>
-        ) : user.role === "customer" ? (
-          <AccountUpgrade />
         ) : null}
 
         <Separator />
@@ -608,34 +583,6 @@ const Account = () => {
             </div>
           </div>
         </div>
-
-        {/* ── Professional Details (If any) ── */}
-        {user.role === "professional" && (
-          <div className="rounded-xl border bg-card shadow-sm overflow-hidden border-primary/20">
-            <div className="px-5 py-3 bg-primary/10 border-b flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-semibold text-primary uppercase tracking-wide">Professional Details</h2>
-            </div>
-            <div className="divide-y">
-              <div className="px-5 py-3 flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">Specialization</span>
-                <span className="font-medium capitalize">{user.professionalType || "—"}</span>
-              </div>
-              <div className="px-5 py-3 flex justify-between items-center text-sm">
-                <span className="text-muted-foreground">Reg Number</span>
-                <span className="font-medium">{user.regNumber || "—"}</span>
-              </div>
-              {user.licenseImage && (
-                <div className="px-5 py-3 flex flex-col gap-2">
-                  <span className="text-muted-foreground text-sm font-medium">Practice License</span>
-                  <div className="w-full aspect-video rounded-lg overflow-hidden border">
-                    <img src={user.licenseImage} alt="License" className="w-full h-full object-contain" />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* ── Wholesaler Details (If any) ── */}
         {user.role === "wholesaler" && (

@@ -12,6 +12,8 @@ import {
   Landmark, 
   LayoutList,
   MapPin,
+  LocateFixed,
+  Search,
   AlertCircle,
   Ticket,
   Users
@@ -41,19 +43,19 @@ import { useCart } from '@/hooks/use-cart';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useAppContext } from '@/hooks/useAppContext';
 import { cn } from '@/lib/utils';
-import { formatPrice, roundUpToNearest5, PRICE_MARKUPS } from '@/lib/stock-pricing';
+import { formatPrice, roundUpToNearest5 } from '@/lib/stock-pricing';
 import axios from 'axios';
 import { toast } from 'sonner';
 
 // Payment Components
 import MonnifyPaymentButton from '../../payment/monnify';
 import { ManualTransfer } from "../../payment/manual";
-import { AddressEdit } from "./AddressEdit";
 import { AffiliateDialog } from "./AffiliateDialog";
 import Login from "./login";
 import Signup from "./signup";
 import { TermsAgreements } from './TermsAgreements';
 import { getStoredAffiliateReferral } from '@/lib/affiliate-tracking';
+import { deliveryPricePerKm } from '@/data/env';
 
 type CartClientProps = {
   className?: string;
@@ -71,9 +73,16 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
   const [couponInput, setCouponInput] = React.useState("");
   const [appliedCoupon, setAppliedCoupon] = React.useState<any>(null);
   const [isValidatingCoupon, setIsValidatingCoupon] = React.useState(false);
-  const [deliveryFee, setDeliveryFee] = React.useState(100);
+  const [deliveryFee, setDeliveryFee] = React.useState(0);
+  const [deliveryDistanceKm, setDeliveryDistanceKm] = React.useState<number | null>(null);
+  const [isQuotingDelivery, setIsQuotingDelivery] = React.useState(false);
+  const [deliveryQuoteError, setDeliveryQuoteError] = React.useState("");
+  const [addressSearch, setAddressSearch] = React.useState("");
+  const [addressSuggestions, setAddressSuggestions] = React.useState<Array<{ placeId: string; description: string }>>([]);
+  const [isSearchingAddress, setIsSearchingAddress] = React.useState(false);
+  const [isLocating, setIsLocating] = React.useState(false);
   const [withDelivery, setWithDelivery] = React.useState(true);
-  const [pendingAutoMethod, setPendingAutoMethod] = React.useState<'monnify' | 'manual' | 'test' | null>(null);
+  const [pendingAutoMethod, setPendingAutoMethod] = React.useState<'monnify' | 'manual' | null>(null);
   const [savedCartMeta, setSavedCartMeta] = React.useState<{
     cartId: string;
     snapshot: string;
@@ -146,31 +155,38 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
   }, [checkoutData, savedCartMeta, setCheckoutData]);
 
   React.useEffect(() => {
-    const fetchDeliveryFee = async () => {
-      if (!selectedAddressId || !user?.addresses) return;
-      const addr = user.addresses.find((a: any) => a.id === selectedAddressId);
-      if (!addr?.state) return;
-      
-      try {
-        const res = await axios.get(`/api/dbhandler?model=deliveryFee&state=${addr.state}`);
-        const fees = Array.isArray(res.data) ? res.data : [];
-        if (fees.length > 0) {
-            setDeliveryFee(fees[0].price);
-        } else {
-            setDeliveryFee(100); // Default NGN 100 as requested for now
-        }
-      } catch (err) {
-        console.error("Failed to fetch delivery fee", err);
-        setDeliveryFee(100);
-      }
+    if (!withDelivery || !selectedAddressId || !user?.id || user.id === "nil") {
+      setDeliveryFee(0);
+      setDeliveryDistanceKm(null);
+      setDeliveryQuoteError("");
+      setIsQuotingDelivery(false);
+      return;
+    }
+    let active = true;
+    setIsQuotingDelivery(true);
+    setDeliveryQuoteError("");
+    axios.post("/api/shipping/quote", { addressId: selectedAddressId })
+      .then((response) => {
+        if (!active) return;
+        setDeliveryFee(Number(response.data.deliveryFee) || 0);
+        setDeliveryDistanceKm(Number(response.data.distanceKm) || 0);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setDeliveryFee(0);
+        setDeliveryDistanceKm(null);
+        setDeliveryQuoteError(error.response?.data?.error || "Could not calculate the delivery price.");
+      })
+      .finally(() => {
+        if (active) setIsQuotingDelivery(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchDeliveryFee();
-  }, [selectedAddressId, user?.addresses]);
-
-  // The delivery fee is already in the state
+  }, [selectedAddressId, withDelivery, user?.id]);
   
   const subtotalRounded = roundUpToNearest5(subtotal);
-  const deliveryFeeRounded = withDelivery ? roundUpToNearest5(deliveryFee) : 0;
+  const deliveryFeeRounded = withDelivery ? Math.ceil(deliveryFee) : 0;
 
   let discountAmount = 0;
   if (appliedCoupon) {
@@ -211,9 +227,6 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     const price = Number(item.price);
     return !Number.isFinite(price) || price <= 0;
   });
-
-  const role = user?.role || "customer";
-  const markup = PRICE_MARKUPS[role as keyof typeof PRICE_MARKUPS] || 1.3;
 
   React.useEffect(() => {
     setIsMounted(true);
@@ -278,7 +291,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     if (checkoutData && pendingAutoMethod) {
       const timer = setTimeout(() => {
         let triggered = false;
-        if ((pendingAutoMethod === 'monnify' || pendingAutoMethod === 'test') && monnifyRef.current) {
+        if (pendingAutoMethod === 'monnify' && monnifyRef.current) {
           console.log("Auto-launching Monnify for:", checkoutData.tx_ref);
           // CLOSE the cart dialog first to release body pointer-events block
           setIsOpen(false); 
@@ -301,13 +314,13 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     }
   }, [checkoutData, pendingAutoMethod]);
 
-  const initiateCheckout = async (forcedAmount?: number) => {
+  const initiateCheckout = async () => {
     if (!user?.id || user.id === 'nil') {
       toast.error("Please log in to checkout");
       return;
     }
-    if (!selectedAddressId) {
-      toast.error("Please select a delivery address");
+    if (withDelivery && (!selectedAddressId || isQuotingDelivery || deliveryQuoteError)) {
+      toast.error(deliveryQuoteError || "Select a verified address and wait for the delivery quote.");
       return;
     }
     if (hasUnpricedProduct) {
@@ -328,11 +341,9 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
           customPrice: (i as any).customPrice,
           customName: (i as any).customName
         })),
-        deliveryFee,
         deliveryAddressId: selectedAddressId,
-        forcedAmount,
+        deliveryMode: withDelivery ? "delivery" : "pickup",
         couponCode: appliedCoupon?.code || null,
-        discountAmount: discountAmountRounded,
         affiliateId: getStoredAffiliateReferral()?.affiliateId || null
       };
 
@@ -370,13 +381,6 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     }
   };
 
-  const handleAdminTest = async () => {
-    const result = await initiateCheckout(100);
-    if (result) {
-      setPendingAutoMethod('test');
-    }
-  };
-
   const handleApplyCoupon = async () => {
     if (!couponInput) return;
     setIsValidatingCoupon(true);
@@ -400,6 +404,64 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
     } finally {
       setIsValidatingCoupon(false);
     }
+  };
+
+  const saveVerifiedAddress = async (addressSource: { placeId?: string; latitude?: number; longitude?: number }) => {
+    try {
+      const response = await axios.post("/api/shipping/addresses", {
+        ...addressSource,
+        phone: user?.phone || user?.contact || "",
+      });
+      const savedAddress = response.data;
+      const addresses = [...(user?.addresses || [])];
+      addresses.push(savedAddress);
+      setUser({ ...user, addresses });
+      setSelectedAddressId(savedAddress.id);
+      setAddressSearch("");
+      setAddressSuggestions([]);
+      toast.success("Verified delivery address saved.");
+    } catch (error) {
+      const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+      toast.error(message || "Could not save this verified address.");
+    }
+  };
+
+  const searchDeliveryAddresses = async () => {
+    if (addressSearch.trim().length < 3) {
+      toast.error("Enter at least 3 characters to search for an address.");
+      return;
+    }
+    setIsSearchingAddress(true);
+    setAddressSuggestions([]);
+    try {
+      const response = await axios.get("/api/shipping/places", { params: { q: addressSearch.trim() } });
+      setAddressSuggestions(response.data.suggestions || []);
+      if (!response.data.suggestions?.length) toast.info("No matching addresses found.");
+    } catch (error) {
+      const message = axios.isAxiosError(error) ? error.response?.data?.error : null;
+      toast.error(message || "Address search is unavailable.");
+    } finally {
+      setIsSearchingAddress(false);
+    }
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Location services are not available in this browser.");
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        await saveVerifiedAddress({ latitude: coords.latitude, longitude: coords.longitude });
+        setIsLocating(false);
+      },
+      (error) => {
+        setIsLocating(false);
+        toast.error(error.message || "Could not access your current location.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
 
@@ -500,14 +562,23 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                         <X className="h-4 w-4" />
                       </button>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                        <Badge variant="secondary" className="text-[9px] px-1 py-0 h-4 font-black">
                           {item.category ? (typeof item.category === 'string' ? item.category : (item.category as any).name) : 'Medical'}
                        </Badge>
-                       {(item as any).bulkName && (
-                          <Badge variant="default" className="text-[9px] px-1 py-0 h-4 font-black">
-                             {(item as any).bulkName}
-                          </Badge>
+                       {(item.isSpecial || item.requiresPrescription || item.regulatoryClassification === "Prescription Medicine") && (
+                          <>
+                            <Badge variant="outline" className="h-4 px-1 text-[9px] font-black text-amber-700 border-amber-500/40">
+                              Requires pharmacy approval
+                            </Badge>
+                            <Badge variant="secondary" className="h-4 px-1 text-[9px] font-black">
+                              {item.pharmacyApprovalStatus === "approved"
+                                ? "Approved"
+                                : item.pharmacyApprovalStatus === "rejected"
+                                  ? "Not approved"
+                                  : "Approval pending"}
+                            </Badge>
+                          </>
                        )}
                     </div>
                   </div>
@@ -532,7 +603,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                       </button>
                     </div>
                     <p className="text-sm font-black text-primary">
-                      ₦{formatPrice(item.price * markup * item.quantity)}
+                      ₦{formatPrice(item.price * item.quantity)}
                     </p>
                   </div>
                 </div>
@@ -550,7 +621,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
             <div className="space-y-2">
               <div className="flex justify-between items-center px-1">
                 <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Delivery Address</label>
-                <AddressEdit triggerClassName={(!user.addresses || user.addresses.length === 0) ? "border-2 border-green-500 animate-pulse bg-transparent" : ""} />
+                <span className="text-[9px] text-muted-foreground">Select or verify below</span>
               </div>
               {user.addresses && user.addresses.length > 0 ? (
                 <select
@@ -561,7 +632,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                 >
                   {user.addresses.map((address: any) => (
                     <option key={address.id} value={address.id}>
-                      {[address.address, address.city, address.state].filter(Boolean).join(", ")}
+                      {address.formattedAddress || [address.address, address.city, address.state].filter(Boolean).join(", ")}
                     </option>
                   ))}
                 </select>
@@ -569,6 +640,57 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                 <div className="p-3 rounded-xl border border-dashed border-red-300 bg-red-50 text-center">
                   <p className="text-[10px] font-bold text-red-600">No address found. Add one to proceed.</p>
                 </div>
+              )}
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    aria-label="Search delivery address"
+                    placeholder="Type an address, then search OpenStreetMap"
+                    value={addressSearch}
+                    onChange={(event) => setAddressSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void searchDeliveryAddresses();
+                      }
+                    }}
+                    className="h-10 pl-9 pr-10 text-xs"
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    title="Use current location"
+                    aria-label="Use current location"
+                    disabled={isLocating}
+                    onClick={handleUseCurrentLocation}
+                    className="absolute right-1 top-1 h-8 w-8"
+                  >
+                    {isLocating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+                  </Button>
+                </div>
+                <Button type="button" size="sm" onClick={searchDeliveryAddresses} disabled={isSearchingAddress}>
+                  {isSearchingAddress ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                  <span className="sr-only">Search addresses</span>
+                </Button>
+              </div>
+              {addressSuggestions.length > 0 && (
+                <div className="max-h-52 overflow-y-auto rounded-xl border bg-background shadow-lg">
+                  {addressSuggestions.map((suggestion) => (
+                    <button
+                      key={suggestion.placeId}
+                      type="button"
+                      className="block w-full border-b px-3 py-2 text-left text-xs hover:bg-muted"
+                      onClick={() => saveVerifiedAddress({ placeId: suggestion.placeId })}
+                    >
+                      {suggestion.description}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {withDelivery && deliveryQuoteError && selectedAddressId && (
+                <p className="text-[10px] font-medium text-destructive">{deliveryQuoteError}</p>
               )}
             </div>
           ) : (
@@ -614,7 +736,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
            <div className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/10">
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] font-black uppercase tracking-widest text-primary">Delivery Service</span>
-                <span className="text-[9px] text-muted-foreground font-medium italic">Turn off for self-pickup</span>
+                <span className="text-[9px] text-muted-foreground font-medium italic">Choose pickup to remove the delivery fee</span>
               </div>
               <Button 
                 variant={withDelivery ? "default" : "outline"}
@@ -639,8 +761,14 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                   </div>
               )}
               <div className="flex justify-between text-xs font-bold text-muted-foreground">
-                 <span>Delivery Charge</span>
-                 <span>{withDelivery ? `₦${formatPrice(deliveryFeeRounded)}` : 'FREE / PICKUP'}</span>
+                 <span>Delivery Charge {withDelivery ? `(₦${deliveryPricePerKm}/km)` : ""}</span>
+                 <span>
+                   {!withDelivery
+                     ? "FREE / PICKUP"
+                     : isQuotingDelivery
+                       ? "Calculating..."
+                       : `₦${deliveryFeeRounded.toLocaleString("en-NG")}${deliveryDistanceKm !== null ? ` (${deliveryDistanceKm.toFixed(1)} km)` : ""}`}
+                 </span>
               </div>
               <div className="flex justify-between text-lg font-black text-primary pt-1">
                  <span>Total Amount</span>
@@ -664,7 +792,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
               {showCheckoutButton && (
                 <Button 
                   className="w-full h-11 rounded-xl font-black shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all gap-2"
-                  disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
+                  disabled={(withDelivery && (!selectedAddressId || isQuotingDelivery || !!deliveryQuoteError)) || !termsAccepted || hasUnpricedProduct}
                   onClick={() => handlePaymentMethod(null)}
                 >
                     <LayoutList className="w-4 h-4" />
@@ -677,7 +805,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                   <div className="grid grid-cols-2 gap-2">
                     <Button 
                       className="w-full h-10 rounded-xl font-black border-2 border-primary/20 hover:bg-primary/5 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
+                      disabled={(withDelivery && (!selectedAddressId || isQuotingDelivery || !!deliveryQuoteError)) || !termsAccepted || hasUnpricedProduct}
                       onClick={() => handlePaymentMethod('monnify')}
                       variant="outline"
                     >
@@ -687,7 +815,7 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
 
                     <Button 
                       className="w-full h-10 rounded-xl font-black border-2 border-primary/20 hover:bg-primary/5 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
+                      disabled={(withDelivery && (!selectedAddressId || isQuotingDelivery || !!deliveryQuoteError)) || !termsAccepted || hasUnpricedProduct}
                       onClick={() => handlePaymentMethod('manual')}
                       variant="outline"
                     >
@@ -696,17 +824,6 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
                     </Button>
                   </div>
 
-                  {user.role === 'admin' && (
-                    <Button 
-                      className="w-full h-10 rounded-xl font-black border-dashed border-2 border-amber-500 text-amber-600 hover:bg-amber-100 transition-all gap-2 text-xs"
-                      disabled={!selectedAddressId || !termsAccepted || hasUnpricedProduct}
-                      onClick={handleAdminTest}
-                      variant="outline"
-                    >
-                      <div className="w-4 h-4 bg-amber-500 rounded-full flex items-center justify-center text-white text-[10px]">₦</div>
-                      Admin Test (₦100) Payment
-                    </Button>
-                  )}
                 </>
               )}
 
@@ -825,26 +942,18 @@ export function CartClient({ className, cart: _unusedCart, trigger }: CartClient
               name={user.name || 'User'}
               onSuccess={async () => {
                 try {
-                  // Check for affiliate referral and credit commission
-                  const affiliateReferral = getStoredAffiliateReferral();
-                  if (affiliateReferral) {
-                    try {
-                      const commissionResponse = await axios.post('/api/affiliate/commission', {
-                        affiliateId: affiliateReferral.affiliateId,
-                        amount: checkoutData.amount,
-                        orderId: checkoutData.cartId,
-                        cartId: checkoutData.cartId,
-                      });
-                      if (commissionResponse.data.success) {
-                        toast.success(`Affiliate commission credited: ₦${commissionResponse.data.commission.toFixed(2)}`);
-                      }
-                    } catch (commissionError) {
-                      console.error('Failed to credit affiliate commission:', commissionError);
-                      // Don't show error toast to user as payment was successful
-                    }
+                  const confirmation = await axios.post('/api/payment?action=confirm', {
+                    tx_ref: checkoutData.tx_ref,
+                    method: 'monnify',
+                  });
+                  if (!confirmation.data.success) {
+                    throw new Error(confirmation.data.message || "Payment could not be verified.");
                   }
+                  toast.success("Payment verified and order marked as paid.");
                 } catch (error) {
-                  console.error('Error in payment success handler:', error);
+                  console.error('Payment confirmation failed:', error);
+                  toast.error('Payment could not be verified. Your cart is preserved; contact the pharmacy before retrying.');
+                  return;
                 }
 
                 clearCart();

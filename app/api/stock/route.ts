@@ -1,11 +1,22 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+
+async function hasStaffAccess() {
+  const session = await auth();
+  const role = session?.user?.role?.trim().toLowerCase();
+  return role === "admin" || role === "staff";
+}
 
 
 // -----------------------------------------
 // GET → fetch stock metrics for ALL products
 // -----------------------------------------
 export async function GET() {
+  if (!(await hasStaffAccess())) {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 });
+  }
+
   try {
     const products = await prisma.product.findMany({
       include: {
@@ -53,6 +64,10 @@ export async function GET() {
 // POST → Add NEW stock entry to a product
 // -------------------------------------------------
 export async function POST(req: Request) {
+  if (!(await hasStaffAccess())) {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 });
+  }
+
   const { productId, addedQuantity, costPerProduct, pricePerProduct } = await req.json();
 
   if (!productId || !addedQuantity) {
@@ -84,6 +99,10 @@ export async function POST(req: Request) {
 // PUT → Edit existing stock record
 // -------------------------------------------------
 export async function PUT(req: Request) {
+  if (!(await hasStaffAccess())) {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 });
+  }
+
   const { stockId, addedQuantity, costPerProduct, pricePerProduct } = await req.json();
 
   if (!stockId) {
@@ -109,6 +128,10 @@ export async function PUT(req: Request) {
 // DELETE → Remove a stock entry
 // -------------------------------------------------
 export async function DELETE(req: Request) {
+  if (!(await hasStaffAccess())) {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 });
+  }
+
   const { searchParams } = new URL(req.url);
   const stockId = searchParams.get("stockId");
 

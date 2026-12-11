@@ -32,6 +32,8 @@ export const supportEmail = "futuremedpharmacy@gmail.com"
 export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
 export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
 export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`
+export const productPriceMarkup = 1.3
+export const deliveryPricePerKm = 70
 export const pharmacyPhoneNumbers = [
   { display: "0806 957 6788", tel: "+2348069576788", whatsapp: "2348069576788" },
   { display: "0912 291 2923", tel: "+2349122912923", whatsapp: "2349122912923" },

@@ -55,14 +55,12 @@ interface HealthPackRecord {
 
 function HealthPackCard({
   pack,
-  role,
   canManage,
   onAddPack,
   onEditPack,
   onDeletePack,
 }: {
   pack: HealthPackRecord;
-  role?: string;
   canManage: boolean;
   onAddPack: (pack: HealthPackRecord) => void;
   onEditPack: (pack: HealthPackRecord) => void;
@@ -74,7 +72,7 @@ function HealthPackCard({
     appLogoUrl;
 
   const originalTotal = (pack.products || []).reduce(
-    (sum, p) => sum + (getProductPrice(p, role) || Number(p.price || 0)),
+    (sum, p) => sum + (getProductPrice(p) || Number(p.price || 0)),
     0
   );
   const discountPct = Number(pack.discount || 0);
@@ -207,7 +205,7 @@ function HealthPackCard({
               <p className="text-sm text-muted-foreground">{pack.description}</p>
               <div className="divide-y divide-border rounded-xl border border-border">
                 {pack.products.map((item) => {
-                  const unitPrice = getProductPrice(item, role) || Number(item.price || 0);
+                  const unitPrice = getProductPrice(item) || Number(item.price || 0);
                   return (
                     <Link
                       key={item.id}
@@ -383,7 +381,6 @@ export function HealthPacksCarousel() {
                 >
                   <HealthPackCard
                     pack={pack}
-                    role={user?.role}
                     canManage={canManage}
                     onAddPack={handleAddPack}
                     onEditPack={openEditDialog}

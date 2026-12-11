@@ -4,14 +4,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 async function getCustomerId() {
   const session = await auth();
-  const sessionUser = session?.user as { id?: string } | undefined;
+  const sessionUser = session?.user as { id?: string; role?: string } | undefined;
   if (!sessionUser?.id) return { error: "Unauthorized", status: 401 as const };
 
   const user = await prisma.user.findUnique({
     where: { id: sessionUser.id },
     select: { id: true, role: true },
   });
-  if (user?.role !== "customer") return { error: "Unauthorized", status: 403 as const };
+  if (!user || user.role === "admin" || user.role === "staff") {
+    return { error: "Unauthorized", status: 403 as const };
+  }
   return { customerId: user.id };
 }
 

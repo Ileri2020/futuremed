@@ -69,16 +69,14 @@ function mapApiProduct(p: any, source: FeedSource): FeedProduct {
 
 function CompactProductCard({
   product,
-  role,
   showSourceBadge,
   onAddToCart,
 }: {
   product: FeedProduct;
-  role?: string;
   showSourceBadge: boolean;
   onAddToCart: (p: FeedProduct) => void;
 }) {
-  const displayPrice = getProductPrice(product, role) || 0;
+  const displayPrice = getProductPrice(product) || 0;
 
   return (
     <div className="group relative flex h-full w-40 shrink-0 flex-col overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/50">
@@ -487,7 +485,6 @@ export function RecentlyViewedSection() {
                 <CarouselItem key={`${product.source}-${product.id}`} className="basis-auto pl-3">
                   <CompactProductCard
                     product={product}
-                    role={user?.role}
                     showSourceBadge={isReturningVisitor}
                     onAddToCart={handleAddToCart}
                   />

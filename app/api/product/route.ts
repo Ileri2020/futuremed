@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from "@/auth";
 // import multer from "multer";
 // import axios from 'axios';
 import dbHandler from './function';
@@ -8,6 +9,12 @@ import { handleUpload } from '../file/cloudinary';
 
 
 export async function POST(req , res) {
+  const session = await auth();
+  const role = session?.user?.role?.trim().toLowerCase();
+  if (role !== "admin" && role !== "staff") {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 });
+  }
+
   const Formdata = await req.formData();
 
   console.log("about to post product", Formdata)

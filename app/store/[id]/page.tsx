@@ -8,7 +8,6 @@ import Similar from "@/components/myComponents/subs/similar"
 import { useCart } from "@/hooks/use-cart"
 import { toast } from "sonner"
 import { HeartPulse, Loader2, MessageCircle, ShoppingCart } from "lucide-react"
-import { useAppContext } from "@/hooks/useAppContext"
 import { getProductPrice, formatPrice } from "@/lib/stock-pricing"
 import { appLogoUrl } from "@/data/env"
 
@@ -18,8 +17,7 @@ const Description = () => {
   const [loading, setLoading] = useState(true);
   const { id } = useParams();
   const { addItem } = useCart();
-  const { user } = useAppContext()
-  const purchasePrice = product ? Number(getProductPrice(product, user?.role)) : 0;
+  const purchasePrice = product ? Number(getProductPrice(product)) : 0;
   const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
   useEffect(() => {
@@ -138,7 +136,7 @@ const Description = () => {
           </div>
 
           <div className="text-3xl font-black text-foreground">
-            ₦ {formatPrice(getProductPrice(product, user?.role))}
+            ₦ {formatPrice(getProductPrice(product))}
           </div>
 
           {/* Product Specifications */}

@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
         // Find many possible matches
         const options = await prisma.product.findMany({
           where: {
+            regulatoryClassification: { not: "Controlled Medicine" },
             OR: [
               { name: { contains: item.name.trim(), mode: "insensitive" } },
               item.category ? { category: { name: { contains: item.category, mode: "insensitive" } } } : {},

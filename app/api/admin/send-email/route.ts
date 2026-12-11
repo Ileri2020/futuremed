@@ -33,12 +33,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Cart or user email not found" }, { status: 404 });
     }
 
+    const emailProducts = cart.products.filter((item) =>
+      !item.isSpecial &&
+      !item.product?.requiresPrescription &&
+      item.product?.regulatoryClassification !== "Prescription Medicine" &&
+      item.product?.regulatoryClassification !== "Controlled Medicine"
+    );
+
     const result = await sendAdminCustomEmail(cart.user.email, {
       customerName: cart.user.name || "Customer",
       message: message,
       cartId: cart.id,
       tx_ref: cart.payment?.tx_ref || "N/A",
-      products: cart.products,
+      products: emailProducts,
       total: cart.total
     });
 

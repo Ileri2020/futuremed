@@ -12,6 +12,8 @@ export interface CartItem {
   price: number;
   quantity: number;
   regulatoryClassification?: string;
+  requiresPrescription?: boolean;
+  pharmacyApprovalStatus?: "not_required" | "pending" | "approved" | "rejected";
   customName?: string;
   customPrice?: number;
   bulkPriceId?: string;

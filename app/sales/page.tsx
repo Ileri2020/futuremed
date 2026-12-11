@@ -20,9 +20,6 @@ type CatalogPricing = {
   cartonSalesPrice?: number
   packSalesPrice?: number
   pcsSalesPrice?: number
-  wholesaleCartonSalesPrice?: number
-  wholesalePackSalesPrice?: number
-  wholesalePcsSalesPrice?: number
   packsPerCarton?: number
   pcsCount?: number
 }
@@ -41,7 +38,6 @@ type AvailabilityItem = {
 type OrderLineItem = {
   id: string
   productName: string
-  wholesale: boolean
   quantity: number
   unitPrice: number
   costPrice?: number
@@ -81,7 +77,6 @@ export default function QuickSalesPage() {
   const [highlightedIndex, setHighlightedIndex] = useState(0)
 
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null)
-  const [isWholesale, setIsWholesale] = useState(false)
   const [quantityInput, setQuantityInput] = useState("1")
   const [showRemainingStock, setShowRemainingStock] = useState(true)
 
@@ -199,20 +194,14 @@ export default function QuickSalesPage() {
   const getProductPrices = useCallback((name: string) => {
     const pricing = stockPricing[name.trim().toLowerCase()]
     const basePrice = catalogPrices[name] ?? 0
-    const retailPrice =
+    const salePrice =
       pricing?.pcsSalesPrice ??
       pricing?.packSalesPrice ??
       pricing?.cartonSalesPrice ??
-      (pricing?.pcsCostPrice ? Number((pricing.pcsCostPrice * 1.3).toFixed(2)) : basePrice)
-    const wholesalePrice =
-      pricing?.wholesalePcsSalesPrice ??
-      pricing?.wholesalePackSalesPrice ??
-      pricing?.wholesaleCartonSalesPrice ??
-      (pricing?.pcsCostPrice ? Number((pricing.pcsCostPrice * 1.1).toFixed(2)) : retailPrice)
+      basePrice
 
     return {
-      retailPrice: Number(retailPrice || 0),
-      wholesalePrice: Number(wholesalePrice || 0),
+      salePrice: Number(salePrice || 0),
       costPrice: pricing?.pcsCostPrice ?? pricing?.costPrice,
     }
   }, [catalogPrices, stockPricing])
@@ -243,11 +232,11 @@ export default function QuickSalesPage() {
   }, [quantityInput])
 
   const selectedPricing = useMemo(() => {
-    if (!selectedProduct) return { retailPrice: 0, wholesalePrice: 0, costPrice: undefined }
+    if (!selectedProduct) return { salePrice: 0, costPrice: undefined }
     return getProductPrices(selectedProduct)
   }, [getProductPrices, selectedProduct])
 
-  const activeUnitPrice = isWholesale ? selectedPricing.wholesalePrice : selectedPricing.retailPrice
+  const activeUnitPrice = selectedPricing.salePrice
   const selectedTotalPrice = selectedQuantity * activeUnitPrice
 
   const selectedAvailablePieces = useMemo(() => {
@@ -312,7 +301,6 @@ export default function QuickSalesPage() {
     setSelectedProduct(canonical)
     setSearchQuery(canonical)
     setDropdownOpen(false)
-    setIsWholesale(false)
     setQuantityInput("1")
     setHighlightedIndex(0)
   }
@@ -367,12 +355,10 @@ export default function QuickSalesPage() {
 
     const canonicalName = validProductMap.get(selectedProduct.toLowerCase())!
     const pricing = getProductPrices(canonicalName)
-    const unitPrice = isWholesale ? pricing.wholesalePrice : pricing.retailPrice
+    const unitPrice = pricing.salePrice
 
     setOrderItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) => item.productName.toLowerCase() === canonicalName.toLowerCase() && item.wholesale === isWholesale
-      )
+      const existingIndex = prev.findIndex((item) => item.productName.toLowerCase() === canonicalName.toLowerCase())
       if (existingIndex >= 0) {
         return prev.map((item, idx) => {
           if (idx !== existingIndex) return item
@@ -388,9 +374,8 @@ export default function QuickSalesPage() {
       return [
         ...prev,
         {
-          id: `${canonicalName}-${isWholesale ? "W" : "R"}-${Date.now()}`,
+          id: `${canonicalName}-${Date.now()}`,
           productName: canonicalName,
-          wholesale: isWholesale,
           quantity: selectedQuantity,
           unitPrice,
           costPrice: pricing.costPrice,
@@ -401,7 +386,7 @@ export default function QuickSalesPage() {
 
     setQuantityInput("1")
     setSaveState("idle")
-    toast.success(`Added ${selectedQuantity} × ${canonicalName} (${isWholesale ? "Wholesale" : "Retail"})`)
+    toast.success(`Added ${selectedQuantity} × ${canonicalName}`)
   }
 
   const handleRemoveOrderItem = (id: string) => {
@@ -424,7 +409,6 @@ export default function QuickSalesPage() {
     setDropdownOpen(false)
     setCustomerDropdownOpen(false)
     setQuantityInput("1")
-    setIsWholesale(false)
   }
 
   const buildReceiptObject = (receiptNo?: string): SalesReceipt => {
@@ -442,7 +426,7 @@ export default function QuickSalesPage() {
       total: orderGrandTotal,
       rows: orderItems.map((item) => ({
         productName: item.productName,
-        quantity: `${item.quantity} pc${item.quantity === 1 ? "" : "s"} (${item.wholesale ? "Wholesale" : "Retail"})`,
+        quantity: `${item.quantity} pc${item.quantity === 1 ? "" : "s"}`,
         unitPrice: item.unitPrice,
         total: item.total,
       })),
@@ -487,7 +471,7 @@ export default function QuickSalesPage() {
         productName: validProductMap.get(item.productName.toLowerCase()) || item.productName,
         pcsQty: item.quantity,
         totalPcs: item.quantity,
-        wholesale: item.wholesale,
+        wholesale: false,
         salesPrice: item.unitPrice,
         price: item.unitPrice,
         costPrice: item.costPrice,
@@ -729,7 +713,7 @@ export default function QuickSalesPage() {
                   <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg">
                     {filteredProducts.length > 0 ? (
                       filteredProducts.map((productName, idx) => {
-                        const { retailPrice, wholesalePrice } = getProductPrices(productName)
+                        const { salePrice } = getProductPrices(productName)
                         const avail = availabilityMap[productName.toLowerCase()]?.availablePieces ?? 0
                         const isHighlighted = idx === highlightedIndex
                         return (
@@ -748,9 +732,7 @@ export default function QuickSalesPage() {
                           >
                             <div className="min-w-0 flex-1">
                               <div className="truncate font-medium">{productName}</div>
-                              <div className="text-xs text-muted-foreground">
-                                (Retail {formatMoney(retailPrice)} · Wholesale {formatMoney(wholesalePrice)})
-                              </div>
+                              <div className="text-xs text-muted-foreground">Sale price: {formatMoney(salePrice)}</div>
                             </div>
                             <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                               {avail} pcs
@@ -834,7 +816,7 @@ export default function QuickSalesPage() {
               </div>
               <div className="flex flex-col items-start sm:items-end">
                 <span className="text-xs text-muted-foreground">
-                  {isWholesale ? "Wholesale Unit Price" : "Retail Unit Price"}
+                  Unit sale price
                 </span>
                 <span className="text-xl font-bold text-primary">{formatMoney(activeUnitPrice)}</span>
               </div>
@@ -842,36 +824,7 @@ export default function QuickSalesPage() {
           </CardHeader>
 
           <CardContent className="relative z-10 space-y-5">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-center">
-              {/* Small slider toggle UI for Retail / Wholesale */}
-              <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3">
-                <span className="text-xs font-medium text-muted-foreground">Pricing Mode</span>
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`text-sm font-medium ${!isWholesale ? "text-primary" : "text-muted-foreground"}`}>
-                    Retail
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isWholesale}
-                    aria-label="Toggle Wholesale or Retail pricing"
-                    onClick={() => setIsWholesale((prev) => !prev)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      isWholesale ? "bg-primary" : "bg-muted-foreground/40"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm transition-transform ${
-                        isWholesale ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                  <span className={`text-sm font-medium ${isWholesale ? "text-primary" : "text-muted-foreground"}`}>
-                    Wholesale
-                  </span>
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center">
               {/* Quantity input with - on left and + in front */}
               <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/30 p-3">
                 <Label htmlFor="selected-product-qty" className="text-xs font-medium text-muted-foreground">
@@ -1134,7 +1087,6 @@ export default function QuickSalesPage() {
                   <TableRow>
                     <TableHead className="w-12">S/N</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead>Mode</TableHead>
                     <TableHead className="text-right">Qty</TableHead>
                     <TableHead className="text-right">Unit Price</TableHead>
                     <TableHead className="text-right">Total</TableHead>
@@ -1146,17 +1098,6 @@ export default function QuickSalesPage() {
                     <TableRow key={item.id}>
                       <TableCell className="text-muted-foreground">{idx + 1}</TableCell>
                       <TableCell className="font-medium text-foreground">{item.productName}</TableCell>
-                      <TableCell>
-                        <span
-                          className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ${
-                            item.wholesale
-                              ? "bg-primary/15 text-primary"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {item.wholesale ? "Wholesale" : "Retail"}
-                        </span>
-                      </TableCell>
                       <TableCell className="text-right font-medium">{item.quantity}</TableCell>
                       <TableCell className="text-right">{formatMoney(item.unitPrice)}</TableCell>
                       <TableCell className="text-right font-semibold">{formatMoney(item.total)}</TableCell>

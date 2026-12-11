@@ -5,7 +5,6 @@ import { Search, HeartPulse } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import axios from "axios";
-import { useAppContext } from "@/hooks/useAppContext";
 import { getProductPrice } from "@/lib/stock-pricing";
 
 interface GlobalSearchProps {
@@ -25,7 +24,6 @@ export const GlobalSearch = ({ placeholder = "Search for medications, brands or 
   const [filterBrand, setFilterBrand] = useState("All");
   const [filterPrice, setFilterPrice] = useState("All");
 
-  const { user } = useAppContext();
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -70,7 +68,7 @@ export const GlobalSearch = ({ placeholder = "Search for medications, brands or 
 
       if (pr !== "All") {
         results = results.filter((p: any) => {
-          const price = getProductPrice(p, user?.role) || 0;
+          const price = getProductPrice(p) || 0;
           if (pr === "under-5000") return price < 5000;
           if (pr === "5000-20000") return price >= 5000 && price <= 20000;
           if (pr === "over-20000") return price > 20000;
@@ -83,7 +81,7 @@ export const GlobalSearch = ({ placeholder = "Search for medications, brands or 
       console.error("Search fetch error:", error);
       return [];
     }
-  }, [filterCategory, filterBrand, filterPrice, user?.role]);
+  }, [filterCategory, filterBrand, filterPrice]);
 
   const handleSearch = useCallback(async (value: string, cat = filterCategory, br = filterBrand, pr = filterPrice) => {
     const alphabetCount = countSearchLetters(value);
@@ -240,7 +238,7 @@ export const GlobalSearch = ({ placeholder = "Search for medications, brands or 
                     </div>
                     <div className="flex-1">
                       <div className="text-sm font-semibold group-hover:text-primary transition-colors">{product.name}</div>
-                      <div className="text-xs text-muted-foreground">₦{getProductPrice(product, user?.role).toLocaleString()}</div>
+                      <div className="text-xs text-muted-foreground">₦{getProductPrice(product).toLocaleString()}</div>
                     </div>
                   </Link>
                 ))}

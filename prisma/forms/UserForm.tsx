@@ -37,7 +37,7 @@ export default function UserForm() {
   };
 
   const handleEdit = (item) => {
-    setFormData(item);
+    setFormData({ ...item, role: item.role === 'professional' ? 'customer' : item.role });
     setEditId(item.id);
   };
 
@@ -95,7 +95,6 @@ export default function UserForm() {
           onChange={(e) => setFormData({ ...formData, role: e.target.value })}
         >
           <option value="customer">Customer</option>
-          <option value="professional">Professional</option>
           <option value="wholesaler">Wholesaler</option>
           <option value="staff">Staff</option>
           <option value="admin">Admin</option>

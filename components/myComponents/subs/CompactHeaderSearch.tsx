@@ -14,7 +14,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { name } from "@/data/env";
-import { useAppContext } from "@/hooks/useAppContext";
 import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock-pricing";
 import { cn } from "@/lib/utils";
 import { SnapPrescription } from "./SnapPrescription";
@@ -31,8 +30,6 @@ interface SearchProduct extends ProductWithStock {
  */
 export function CompactHeaderSearch({ className }: { className?: string }) {
   const router = useRouter();
-  const { user } = useAppContext();
-
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<SearchProduct[]>([]);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -215,7 +212,7 @@ export function CompactHeaderSearch({ className }: { className?: string }) {
                         product.category?.name,
                         product.activeIngredients?.[0]?.name,
                       ].filter(Boolean);
-                      const price = getProductPrice(product, user?.role) || 0;
+                      const price = getProductPrice(product) || 0;
 
                       return (
                         <li key={product.id}>

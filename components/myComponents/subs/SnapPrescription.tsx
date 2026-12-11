@@ -39,6 +39,7 @@ export const SnapPrescription = ({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<string>("");
   const [results, setResults] = useState<any[]>([]);
+  const [hasAiConsent, setHasAiConsent] = useState(false);
   const [selectedItems, setSelectedItems] = useState<Record<string, string[]>>(
     {},
   );
@@ -60,6 +61,10 @@ export const SnapPrescription = ({
 
   const processInput = async () => {
     if (!image && !manualText) return;
+    if (!hasAiConsent) {
+      toast.error("Please review and accept the privacy notice before processing.");
+      return;
+    }
 
     setLoading(true);
     setStatus(image ? "Analyzing image..." : "Analyzing your request...");
@@ -71,6 +76,7 @@ export const SnapPrescription = ({
         image: image?.split(",")[1] || "",
         mimeType: image?.match(/data:(.*?);base64/)?.[1] || "image/jpeg",
         manualText,
+        consent: hasAiConsent,
       });
 
       if (!parsed.products?.length) throw new Error("No products identified.");
@@ -180,6 +186,7 @@ export const SnapPrescription = ({
     setStatus("");
     setResults([]);
     setSelectedItems({});
+    setHasAiConsent(false);
     setLoading(false);
   };
 
@@ -214,13 +221,26 @@ export const SnapPrescription = ({
 
         <ScrollArea className="flex-1">
           <div className="p-6 space-y-6">
+            <div className="w-full rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="prescription-ai-consent"
+                  checked={hasAiConsent}
+                  onCheckedChange={(checked) => setHasAiConsent(checked === true)}
+                />
+                <label htmlFor="prescription-ai-consent" className="text-sm leading-relaxed">
+                  <strong>Privacy notice and consent:</strong> I agree that the prescription image or text I submit will be sent to Google Gemini to suggest matching products. AI results are suggestions only and are not a prescription validation; pharmacy staff must review prescription-only items. See our{" "}
+                  <a href="/privacy" className="font-semibold text-primary underline">Privacy Policy</a>.
+                </label>
+              </div>
+            </div>
             {!image && !manualText ? (
               <div className="flex flex-col items-center gap-6 w-full">
                 {/* Image Options */}
                 <div className="w-full space-y-4">
                   <div
-                    className="w-full h-40 border-2 border-dashed border-muted-foreground/25 rounded-3xl flex flex-col items-center justify-center gap-3 bg-muted/5 hover:bg-muted/10 transition-all cursor-pointer group"
-                    onClick={() => fileInputRef.current?.click()}
+                    className={`w-full h-40 border-2 border-dashed border-muted-foreground/25 rounded-3xl flex flex-col items-center justify-center gap-3 bg-muted/5 transition-all group ${hasAiConsent ? "cursor-pointer hover:bg-muted/10" : "cursor-not-allowed opacity-50"}`}
+                    onClick={() => hasAiConsent && fileInputRef.current?.click()}
                   >
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                       <Upload className="w-6 h-6" />
@@ -236,6 +256,7 @@ export const SnapPrescription = ({
                     <Button
                       variant="outline"
                       className="h-12 rounded-2xl gap-3 font-bold border-2"
+                      disabled={!hasAiConsent}
                       onClick={() => cameraInputRef.current?.click()}
                     >
                       <Camera className="w-5 h-5 text-primary" /> Camera
@@ -243,6 +264,7 @@ export const SnapPrescription = ({
                     <Button
                       variant="outline"
                       className="h-12 rounded-2xl gap-3 font-bold border-2"
+                      disabled={!hasAiConsent}
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <Upload className="w-5 h-5 text-primary" /> Files
@@ -277,7 +299,7 @@ export const SnapPrescription = ({
                   </div>
                   <Button 
                     className="w-full h-12 rounded-2xl font-black gap-2"
-                    disabled={!manualText.trim()}
+                    disabled={!manualText.trim() || !hasAiConsent}
                     onClick={processInput}
                   >
                     Process Text List
@@ -335,6 +357,7 @@ export const SnapPrescription = ({
                 {!loading && !status.includes("Error") && (
                   <Button
                     className="w-full h-16 rounded-2xl text-xl font-black shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                    disabled={!hasAiConsent}
                     onClick={processInput}
                   >
                     Identify Products

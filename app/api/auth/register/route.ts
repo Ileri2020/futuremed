@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
 
-const ACCOUNT_ROLES = ["customer", "professional", "wholesaler"] as const;
-const PROFESSIONAL_TYPES = ["pharmacist", "doctor", "nurse"] as const;
+const ACCOUNT_ROLES = ["customer"] as const;
 
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -28,20 +27,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid account type." }, { status: 400 });
   }
 
-  const professionalType = typeof body.professionalType === "string" ? body.professionalType : "";
-  const regNumber = typeof body.regNumber === "string" ? body.regNumber.trim() : "";
-  const facilityName = typeof body.facilityName === "string" ? body.facilityName.trim() : "";
-  const facilityAddress = typeof body.facilityAddress === "string" ? body.facilityAddress.trim() : "";
-  const facilityRegNumber = typeof body.facilityRegNumber === "string" ? body.facilityRegNumber.trim() : "";
-
-  if (role === "professional" &&
-      (!PROFESSIONAL_TYPES.includes(professionalType as (typeof PROFESSIONAL_TYPES)[number]) || !regNumber)) {
-    return NextResponse.json({ error: "Professional type and registration number are required." }, { status: 400 });
-  }
-  if (role === "wholesaler" && (!facilityName || !facilityAddress || !facilityRegNumber)) {
-    return NextResponse.json({ error: "Facility name, address, and registration number are required." }, { status: 400 });
-  }
-
   try {
     const user = await prisma.user.create({
       data: {
@@ -49,12 +34,7 @@ export async function POST(request: NextRequest) {
         email,
         password: await bcrypt.hash(password, await bcrypt.genSalt()),
         role,
-        verificationStatus: role === "customer" ? "unverified" : "pending",
-        professionalType: role === "professional" ? professionalType : undefined,
-        regNumber: role === "professional" ? regNumber : undefined,
-        facilityName: role === "wholesaler" ? facilityName : undefined,
-        facilityAddress: role === "wholesaler" ? facilityAddress : undefined,
-        facilityRegNumber: role === "wholesaler" ? facilityRegNumber : undefined,
+        verificationStatus: "unverified",
       },
       select: {
         id: true,

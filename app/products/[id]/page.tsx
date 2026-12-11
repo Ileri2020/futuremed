@@ -9,8 +9,7 @@ import { GlobalSearch } from "@/components/myComponents/subs"
 import { useCart } from "@/hooks/use-cart"
 import { toast } from "sonner"
 import { HeartPulse, Loader2, MessageCircle, ShoppingCart } from "lucide-react"
-import { useAppContext } from "@/hooks/useAppContext"
-import { getProductPrice, PRICE_MARKUPS, formatPrice } from "@/lib/stock-pricing"
+import { getProductPrice, formatPrice } from "@/lib/stock-pricing"
 import { recordViewedProduct } from "@/lib/browsing-history"
 import { Badge } from "@/components/ui/badge"
 import { FileText, AlertCircle, Star } from "lucide-react"
@@ -26,10 +25,8 @@ const Description = () => {
   const [similarProducts, setSimilarProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showFullDesc, setShowFullDesc] = useState(false);
-  const [selectedBulk, setSelectedBulk] = useState<any>(null);
   const { id } = useParams();
   const { addItem } = useCart();
-  const { user } = useAppContext();
   
   const plugin = useRef(Autoplay({ delay: 3000, stopOnInteraction: false }));
   const [emblaRef] = useEmblaCarousel({ loop: true }, [plugin.current]);
@@ -37,7 +34,7 @@ const Description = () => {
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
-  const purchasePrice = Number(selectedBulk ? selectedBulk.price : product?.price);
+  const purchasePrice = Number(product?.price);
   const canPurchase = Number.isFinite(purchasePrice) && purchasePrice > 0;
 
   const whatsappNumber = pharmacyWhatsappNumber;
@@ -78,7 +75,7 @@ const Description = () => {
 
   const handleAddToCart = () => {
     if (product) {
-      const basePrice = selectedBulk ? selectedBulk.price : product.price;
+      const basePrice = product.price;
       if (!Number.isFinite(Number(basePrice)) || Number(basePrice) <= 0) {
         toast.error("This product cannot be purchased until a price is set.");
         return;
@@ -86,10 +83,8 @@ const Description = () => {
       addItem({
         ...product,
         price: basePrice,
-        bulkPriceId: selectedBulk?.id,
-        bulkName: selectedBulk?.name,
       }, 1);
-      toast.success(`${product.name}${selectedBulk ? ` (${selectedBulk.name})` : ''} added to cart`);
+      toast.success(`${product.name} added to cart`);
     }
   };
 
@@ -165,6 +160,15 @@ const Description = () => {
     );
   }
 
+  if (isControlled) {
+    return (
+      <div className="flex h-[60vh] w-full flex-col items-center justify-center gap-4 text-center">
+        <h2 className="text-2xl font-bold">This product is not available online</h2>
+        <Button onClick={() => window.history.back()}>Go Back</Button>
+      </div>
+    );
+  }
+
   return (
     <motion.section
       initial={{ opacity: 0 }}
@@ -225,43 +229,9 @@ const Description = () => {
 
           <div className="flex items-baseline gap-3">
             <span className="text-4xl font-black text-foreground">
-                ₦ {formatPrice((selectedBulk ? selectedBulk.price : getProductPrice(product, user?.role)) * (selectedBulk ? (PRICE_MARKUPS[user?.role as keyof typeof PRICE_MARKUPS] || 1.3) : 1))}
+                ₦ {formatPrice(getProductPrice(product))}
             </span>
-            {selectedBulk && (
-                <span className="text-sm font-bold text-muted-foreground">
-                    / {selectedBulk.name}
-                </span>
-            )}
           </div>
-
-          {product.bulkPrices?.length > 0 && (
-            <div className="space-y-4 py-4 border-y border-dashed">
-                <h3 className="text-sm font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4" /> Multi-Buy Options
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <button 
-                        onClick={() => setSelectedBulk(null)}
-                        className={`p-3 rounded-xl border-2 text-left transition-all ${!selectedBulk ? 'border-primary bg-primary/5 shadow-md' : 'border-muted hover:border-primary/50'}`}
-                    >
-                        <div className="text-[10px] font-black uppercase text-muted-foreground">Single Unit</div>
-                        <div className="text-sm font-bold">1 {product.weight || 'Piece'}</div>
-                        <div className="text-xs font-black mt-1 text-primary">₦ {formatPrice(getProductPrice(product, user?.role))}</div>
-                    </button>
-                    {product.bulkPrices.map((bp: any) => (
-                        <button 
-                            key={bp.id}
-                            onClick={() => setSelectedBulk(bp)}
-                            className={`p-3 rounded-xl border-2 text-left transition-all ${selectedBulk?.id === bp.id ? 'border-primary bg-primary/5 shadow-md' : 'border-muted hover:border-primary/50'}`}
-                        >
-                            <div className="text-[10px] font-black uppercase text-muted-foreground">{bp.name}</div>
-                            <div className="text-sm font-bold">{bp.quantity} {product.weight || 'Units'}</div>
-                            <div className="text-xs font-black mt-1 text-primary">₦ {formatPrice(bp.price * (PRICE_MARKUPS[user?.role as keyof typeof PRICE_MARKUPS] || 1.3))}</div>
-                        </button>
-                    ))}
-                </div>
-            </div>
-          )}
 
           <div className="prose prose-sm max-w-none text-muted-foreground">
             <p className="whitespace-pre-line">

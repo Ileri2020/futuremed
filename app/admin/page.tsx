@@ -21,11 +21,9 @@ import CartForm from "@/prisma/forms/CartForm";
 import CouponForm from "@/prisma/forms/CouponForm";
 import ShippingAddressForm from "@/prisma/forms/ShippingAddressForm";
 import PostForm from "@/prisma/forms/PostForm";
-import DeliveryFeeForm from "@/prisma/forms/DeliveryFeeForm";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ShoppingCart } from "lucide-react";
-import { AccountUpgrade } from "@/components/myComponents/subs/AccountUpgrade";
 import { AdminUserManager } from "@/components/myComponents/subs/AdminUserManager";
 import { useAppContext } from "@/hooks/useAppContext";
 import { CartDetailsDialog } from "@/components/myComponents/subs/CartDetailsDialog";
@@ -59,7 +57,6 @@ const forms = [
   { name: "Refund", component: RefundForm },
   { name: "Cart", component: CartForm },
   { name: "Coupon", component: CouponForm },
-  { name: "DeliveryFee", component: DeliveryFeeForm },
   { name: "ShippingAddress", component: ShippingAddressForm },
   { name: "Post", component: PostForm },
 ];
@@ -294,7 +291,6 @@ const Admin = () => {
 
       <div className="max-w-sm mx-auto mb-10 flex flex-col gap-3">
         <AdminUserManager />
-        <AccountUpgrade />
       </div>
 
       {/* Render selected forms */}

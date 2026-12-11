@@ -31,11 +31,10 @@ export function HeavilyDiscountedCarousel() {
   const [isManageOpen, setIsManageOpen] = useState(false);
 
   const isAdmin = user?.role === "admin" || user?.role === "staff";
-  const isProfessional = user?.role === "professional" || isAdmin;
 
   const fetchItems = async () => {
     try {
-      // Admins see all for approval. Professionals/others see approved.
+      // Staff see all eligible listings for approval; customers see approved items.
       // Additionally, users see their own even if unapproved if we pass userId.
       const url = `/api/heavily-discounted?admin=${isAdmin}&userId=${isAdmin ? "" : user?.id || ""}`;
       const res = await fetch(url);
@@ -152,7 +151,7 @@ export function HeavilyDiscountedCarousel() {
     </div>
   );
 
-  if (displayItems.length === 0 && !isProfessional) return null;
+  if (displayItems.length === 0 && !isAdmin) return null;
 
   return (
     <section className="py-20 bg-accent/5 overflow-hidden border-y border-accent/10">
@@ -174,7 +173,7 @@ export function HeavilyDiscountedCarousel() {
               </Button>
             </Link>
 
-            {isProfessional && (
+            {isAdmin && (
               <Dialog open={isManageOpen} onOpenChange={(open) => { setIsManageOpen(open); if(!open) fetchItems(); }}>
                 <DialogTrigger asChild>
                   <Button className="gap-2 bg-accent hover:bg-accent/90 rounded-full h-12 px-6 shadow-lg shadow-accent/20">
@@ -204,7 +203,7 @@ export function HeavilyDiscountedCarousel() {
 
       {displayItems.length === 0 && (
          <div className="container mx-auto text-center py-10 italic text-muted-foreground text-sm">
-            No products in flash deal currently. Professionals can add products above.
+            No products in flash deal currently.
          </div>
       )}
     </section>

@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { getCountProducts } from "@/lib/stock-counts"
 
 export async function GET() {
+  const session = await auth()
+  const role = session?.user?.role?.trim().toLowerCase()
+  if (role !== "admin" && role !== "staff") {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 })
+  }
+
   try {
     const products = await getCountProducts()
     return NextResponse.json(products.map((product) => {

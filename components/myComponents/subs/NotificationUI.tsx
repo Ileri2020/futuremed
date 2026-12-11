@@ -58,7 +58,7 @@ function useUnreadCount() {
   const [showToast, setShowToast] = useState(false);
   const isFetching = React.useRef(false);
 
-  const isAdmin = user.role === "admin" || user.role === "staff" || user.role === "professional";
+  const isAdmin = user.role === "admin" || user.role === "staff";
 
   useEffect(() => {
     if (!user?.id || user.id === "nil") return;

@@ -16,7 +16,7 @@ model User {
   email                     String                     @unique
   password                  String? // Optional — OAuth users (Google, etc.) have no password
   providerid                String?
-  role                      String                     @default("customer") // customer, professional, wholesaler, admin, staff
+  role                      String                     @default("customer") // customer, wholesaler, admin, staff; legacy professional accounts are treated as customers
   professionalType          String? // pharmacist, doctor, nurse
   regNumber                 String? // professional registration number
   licenseImage              String? // practice licence image URL
@@ -344,6 +344,7 @@ model Cart {
   refund            Refund?
   prescriptionUrl   String?
   pharmacistSummary String?
+  pharmacyReviewNotifiedAt DateTime?
   couponCode        String?
   discountAmount    Float?     @default(0)
   affiliateId       String?
@@ -369,6 +370,7 @@ model CartItem {
   costPrice        Float?
   total            Float?
   inventoryDetails Json?
+  pharmacyApprovalStatus String @default("not_required")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }
@@ -409,17 +411,21 @@ model DeliveryFee {
 }
 
 model ShippingAddress {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  user      User     @relation(fields: [userId], references: [id])
-  userId    String   @db.ObjectId
-  address   String?
-  city      String?
-  state     String?
-  zip       String?
-  country   String?
-  phone     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  user               User     @relation(fields: [userId], references: [id])
+  userId             String   @db.ObjectId
+  address            String?
+  formattedAddress   String?
+  placeId            String?
+  latitude           Float?
+  longitude          Float?
+  city               String?
+  state              String?
+  zip                String?
+  country            String?
+  phone              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 }
 
 //one to one relation with cart, not d unique to avoid error

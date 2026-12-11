@@ -4,7 +4,6 @@ import { CiShoppingCart, } from "react-icons/ci"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { motion, useInView, useAnimation } from "framer-motion"
-import { useAppContext } from "@/hooks/useAppContext";
 import { getProductPrice } from "@/lib/stock-pricing";
 import { useCart } from "@/hooks/use-cart"
 
@@ -31,7 +30,6 @@ const Gallery = () => {
   const [data, setData] = useState<stockCategory[]>([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { user } = useAppContext();
   const { addItem } = useCart();
   
   const cart = (name : string, id : string, price : number, img : string) => {
@@ -66,7 +64,7 @@ if (loading) {
     <section className="w-full max-w-[1000px] overflow-clip">
       <div ref={ref} className="flex flex-col w-full gap-5">
         {data.map((stock, index) => {
-          const dynamicPrice = getProductPrice(stock as any, user?.role);
+          const dynamicPrice = getProductPrice(stock as any);
           const stockId = stock._id || (stock as any).id;
           return (
             <div className="flex flex-col md:flex-row /bg-accent-secondary/5 w-full items-center md:items-start md:justify-between" key={index}>

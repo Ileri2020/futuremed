@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { getProductPrice, isProductInStock, PRICE_MARKUPS, formatPrice } from "@/lib/stock-pricing";
+import { getProductPrice, isProductInStock, formatPrice } from "@/lib/stock-pricing";
 import Link from "next/link";
 import * as React from "react";
 import { MessageCircle, ShoppingCart, Heart, Star, Edit3, Trash2, Eye, FileText, Link as LinkIcon } from "lucide-react";
@@ -136,7 +136,7 @@ export function ProductCard({
   /**
    * Safe Data Access
    */
-  const currentPrice = getProductPrice(product, user?.role);
+  const currentPrice = getProductPrice(product);
   const inStock = typeof product.inStock === 'boolean' ? product.inStock : isProductInStock(product);
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
   const image = product?.images?.[0] || appLogoUrl;
@@ -144,12 +144,7 @@ export function ProductCard({
   const isPrescription = regClass === "Prescription Medicine";
   const isControlled = regClass === "Controlled Medicine";
 
-  // For wholesalers: show first bulk price if available
-  const isWholesaler = user?.role === "wholesaler";
-  const firstBulk = isWholesaler && product.bulkPrices?.length > 0 ? product.bulkPrices[0] : null;
-  const markup = PRICE_MARKUPS[user?.role as keyof typeof PRICE_MARKUPS] || PRICE_MARKUPS.customer;
-  const displayPrice = firstBulk ? firstBulk.price * markup : currentPrice;
-  const displayLabel = firstBulk ? `/${firstBulk.name}` : "";
+  const displayPrice = currentPrice;
 
   const whatsappNumber = pharmacyWhatsappNumber;
   const speakToRepUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I'm interested in the controlled medicine: ${product.name}. Please guide me on how to proceed.`)}`;
@@ -166,7 +161,7 @@ export function ProductCard({
     return product.averageRating || 0; 
   }, [product]);
 
-  const hasDiscount = showDiscount && (product.discount ?? 0) > 0;
+  const hasDiscount = showDiscount && !isPrescription && (product.discount ?? 0) > 0;
   const discountPercent = hasDiscount ? product.discount : 0;
   const originalPrice = displayPrice;
   const discountedPrice = hasDiscount
@@ -206,6 +201,8 @@ export function ProductCard({
       }
     }
   };
+
+  if (isControlled) return null;
 
   return (
     <div className={cn("group relative", className)} {...props}>
@@ -393,16 +390,11 @@ export function ProductCard({
 
                   <div className="mt-2 flex items-center flex-wrap gap-1.5">
                     <span className="font-medium text-foreground">
-                      ₦{formatPrice(discountedPrice)}{displayLabel && <span className="text-xs text-muted-foreground ml-0.5">{displayLabel}</span>}
+                      ₦{formatPrice(discountedPrice)}
                     </span>
                     {hasDiscount && (
                       <span className="text-sm text-muted-foreground line-through">
                         ₦{formatPrice(originalPrice)}
-                      </span>
-                    )}
-                    {firstBulk && (
-                      <span className="text-[10px] text-primary font-bold bg-primary/10 px-1.5 rounded-full">
-                        Bulk Deal
                       </span>
                     )}
                   </div>
@@ -495,7 +487,7 @@ export function ProductCard({
                 <div className="flex w-full items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="font-medium text-foreground">
-                      ₦{formatPrice(discountedPrice)}{displayLabel && <span className="text-xs text-muted-foreground ml-0.5">{displayLabel}</span>}
+                      ₦{formatPrice(discountedPrice)}
                     </span>
                     {hasDiscount && (
                       <span className="text-sm text-muted-foreground line-through">

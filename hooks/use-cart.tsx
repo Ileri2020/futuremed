@@ -3,7 +3,6 @@
 import { CartItem } from "@/components/myComponents/subs/cart";
 import * as React from "react";
 import { useAppContext } from "./useAppContext";
-import { PRICE_MARKUPS } from "@/lib/stock-pricing";
 import { toast } from "sonner";
 import { usePathname } from "next/navigation";
 
@@ -61,9 +60,6 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   const [items, setItems] = React.useState<CartItem[]>(loadCartFromStorage);
   const itemsRef = React.useRef(items);
   
-  const role = user?.role || "customer";
-  const markup = PRICE_MARKUPS[role as keyof typeof PRICE_MARKUPS] || 1.3;
-
   React.useEffect(() => {
     itemsRef.current = items;
   }, [items]);
@@ -221,8 +217,8 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   );
 
   const subtotal = React.useMemo(
-    () => items.reduce((t, i) => t + (i.price * markup) * i.quantity, 0),
-    [items, markup],
+    () => items.reduce((t, i) => t + i.price * i.quantity, 0),
+    [items],
   );
 
   /* ----------------------------- Context value -------------------------- */

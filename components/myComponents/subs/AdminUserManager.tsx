@@ -31,7 +31,6 @@ import { useAppContext } from "@/hooks/useAppContext";
 
 const ROLE_COLORS: Record<string, string> = {
   customer: "secondary",
-  professional: "default",
   wholesaler: "outline",
   staff: "default",
   admin: "destructive",
@@ -93,7 +92,7 @@ export const AdminUserManager = () => {
 
   const openEdit = (u: any) => {
     setSelectedUser(u);
-    setEditRole(u.role || "customer");
+    setEditRole(u.role === "professional" ? "customer" : u.role || "customer");
     setEditVerification(u.verificationStatus || "unverified");
     setSuccess(false);
   };
@@ -181,8 +180,8 @@ export const AdminUserManager = () => {
                         <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        <Badge variant={ROLE_COLORS[u.role] as any || "secondary"} className="capitalize text-[10px] py-0 h-4">
-                          {u.role || "customer"}
+                        <Badge variant={ROLE_COLORS[u.role === "professional" ? "customer" : u.role] as any || "secondary"} className="capitalize text-[10px] py-0 h-4">
+                          {u.role === "professional" ? "customer" : u.role || "customer"}
                         </Badge>
                         {u.verificationStatus && u.verificationStatus !== "unverified" && (
                           <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
@@ -222,18 +221,6 @@ export const AdminUserManager = () => {
             <div className="px-6 py-6 space-y-6">
               {/* Current info */}
               <div className="rounded-xl bg-muted/40 p-4 space-y-2">
-                {selectedUser.professionalType && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Professional Type</span>
-                    <span className="font-medium capitalize">{selectedUser.professionalType}</span>
-                  </div>
-                )}
-                {selectedUser.regNumber && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Reg Number</span>
-                    <span className="font-medium">{selectedUser.regNumber}</span>
-                  </div>
-                )}
                 {selectedUser.facilityName && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Facility</span>
@@ -246,8 +233,8 @@ export const AdminUserManager = () => {
                     <span className="font-medium">{selectedUser.facilityRegNumber}</span>
                   </div>
                 )}
-                {(!selectedUser.professionalType && !selectedUser.regNumber && !selectedUser.facilityName) && (
-                  <p className="text-xs text-muted-foreground italic">No professional or facility details submitted.</p>
+                {!selectedUser.facilityName && (
+                  <p className="text-xs text-muted-foreground italic">No facility details submitted.</p>
                 )}
               </div>
 
@@ -263,7 +250,6 @@ export const AdminUserManager = () => {
                   onChange={(e) => setEditRole(e.target.value)}
                 >
                   <option value="customer">Customer</option>
-                  <option value="professional">Professional</option>
                   <option value="wholesaler">Wholesaler</option>
                   <option value="staff">Staff</option>
                   <option value="admin">Admin</option>

@@ -7,21 +7,26 @@ export async function GET(req: Request) {
   const sessionUser = session?.user as { id?: string; role?: string } | undefined;
   const isAdmin = sessionUser?.role === "admin" || sessionUser?.role === "staff";
 
-  let where: any = {};
+  let where: any = {
+    product: {
+      is: {
+        requiresPrescription: false,
+        regulatoryClassification: { notIn: ["Prescription Medicine", "Controlled Medicine"] },
+      },
+    },
+  };
   if (isAdmin) {
-    // Admin sees everything
-    where = {};
+    // Staff may manage listings, but restricted products are never promoted.
   } else if (sessionUser?.id) {
-    // User sees approved OR their own (even if unapproved)
     where = {
+      ...where,
       OR: [
         { approved: true },
         { creatorId: sessionUser.id }
       ]
     };
   } else {
-    // Visitor sees only approved
-    where = { approved: true };
+    where = { ...where, approved: true };
   }
 
   const products = await prisma.heavilyDiscountedProduct.findMany({
@@ -42,14 +47,27 @@ export async function POST(req: Request) {
   if (!sessionUser?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!["professional", "admin", "staff"].includes(sessionUser.role ?? "")) {
-    return NextResponse.json({ error: "Professional access required" }, { status: 403 });
+  if (!["admin", "staff"].includes(sessionUser.role ?? "")) {
+    return NextResponse.json({ error: "Pharmacy staff access required" }, { status: 403 });
   }
 
   const body = await req.json();
   const { productId } = body;
   if (typeof productId !== "string" || productId.trim().length === 0) {
     return NextResponse.json({ error: "A product ID is required" }, { status: 400 });
+  }
+  const product = await prisma.product.findUnique({
+    where: { id: productId.trim() },
+    select: { requiresPrescription: true, regulatoryClassification: true },
+  });
+  if (!product) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
+  if (product.requiresPrescription || product.regulatoryClassification === "Prescription Medicine") {
+    return NextResponse.json({ error: "Prescription medicines cannot be promoted." }, { status: 400 });
+  }
+  if (product.regulatoryClassification === "Controlled Medicine") {
+    return NextResponse.json({ error: "Controlled medicines cannot be promoted." }, { status: 400 });
   }
   const newItem = await prisma.heavilyDiscountedProduct.create({
     data: { productId: productId.trim(), creatorId: sessionUser.id, approved: false },

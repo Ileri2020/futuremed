@@ -613,18 +613,17 @@ export default function ProductForm({ initialProduct, hideList = false }: { init
         </div>
 
         <div className="w-full space-y-1">
-          <Label htmlFor="product-price">Cost Price (₦)</Label>
+          <Label htmlFor="product-price">Selling Price (₦)</Label>
           <Input
             id="product-price"
-            placeholder="Cost Price (Base Price)"
+            placeholder="Database selling price"
             value={formData.price}
             onChange={(e) => setFormData({ ...formData, price: e.target.value })}
             type="number"
             className="border-primary/20 focus:border-primary"
           />
           <p className="text-[10px] text-muted-foreground">
-            This price will be marked up dynamically based on user roles:
-            Retail(1.3x), Professional(1.2x), Wholesale(1.1x)
+            This database price is used for all customer accounts.
           </p>
         </div>
 

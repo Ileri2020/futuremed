@@ -37,8 +37,7 @@ const salesColumns: TableColumn[] = [
   },
   { key: "pcsQty", label: "Pcs Qty", type: "number", className: "min-w-[100px] w-28" },
   { key: "totalPcs", label: "Total Pcs", type: "number", readOnly: true, className: "min-w-[100px] w-28" },
-  { key: "wholesale", label: "Wholesale", type: "boolean" },
-  { key: "salesPrice", label: "Sales Price", type: "number", previousValueKey: "_lastSavedSalesPrice", autoValueKey: "_markupSalesPrice", className: "min-w-[100px] w-36" },
+  { key: "salesPrice", label: "Sales Price", type: "number", previousValueKey: "_lastSavedSalesPrice", autoValueKey: "_lastSavedSalesPrice", className: "min-w-[100px] w-36" },
   { key: "total", label: "Total Price", type: "number", className: "min-w-[100px] w-36" },
 ]
 
@@ -54,7 +53,6 @@ type SalesCustomerSection = {
   id: string
   customerName: string
   rows: TableRow[]
-  globalWholesale: boolean
   paymentMethod: PaymentMethod
   cashPaid: string
   posPayment: string
@@ -67,9 +65,6 @@ type StockPricingInfo = {
   cartonSalesPrice?: number
   packSalesPrice?: number
   pcsSalesPrice?: number
-  wholesaleCartonSalesPrice?: number
-  wholesalePackSalesPrice?: number
-  wholesalePcsSalesPrice?: number
   packsPerCarton?: number
   pcsCount?: number
 }
@@ -86,7 +81,6 @@ const createBlankSalesRow = () => ({
   pcsQty: "",
   totalPcs: "",
   costPrice: "",
-  wholesale: false,
   newCustomer: false,
   salesPrice: "",
   total: "",
@@ -96,7 +90,6 @@ const createCustomerSection = (): SalesCustomerSection => ({
   id: `${Date.now()}-${Math.random()}`,
   customerName: "",
   rows: Array.from({ length: 4 }, createBlankSalesRow),
-  globalWholesale: false,
   paymentMethod: "",
   cashPaid: "",
   posPayment: "",
@@ -145,11 +138,10 @@ const MultiSalesPage = () => {
 
   const productOptions = useMemo<AutocompleteOption[]>(() => productNames.map((productName) => {
     const pricing = stockPricing[productName.trim().toLowerCase()]
-    const retailPrice = pricing?.pcsSalesPrice ?? pricing?.packSalesPrice ?? pricing?.cartonSalesPrice
-    const wholesalePrice = pricing?.wholesalePcsSalesPrice ?? pricing?.wholesalePackSalesPrice ?? pricing?.wholesaleCartonSalesPrice
+    const salePrice = pricing?.pcsSalesPrice ?? pricing?.packSalesPrice ?? pricing?.cartonSalesPrice
     return {
       value: productName,
-      label: `(Retail ${retailPrice == null ? "-" : `₦${Number(retailPrice).toLocaleString()}`} · Wholesale ${wholesalePrice == null ? "-" : `₦${Number(wholesalePrice).toLocaleString()}`}) ${productName}`,
+      label: `(Sale ${salePrice == null ? "-" : `₦${Number(salePrice).toLocaleString()}`}) ${productName}`,
       ...(canMergeProducts ? { actionLabel: `Merge ${productName} into another product`, onAction: () => {
         setMergeSource(productName)
         setMergeTarget("")
@@ -199,7 +191,6 @@ const MultiSalesPage = () => {
           id: `${Date.now()}-edit`,
           customerName: firstCustomer,
           rows,
-          globalWholesale: Boolean(sale.sales.some((row: TableRow) => row.wholesale)),
           paymentMethod: sale.paymentMethod ?? "",
           cashPaid: sale.cashPaid == null ? "" : String(sale.cashPaid),
           posPayment: sale.posPayment == null ? "" : String(sale.posPayment),
@@ -246,9 +237,6 @@ const MultiSalesPage = () => {
                 cartonSalesPrice: item.cartonSalesPrice,
                 packSalesPrice: item.packSalesPrice,
                 pcsSalesPrice: item.pcsSalesPrice,
-                wholesaleCartonSalesPrice: item.wholesaleCartonSalesPrice,
-                wholesalePackSalesPrice: item.wholesalePackSalesPrice,
-                wholesalePcsSalesPrice: item.wholesalePcsSalesPrice,
                 packsPerCarton: item.packsPerCarton,
                 pcsCount: item.pcsCount,
               }
@@ -368,7 +356,7 @@ const MultiSalesPage = () => {
     finishReceiptFlow()
   }
 
-  const handleRowChange = (section: SalesCustomerSection, rows: TableRow[], wholesaleOverride = section.globalWholesale) => {
+  const handleRowChange = (section: SalesCustomerSection, rows: TableRow[]) => {
     setSaveState((current) => current === "saving" ? current : "idle")
     const normalizedRows = rows.map((row, rowIndex) => {
       const productName = typeof row.productName === "string" ? row.productName : ""
@@ -380,9 +368,6 @@ const MultiSalesPage = () => {
       const cartonChanged = cartonEnabled !== Boolean(previousRow?.carton)
       const packChanged = packEnabled !== Boolean(previousRow?.pack)
       const unitModeJustEnabled = (cartonChanged && cartonEnabled) || (packChanged && packEnabled)
-      const rowWholesale = Boolean(row.wholesale) || wholesaleOverride
-      const previousWholesale = Boolean(previousRow?.wholesale) || section.globalWholesale
-      const wholesaleChanged = rowWholesale !== previousWholesale
       const costValue = row.costPrice === "" || row.costPrice === undefined || row.costPrice === null
         ? stockInfo?.costPrice
         : Number(row.costPrice)
@@ -399,41 +384,20 @@ const MultiSalesPage = () => {
       const computedTotalPcs = cartonQty > 0 || packQty > 0 || pcQty > 0 ? (cartonQty * packsPerCarton * pCount) + (packQty * pCount) + pcQty : ""
       const quantityChanged = cartonQty !== Number(previousRow?.cartonQty || 0) || packQty !== Number(previousRow?.packQty || 0) || pcQty !== Number(previousRow?.pcsQty || 0) || packsPerCarton !== Number(previousRow?.packsPerCarton || 0) || pCount !== Number(previousRow?.pcsCount || 1) || cartonChanged || packChanged
 
-      const lastSavedCarton = rowWholesale
-        ? (stockInfo?.wholesaleCartonSalesPrice ?? stockInfo?.cartonSalesPrice)
-        : (stockInfo?.cartonSalesPrice ?? stockInfo?.wholesaleCartonSalesPrice)
-      const lastSavedPack = rowWholesale
-        ? (stockInfo?.wholesalePackSalesPrice ?? stockInfo?.packSalesPrice)
-        : (stockInfo?.packSalesPrice ?? stockInfo?.wholesalePackSalesPrice)
-      const lastSavedPcs = rowWholesale
-        ? (stockInfo?.wholesalePcsSalesPrice ?? stockInfo?.pcsSalesPrice)
-        : (stockInfo?.pcsSalesPrice ?? stockInfo?.wholesalePcsSalesPrice)
-
-      const markupFactor = rowWholesale ? 1.1 : 1.3
-      const totalPiecesNum = Number(computedTotalPcs) || 0
-      const costPerPiece = costValue !== undefined && !Number.isNaN(costValue) && totalPiecesNum > 0
-        ? costValue / totalPiecesNum
-        : undefined
-      const markupPcs = costPerPiece !== undefined ? Number((costPerPiece * markupFactor).toFixed(2)) : undefined
-      const markupPack = costPerPiece !== undefined && pCount > 0 ? Number((costPerPiece * pCount * markupFactor).toFixed(2)) : undefined
-      const markupCarton = costPerPiece !== undefined && packsPerCarton > 0 && pCount > 0
-        ? Number((costPerPiece * packsPerCarton * pCount * markupFactor).toFixed(2))
-        : undefined
-
-      const defaultCarton = lastSavedCarton !== undefined ? lastSavedCarton : (markupCarton ?? undefined)
-      const defaultPack = lastSavedPack !== undefined ? lastSavedPack : (markupPack ?? undefined)
-      const defaultPcs = lastSavedPcs !== undefined ? lastSavedPcs : (markupPcs ?? undefined)
+      const lastSavedCarton = stockInfo?.cartonSalesPrice
+      const lastSavedPack = stockInfo?.packSalesPrice
+      const lastSavedPcs = stockInfo?.pcsSalesPrice
+      const defaultCarton = lastSavedCarton
+      const defaultPack = lastSavedPack
+      const defaultPcs = lastSavedPcs
       const isCartonMode = cartonEnabled
       const isPackMode = packEnabled
       const defaultPrice = isCartonMode ? defaultCarton : isPackMode ? defaultPack : defaultPcs
 
-      const activeMarkupPrice = isCartonMode ? markupCarton : isPackMode ? markupPack : markupPcs
       const activeLastSavedPrice = isCartonMode ? lastSavedCarton : isPackMode ? lastSavedPack : lastSavedPcs
 
       const nextSalesPrice = productChanged
         ? defaultPrice ?? row.salesPrice
-        : wholesaleChanged && !row._salesPriceManual
-        ? (defaultPrice ?? row.salesPrice)
         : row._salesPriceManual
         ? row.salesPrice
         : row.salesPrice === "" || row.salesPrice === undefined || row.salesPrice === null
@@ -444,7 +408,7 @@ const MultiSalesPage = () => {
         : isPackMode
         ? cartonQty * packsPerCarton + packQty + pcQty / pCount
         : Number(computedTotalPcs) || 0
-      const totalManual = Boolean(row._totalManual) && !productChanged && !quantityChanged && !wholesaleChanged
+      const totalManual = Boolean(row._totalManual) && !productChanged && !quantityChanged
       const preciseSalesPrice = totalManual && priceMultiplier > 0 ? Number((Number(row.total) / priceMultiplier).toFixed(2)) : nextSalesPrice
       const normalizedSalesPrice = preciseSalesPrice === "" || preciseSalesPrice === undefined || preciseSalesPrice === null
         ? preciseSalesPrice
@@ -465,18 +429,17 @@ const MultiSalesPage = () => {
         pack: packEnabled,
         packQty,
         pcsCount: cartonEnabled || packEnabled ? pCount : 1,
-        wholesale: rowWholesale,
+        wholesale: false,
         totalPcs: computedTotalPcs,
         costPrice: costValue ?? row.costPrice,
         salesPrice: normalizedSalesPrice,
         total: totalValue || "",
         _totalManual: totalManual,
         _lastSavedSalesPrice: activeLastSavedPrice !== undefined && activeLastSavedPrice !== null ? String(activeLastSavedPrice) : "",
-        _markupSalesPrice: activeMarkupPrice !== undefined && activeMarkupPrice !== null ? String(activeMarkupPrice) : "",
       }
     })
 
-    updateSection(section.id, { rows: normalizedRows, globalWholesale: wholesaleOverride })
+    updateSection(section.id, { rows: normalizedRows })
   }
 
   const mergeProduct = async () => {
@@ -593,7 +556,7 @@ const MultiSalesPage = () => {
           ...row,
           productName: validProductMap.get(String(row.productName || "").trim().toLowerCase()) || String(row.productName || "").trim(),
           customerName: section.customerName.trim(),
-          wholesale: Boolean(row.wholesale) || section.globalWholesale,
+          wholesale: false,
         })),
       })),
     }
@@ -728,7 +691,6 @@ const MultiSalesPage = () => {
           return <div key={section.id} className="rounded-lg border bg-card p-4">
             <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               {sectionIndex === 0 ? <div className="flex flex-col gap-2 md:max-w-xs"><Label htmlFor="sales-date">Date</Label><input id="sales-date" type="date" className="w-full rounded border bg-transparent px-3 py-2 text-sm" value={format(selectedDate, "yyyy-MM-dd")} onChange={(event) => { setDateMode("single"); setSelectedDate(new Date(event.target.value)); setSelectedRange({ from: undefined, to: undefined }) }} /></div> : null}
-              <label className="flex items-center gap-2 rounded border px-3 py-2 text-sm"><input type="checkbox" checked={section.globalWholesale} onChange={(event) => { const enabled = event.target.checked; handleRowChange(section, section.rows.map((row) => ({ ...row, wholesale: enabled })), enabled) }} />Wholesale</label>
             </div>
             <div className="min-w-0 max-w-full overflow-hidden rounded-lg border bg-card p-2 sm:p-4">
               <div className="relative mb-4 max-w-md">

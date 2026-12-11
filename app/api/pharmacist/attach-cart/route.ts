@@ -1,6 +1,5 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { PRICE_MARKUPS } from "@/lib/stock-pricing";
 import { NextRequest, NextResponse } from "next/server";
 
 type AttachItem = {
@@ -15,18 +14,12 @@ export async function POST(request: NextRequest) {
     if (!sessionUser?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const pharmacistId = sessionUser.id;
-
-    const pharmacist = await prisma.user.findUnique({
+    const staffUser = await prisma.user.findUnique({
       where: { id: sessionUser.id },
-      select: { role: true, professionalType: true, verificationStatus: true },
+      select: { role: true },
     });
-    if (
-      pharmacist?.role !== "professional" ||
-      pharmacist.professionalType !== "pharmacist" ||
-      pharmacist.verificationStatus !== "verified"
-    ) {
-      return NextResponse.json({ error: "Only verified pharmacists can attach products." }, { status: 403 });
+    if (staffUser?.role !== "admin" && staffUser?.role !== "staff") {
+      return NextResponse.json({ error: "Only pharmacy staff can attach products." }, { status: 403 });
     }
 
     const body = await request.json();
@@ -62,19 +55,28 @@ export async function POST(request: NextRequest) {
       where: { id: customerId },
       select: { id: true, role: true },
     });
-    if (customer?.role !== "customer") {
+    if (!customer || customer.role === "admin" || customer.role === "staff") {
       return NextResponse.json({ error: "The selected customer could not be found." }, { status: 404 });
     }
 
     const products = await prisma.product.findMany({
       where: { id: { in: Array.from(quantities.keys()) } },
-      select: { id: true, name: true, price: true },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        requiresPrescription: true,
+        regulatoryClassification: true,
+      },
     });
     if (products.length !== quantities.size) {
       return NextResponse.json({ error: "One or more selected products are no longer available." }, { status: 400 });
     }
     if (products.some((product) => !Number.isFinite(product.price) || product.price < 0)) {
       return NextResponse.json({ error: "One or more selected products have an invalid price." }, { status: 400 });
+    }
+    if (products.some((product) => product.regulatoryClassification === "Controlled Medicine")) {
+      return NextResponse.json({ error: "Controlled medicines cannot be attached to online orders." }, { status: 400 });
     }
 
     const productById = new Map<string, (typeof products)[number]>();
@@ -86,13 +88,13 @@ export async function POST(request: NextRequest) {
     const total = cartItems.reduce((sum, item) => {
       const product = productById.get(item.productId);
       if (!product) return sum;
-      return sum + product.price * PRICE_MARKUPS.customer * item.quantity;
+      return sum + product.price * item.quantity;
     }, 0);
     if (!Number.isFinite(total)) {
       return NextResponse.json({ error: "The selected products total is invalid." }, { status: 400 });
     }
 
-    const message = `A pharmacist added ${cartItems
+    const message = `A pharmacy team member added ${cartItems
       .map((item) => `${productById.get(item.productId)?.name} (x${item.quantity})`)
       .join(", ")} to your cart. Review the items and complete checkout when you're ready.`;
 
@@ -103,14 +105,28 @@ export async function POST(request: NextRequest) {
           name: "Pharmacist recommendation",
           total,
           status: "pharmacist_attached",
-          products: { create: cartItems },
+          products: {
+            create: cartItems.map((item) => {
+              const product = productById.get(item.productId);
+              const unitPrice = product?.price ?? 0;
+              return {
+                ...item,
+                unitPrice,
+                total: unitPrice * item.quantity,
+                pharmacyApprovalStatus: product?.requiresPrescription ||
+                  product?.regulatoryClassification === "Prescription Medicine"
+                    ? "pending"
+                    : "not_required",
+              };
+            }),
+          },
         },
         select: { id: true },
       });
 
       await transaction.message.create({
         data: {
-          senderId: pharmacistId,
+          senderId: sessionUser.id,
           receiverId: customer.id,
           content: message,
         },

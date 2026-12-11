@@ -32,12 +32,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "A product ID is required." }, { status: 400 });
   }
   const normalizedProductId = productId.trim();
-  const product = await prisma.product.findUnique({
-    where: { id: normalizedProductId },
-    select: { id: true },
-  });
-  if (!product) return NextResponse.json({ error: "Product not found." }, { status: 404 });
-
   const existing = await prisma.wishlist.findUnique({
     where: { userId_productId: { userId, productId: normalizedProductId } },
     select: { id: true },
@@ -45,6 +39,14 @@ export async function POST(request: NextRequest) {
   if (existing) {
     await prisma.wishlist.delete({ where: { id: existing.id } });
     return NextResponse.json({ added: false });
+  }
+
+  const product = await prisma.product.findUnique({
+    where: { id: normalizedProductId },
+    select: { id: true, regulatoryClassification: true },
+  });
+  if (!product || product.regulatoryClassification === "Controlled Medicine") {
+    return NextResponse.json({ error: "Product not found." }, { status: 404 });
   }
 
   await prisma.wishlist.create({ data: { userId, productId: normalizedProductId } });

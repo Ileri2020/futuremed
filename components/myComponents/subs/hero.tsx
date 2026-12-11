@@ -28,12 +28,10 @@ const Hero = () => {
     "Order authentic medications online",
     "Consult with expert pharmacists",
     "Track your medical supplies delivery",
-    "Access wholesale healthcare products",
     "Read the latest clinical insights",
     "Manage your prescriptions easily",
-    "NAFDAC Approved Pharmacy Products",
-    "24/7 Professional Health Support",
-    "Direct Supply for Wholesalers",
+    "PCN-registered pharmacy care",
+    "Open Mon–Sat 8am–10pm · Sun 2pm–9pm",
     "Verified Medical Research & News"
   ];
 
@@ -51,7 +49,7 @@ const Hero = () => {
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
                 <ShieldCheck className="w-4 h-4" />
-                NAFDAC Approved Pharmacy
+                PCN Registered Pharmacy
               </div>
               
               <RiseAndFadeText 

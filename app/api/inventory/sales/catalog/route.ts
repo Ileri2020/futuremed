@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 
 type CatalogPricing = {
@@ -7,9 +8,6 @@ type CatalogPricing = {
   cartonSalesPrice?: number
   packSalesPrice?: number
   pcsSalesPrice?: number
-  wholesaleCartonSalesPrice?: number
-  wholesalePackSalesPrice?: number
-  wholesalePcsSalesPrice?: number
   packsPerCarton?: number
   pcsCount?: number
   cheapestRecentPcsCostPrice?: number
@@ -17,6 +15,12 @@ type CatalogPricing = {
 }
 
 export async function GET() {
+  const session = await auth()
+  const role = session?.user?.role?.trim().toLowerCase()
+  if (role !== "admin" && role !== "staff") {
+    return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 })
+  }
+
   try {
     const [products, inventoryStocks] = await Promise.all([
       prisma.product.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
@@ -38,9 +42,6 @@ export async function GET() {
           cartonSalesPrice: true,
           packSalesPrice: true,
           pcsSalesPrice: true,
-          wholesaleCartonSalesPrice: true,
-          wholesalePackSalesPrice: true,
-          wholesalePcsSalesPrice: true,
         },
       }),
     ])
@@ -64,9 +65,6 @@ export async function GET() {
           cartonSalesPrice: stock.cartonSalesPrice ?? undefined,
           packSalesPrice: stock.packSalesPrice ?? undefined,
           pcsSalesPrice: stock.pcsSalesPrice ?? undefined,
-          wholesaleCartonSalesPrice: stock.wholesaleCartonSalesPrice ?? undefined,
-          wholesalePackSalesPrice: stock.wholesalePackSalesPrice ?? undefined,
-          wholesalePcsSalesPrice: stock.wholesalePcsSalesPrice ?? undefined,
           packsPerCarton: stock.packsPerCarton ?? undefined,
           pcsCount: stock.pcsCount ?? undefined,
         }

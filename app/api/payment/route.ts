@@ -3,8 +3,10 @@ import { prisma } from "@/lib/prisma";
 import crypto from "crypto";
 import axios from "axios";
 import { sendOrderNotification, sendPaymentConfirmationEmail } from "@/lib/nodemailer";
-import { PRICE_MARKUPS } from "@/lib/stock-pricing";
 import { auth } from "@/auth";
+import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
+import { getOpenMapDeliveryQuote, MapProviderError } from "@/lib/open-maps";
+import { getProductPrice } from "@/lib/stock-pricing";
 
 
 function generateTxRef() {
@@ -29,11 +31,14 @@ export async function POST(req: NextRequest) {
       if (!confirm_tx_ref) return NextResponse.json({ error: "tx_ref is required" }, { status: 400 });
       const existingPayment = await prisma.payment.findUnique({
         where: { tx_ref: confirm_tx_ref },
-        select: { cart: { select: { userId: true } } },
+        select: { cart: { select: { userId: true, status: true } } },
       });
       if (!existingPayment) return NextResponse.json({ error: "Transaction not found" }, { status: 404 });
       if (!isStaff && existingPayment.cart.userId !== sessionUser.id) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      }
+      if (existingPayment.cart.status === "paid" || existingPayment.cart.status === "completed") {
+        return NextResponse.json({ success: true, message: "Payment was already verified." });
       }
 
       // Verification Logic
@@ -71,9 +76,11 @@ export async function POST(req: NextRequest) {
               }
             }
           } else {
-            // Fallback for dev if keys missing
-            console.warn("Monnify keys missing, skipping server-side verification");
-            isVerified = true; 
+            console.error("Monnify verification keys are not configured.");
+            return NextResponse.json(
+              { success: false, message: "Payment verification is unavailable. Please contact the pharmacy." },
+              { status: 503 }
+            );
           }
         } catch (err) {
           console.error("Monnify verification error:", err);
@@ -81,8 +88,10 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, message: "Verification failed" });
         }
       } else if (method === 'flutterwave') {
-        // Flutterwave verification would go here (requires FLW_SECRET_KEY)
-        isVerified = true; // Placeholder
+        return NextResponse.json(
+          { success: false, message: "This payment method is not available." },
+          { status: 400 }
+        );
       } else if (method === 'manual_transfer') {
         const payment = await prisma.payment.findUnique({ where: { tx_ref: confirm_tx_ref } });
         if (payment) {
@@ -134,14 +143,23 @@ export async function POST(req: NextRequest) {
               { status: 400 }
             );
           }
-          await prisma.cart.update({
-            where: { id: payment.cartId },
+          const cartPaid = await prisma.cart.updateMany({
+            where: { id: payment.cartId, status: { notIn: ["paid", "completed"] } },
             data: { status: "paid" },
           });
+          if (cartPaid.count !== 1) {
+            return NextResponse.json({ success: true, message: "Payment was already verified." });
+          }
           await prisma.payment.update({
             where: { tx_ref: confirm_tx_ref },
             data: { method: method || "online" }
           });
+
+          try {
+            await notifyPaidPrescriptionOrder(payment.cart.id);
+          } catch (notificationError) {
+            console.error(`Could not notify pharmacy staff about paid order ${payment.cart.id}:`, notificationError);
+          }
 
           // Check for affiliate referral and credit commission
           if (payment.cart.affiliateId) {
@@ -210,10 +228,22 @@ export async function POST(req: NextRequest) {
     }
 
     // ---------------- INITIATE CHECKOUT ----------------
-    const { userId, items, cartId, deliveryFee = 0, deliveryAddressId, couponCode, discountAmount = 0, affiliateId } = body;
+    const {
+      userId,
+      items,
+      cartId,
+      deliveryAddressId,
+      deliveryMode = "delivery",
+      couponCode,
+      affiliateId,
+    } = body;
 
     if (!userId || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    }
+    if (couponCode !== undefined && couponCode !== null &&
+      (typeof couponCode !== "string" || couponCode.length > 100)) {
+      return NextResponse.json({ error: "The promo code is invalid." }, { status: 400 });
     }
     if (!isStaff && userId !== sessionUser.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
@@ -222,6 +252,40 @@ export async function POST(req: NextRequest) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
+    if (cartId) {
+      const existingCart = await prisma.cart.findUnique({
+        where: { id: cartId },
+        select: { userId: true, status: true },
+      });
+      if (!existingCart) return NextResponse.json({ error: "Cart not found." }, { status: 404 });
+      if (!isStaff && existingCart.userId !== userId) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+      }
+      if (["paid", "completed", "unconfirmed"].includes(existingCart.status)) {
+        return NextResponse.json({ error: "This order is already paid or awaiting payment verification." }, { status: 409 });
+      }
+    }
+
+    let deliveryFee = 0;
+    if (deliveryMode !== "pickup") {
+      if (typeof deliveryAddressId !== "string") {
+        return NextResponse.json({ error: "Select a verified delivery address or choose pickup." }, { status: 400 });
+      }
+      const deliveryAddress = await prisma.shippingAddress.findFirst({
+        where: { id: deliveryAddressId, userId },
+        select: { latitude: true, longitude: true },
+      });
+      if (
+        !deliveryAddress ||
+        !Number.isFinite(deliveryAddress.latitude) ||
+        !Number.isFinite(deliveryAddress.longitude)
+      ) {
+        return NextResponse.json({ error: "Select an address verified through map search." }, { status: 400 });
+      }
+      const deliveryQuote = await getOpenMapDeliveryQuote(deliveryAddress.latitude!, deliveryAddress.longitude!);
+      deliveryFee = deliveryQuote.deliveryFee;
+    }
+
     // Server-side total calculation
     const regularItems = items.filter((item: any) => !item.isSpecial && !item.productId?.startsWith("special-"));
     if (regularItems.some((item: any) => typeof item.productId !== "string" || !item.productId)) {
@@ -229,7 +293,7 @@ export async function POST(req: NextRequest) {
     }
     const products = await prisma.product.findMany({
       where: { id: { in: regularItems.map((item: any) => item.productId).filter(Boolean) } },
-      include: { bulkPrices: true }
+      include: { stock: true },
     });
     const productsById = new Map<string, (typeof products)[number]>(
       products.map((product) => [product.id, product])
@@ -243,20 +307,15 @@ export async function POST(req: NextRequest) {
       if (!product) {
         return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
       }
-      const bulk = item.bulkPriceId
-        ? product.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId)
-        : undefined;
-      if (item.bulkPriceId && !bulk) {
-        return NextResponse.json({ error: `The selected bulk price for "${product.name}" is no longer available.` }, { status: 400 });
+      if (product.regulatoryClassification === "Controlled Medicine") {
+        return NextResponse.json({ error: `"${product.name}" is not available for online sale.` }, { status: 400 });
       }
-      const unitPrice = Number(bulk?.price ?? product.price);
+      const unitPrice = getProductPrice(product);
       if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
         return NextResponse.json({ error: `"${product.name}" cannot be purchased until a price is set.` }, { status: 400 });
       }
     }
 
-    const markup = PRICE_MARKUPS[user.role] || 1.3;
-    
     let subtotal = 0;
     for (const item of items) {
       if (item.isSpecial || item.productId?.startsWith("special-")) {
@@ -269,47 +328,51 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "A product in this cart is no longer available." }, { status: 400 });
       }
 
-      const bulk = item.bulkPriceId
-        ? product.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId)
-        : undefined;
-      const price = bulk?.price ?? product.price;
-      
-      subtotal += (Number(price) * Number(markup)) * Number(item.quantity);
+      subtotal += getProductPrice(product) * Number(item.quantity);
     }
 
     const subtotalRounded = Math.ceil(subtotal / 5) * 5;
-    const deliveryFeeRounded = Math.ceil(Number(deliveryFee) / 5) * 5;
-    const discAmountRounded = Math.ceil(Number(discountAmount) / 5) * 5;
+    const deliveryFeeRounded = deliveryFee;
+    let discount = 0;
+    if (couponCode) {
+      const coupon = await prisma.coupon.findUnique({ where: { code: couponCode } });
+      if (!coupon || !coupon.active || (coupon.expiresAt && coupon.expiresAt < new Date())) {
+        return NextResponse.json({ error: "The selected promo code is invalid or expired." }, { status: 400 });
+      }
+      discount = coupon.type === "percentage"
+        ? (subtotalRounded * coupon.discount) / 100
+        : coupon.discount;
+    }
+    const discAmountRounded = Math.ceil(Math.min(subtotalRounded, Math.max(0, discount)) / 5) * 5;
 
     let total = Math.max(0, (subtotalRounded - discAmountRounded) + deliveryFeeRounded);
+    if (total <= 0) {
+      return NextResponse.json({ error: "The amount due must be greater than zero." }, { status: 400 });
+    }
 
     const cartItemsData = items.map((item: any) => {
       const isSpecial = !!item.isSpecial || !!item.productId?.startsWith("special-");
       const product = products.find((candidate) => candidate.id === item.productId);
-      const bulk = product?.bulkPrices.find((candidate) => candidate.id === item.bulkPriceId);
       const unitPrice = isSpecial
         ? Number(item.customPrice || 0)
         : product
-          ? Number(bulk?.price ?? product.price) * Number(markup)
+          ? getProductPrice(product)
           : 0;
       const quantity = Number(item.quantity);
       return {
         productId: isSpecial ? null : item.productId,
         quantity,
-        bulkPriceId: isSpecial ? null : item.bulkPriceId,
+        bulkPriceId: null,
         customName: item.customName || (item.productId?.startsWith("special-") ? item.name : null),
         customPrice: item.customPrice,
         isSpecial,
         unitPrice,
         total: unitPrice * quantity,
+        pharmacyApprovalStatus: isSpecial || product?.requiresPrescription ||
+          product?.regulatoryClassification === "Prescription Medicine" ? "pending" : "not_required",
       };
     });
     
-    // Support for admin test payments
-    if (user.role === 'admin' && body.forcedAmount) {
-      total = Number(body.forcedAmount);
-    }
-
     let cart;
     if (cartId) {
       // Re-initiate existing cart
@@ -318,8 +381,8 @@ export async function POST(req: NextRequest) {
         where: { id: cartId },
         data: {
           total,
-          deliveryFee: Number(deliveryFee),
-          deliveryAddressId,
+          deliveryFee: deliveryFeeRounded,
+          deliveryAddressId: deliveryMode === "pickup" ? null : deliveryAddressId,
           status: body.status || "pending",
           couponCode: couponCode || null,
           discountAmount: discAmountRounded,
@@ -335,8 +398,8 @@ export async function POST(req: NextRequest) {
         data: {
           userId,
           total,
-          deliveryFee: Number(deliveryFee),
-          deliveryAddressId,
+          deliveryFee: deliveryFeeRounded,
+          deliveryAddressId: deliveryMode === "pickup" ? null : deliveryAddressId,
           status: body.status || "pending",
           couponCode: couponCode || null,
           discountAmount: discAmountRounded,
@@ -366,6 +429,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ cartId: cart.id, tx_ref, amount: total, currency: "NGN" });
   } catch (error) {
+    if (error instanceof MapProviderError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error("Payment API Error:", error);
     return NextResponse.json({ error: "Checkout initiation failed" }, { status: 500 });
   }

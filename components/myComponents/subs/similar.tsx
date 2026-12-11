@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 // import { useRouter } from "next/router";
 import { CiShoppingCart, } from "react-icons/ci"
-import { useAppContext } from "@/hooks/useAppContext";
 import { getProductPrice } from "@/lib/stock-pricing";
 import { useCart } from "@/hooks/use-cart";
 
@@ -33,7 +32,6 @@ export default function Similar(props: {similar : stockCategory[]}) {
     Autoplay({ delay: 2000, stopOnInteraction: true })
   )
 
-  const { user } = useAppContext()
   const { addItem } = useCart()
   // const navigate = useRouter()
 
@@ -72,7 +70,7 @@ export default function Similar(props: {similar : stockCategory[]}) {
               
               <div className="flex flex-1 flex-col text-center justify-center items-center w-full /bg-red-500">
                   {(() => {
-                    const dynamicPrice = getProductPrice(stock as any, user?.role);
+                    const dynamicPrice = getProductPrice(stock as any);
                     return (
                       <>
                         <Link href={`/products/${stockId}`}>

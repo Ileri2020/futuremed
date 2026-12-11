@@ -10,11 +10,7 @@ const prisma = new PrismaClient();
     });
 
     console.log('✅ Product updated!');
-    console.log('Cost Price (product.price): ₦' + updated.price.toLocaleString());
-    console.log('\nDynamic Display Prices:');
-    console.log('- Customer: ₦' + Math.ceil((updated.price * 1.35) / 5) * 5);
-    console.log('- Professional: ₦' + Math.ceil((updated.price * 1.2) / 5) * 5);
-    console.log('- Wholesaler/Admin/Staff: ₦' + Math.ceil((updated.price * 1.1) / 5) * 5);
+    console.log('Database selling price: ₦' + updated.price.toLocaleString());
   } finally {
     await prisma.$disconnect();
   }
