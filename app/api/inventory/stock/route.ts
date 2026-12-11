@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { resolveStockProducts, stockCreateData } from "@/lib/stock-input"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 const productKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
 
@@ -103,6 +104,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireStaffPermission("inputStock")
+  if (denied) return denied
   try {
     const body = await req.json()
     const { date, rows } = body

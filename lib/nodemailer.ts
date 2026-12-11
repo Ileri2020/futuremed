@@ -2,6 +2,14 @@ import nodemailer from 'nodemailer';
 import { appNameUpper, name, supportEmail } from '@/data/env';
 
 const email = process.env.GOOGLE_EMAIL ?? supportEmail;
+const htmlEscapeMap: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;",
+};
+const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (character) => htmlEscapeMap[character]);
 
 const transporter = nodemailer.createTransport({
     service: 'gmail',
@@ -174,7 +182,7 @@ export const sendAdminCustomEmail = async (to: string, data: {
         console.log('Sending admin custom email to:', to);
         const productRows = data.products.map((p: any) => `
             <tr style="border-bottom: 1px solid #f3f4f6;">
-                <td style="padding: 12px 8px; font-size: 14px; color: #374151;">${p.product?.name || p.customName}</td>
+                <td style="padding: 12px 8px; font-size: 14px; color: #374151;">${escapeHtml(p.product?.name || p.customName)}</td>
                 <td style="padding: 12px 8px; font-size: 14px; text-align: center; color: #6b7280;">${p.quantity}</td>
                 <td style="padding: 12px 8px; font-size: 14px; text-align: right; font-weight: bold; color: #111827;">₦${(p.customPrice || p.product?.price || 0).toLocaleString()}</td>
             </tr>
@@ -194,21 +202,21 @@ export const sendAdminCustomEmail = async (to: string, data: {
                         </div>
 
                         <div style="padding: 32px;">
-                            <p style="font-size: 18px; font-weight: 700; color: #111827; margin-bottom: 24px;">Hi ${data.customerName},</p>
+                            <p style="font-size: 18px; font-weight: 700; color: #111827; margin-bottom: 24px;">Hi ${escapeHtml(data.customerName)},</p>
                             
                             <div style="background: #fef2f2; border-radius: 12px; padding: 24px; border-left: 5px solid #ef4444; margin-bottom: 32px;">
                                 <p style="margin: 0; color: #dc2626; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 8px;">Message from Support</p>
-                                <p style="margin: 0; color: #1f2937; font-size: 16px; font-weight: 600; line-height: 1.6;">${data.message}</p>
+                                <p style="margin: 0; color: #1f2937; font-size: 16px; font-weight: 600; line-height: 1.6;">${escapeHtml(data.message)}</p>
                             </div>
 
                             <div style="background: #f9fafb; border-radius: 8px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px;">
                                 <div style="display: inline-block; width: 48%; margin-right: 2%;">
                                     <p style="font-size: 11px; text-transform: uppercase; color: #6b7280; font-weight: 800; margin: 0;">Order Ref</p>
-                                    <p style="font-size: 13px; color: #111827; font-weight: 700; margin-top: 2px; font-family: monospace;">${data.tx_ref}</p>
+                                    <p style="font-size: 13px; color: #111827; font-weight: 700; margin-top: 2px; font-family: monospace;">${escapeHtml(data.tx_ref)}</p>
                                 </div>
                                 <div style="display: inline-block; width: 48%;">
                                     <p style="font-size: 11px; text-transform: uppercase; color: #6b7280; font-weight: 800; margin: 0;">Cart ID</p>
-                                    <p style="font-size: 13px; color: #111827; font-weight: 700; margin-top: 2px;">#${data.cartId}</p>
+                                    <p style="font-size: 13px; color: #111827; font-weight: 700; margin-top: 2px;">#${escapeHtml(data.cartId)}</p>
                                 </div>
                             </div>
 

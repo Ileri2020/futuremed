@@ -1329,8 +1329,13 @@ export async function PUT(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "Missing ID" }, { status: 400 });
 
   const { id: _, ...updatedData } = body;
-  const sessionUser = session?.user as { id?: string; role?: string } | undefined;
+  const sessionUser = session?.user as { id?: string; role?: string; name?: string | null; email?: string | null } | undefined;
   const isStaff = role === "admin" || role === "staff";
+  if (model === "cart" && isStaff && (updatedData.status !== undefined || updatedData.staffName !== undefined)) {
+    updatedData.staffName = sessionUser?.name?.trim() || sessionUser?.email || "Staff";
+    updatedData.staffId = sessionUser?.id;
+    updatedData.staffActionAt = new Date();
+  }
   if (model === "user" && updatedData.role === "professional") {
     return NextResponse.json({ error: "The professional account role is no longer supported." }, { status: 400 });
   }

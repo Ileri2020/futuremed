@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { createStoreSaleCart } from "@/lib/store-sales"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(req: Request) {
+  const denied = await requireStaffPermission("enterSales")
+  if (denied) return denied
   try {
     const requestUrl = new URL(req.url)
     const date = requestUrl.searchParams.get("date")
@@ -55,7 +59,12 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireStaffPermission("enterSales")
+  if (denied) return denied
   try {
+    const session = await auth()
+    const staffName = session?.user?.name?.trim() || session?.user?.email || "Staff"
+    const staffId = session?.user?.id
     const body = await req.json()
     const { date, rows, customerName, paymentMethod, cashPaid, posPayment, change } = body
 
@@ -66,7 +75,8 @@ export async function POST(req: Request) {
       const sales = await Promise.all(sections.map((section: any) => createStoreSaleCart({
         rows: section.rows,
         date,
-        staffName: section.staffName,
+        staffName,
+        staffId,
         customerName: section.customerName,
         paymentMethod: section.paymentMethod,
         cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),
@@ -83,6 +93,8 @@ export async function POST(req: Request) {
     const sale = await createStoreSaleCart({
       rows,
       date,
+      staffName,
+      staffId,
       customerName,
       paymentMethod,
       cashPaid: cashPaid === undefined ? undefined : Number(cashPaid),

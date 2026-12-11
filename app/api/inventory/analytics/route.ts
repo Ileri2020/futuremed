@@ -8,6 +8,7 @@ type DailyTotals = {
   date: string
   customers: number
   revenue: number
+  totalCost: number
   grossProfit: number
   expenses: number
   netProfit: number
@@ -270,7 +271,7 @@ export async function GET(request: Request) {
     const endCursor = new Date(`${toValue}T00:00:00.000Z`)
     while (dayCursor <= endCursor) {
       const date = dayCursor.toISOString().slice(0, 10)
-      days.set(date, { date, customers: 0, revenue: 0, grossProfit: 0, expenses: 0, netProfit: 0 })
+      days.set(date, { date, customers: 0, revenue: 0, totalCost: 0, grossProfit: 0, expenses: 0, netProfit: 0 })
       customerSets.set(date, new Set())
       dayCursor.setUTCDate(dayCursor.getUTCDate() + 1)
     }
@@ -354,6 +355,7 @@ export async function GET(request: Request) {
           cogs = rawCogs <= revenue * 1.5 ? rawCogs : 0
         }
 
+        totals.totalCost += cogs
         const grossProfit = revenue - cogs
         totals.grossProfit += grossProfit
         productTotals.grossProfit += grossProfit
@@ -524,6 +526,7 @@ export async function GET(request: Request) {
     const stockPurchasesByDate = Array.from(stockPurchasesByDateMap.values()).sort((a, b) => a.date.localeCompare(b.date))
 
     const totalRevenue = daily.reduce((s, d) => s + d.revenue, 0)
+    const totalCost = daily.reduce((s, d) => s + d.totalCost, 0)
     const totalGrossProfit = daily.reduce((s, d) => s + d.grossProfit, 0)
     const totalExpenses = daily.reduce((s, d) => s + d.expenses, 0)
     const totalNetProfit = daily.reduce((s, d) => s + d.netProfit, 0)
@@ -565,6 +568,7 @@ export async function GET(request: Request) {
       summary: {
         customers: daily.reduce((s, d) => s + d.customers, 0),
         revenue: totalRevenue,
+        totalCost,
         grossProfit: totalGrossProfit,
         expenses: totalExpenses,
         netProfit: totalNetProfit,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { resolveStockProducts, stockCreateData } from "@/lib/stock-input"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 const productKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
 
@@ -23,8 +23,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    const denied = await requireStaffPermission("editStock")
+    if (denied) return denied
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) {
       return NextResponse.json({ error: "Invalid stock purchase id" }, { status: 400 })
@@ -68,8 +68,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    const denied = await requireStaffPermission("editStock")
+    if (denied) return denied
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) {
       return NextResponse.json({ error: "Invalid stock row id" }, { status: 400 })
@@ -96,8 +96,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    const denied = await requireStaffPermission("editStock")
+    if (denied) return denied
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) {
       return NextResponse.json({ error: "Invalid stock purchase id" }, { status: 400 })

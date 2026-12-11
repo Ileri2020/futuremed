@@ -2,11 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { getCountProducts } from "@/lib/stock-counts"
-
-async function requireAdmin() {
-  const session = await auth()
-  return session?.user?.role === "admin" ? session : null
-}
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(request: Request) {
   try {
@@ -38,8 +34,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await requireAdmin()
-  if (!session) return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+  const denied = await requireStaffPermission("stockCount")
+  if (denied) return denied
+  const session = await auth()
+  if (!session?.user?.id) return NextResponse.json({ error: "Authentication required" }, { status: 401 })
   try {
     const body = await request.json()
     const date = body.date ? new Date(`${body.date}T00:00:00.000Z`) : new Date()

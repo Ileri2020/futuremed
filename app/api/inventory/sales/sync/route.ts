@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { createStoreSaleCart } from "@/lib/store-sales"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function POST(request: Request) {
+  const denied = await requireStaffPermission("enterSales")
+  if (denied) return denied
   try {
+    const session = await auth()
+    const staffName = session?.user?.name?.trim() || session?.user?.email || "Staff"
+    const staffId = session?.user?.id
     const body = await request.json()
     const localSaleId = typeof body.localSaleId === "string" ? body.localSaleId : ""
     const sections = Array.isArray(body.sections)
@@ -25,7 +32,8 @@ export async function POST(request: Request) {
       const cart = await createStoreSaleCart({
         rows: section.rows,
         date: body.date,
-        staffName: String(body.staffName || "Local Staff").trim(),
+        staffName,
+        staffId,
         customerName: section.customerName,
         paymentMethod: section.paymentMethod,
         cashPaid: section.cashPaid === undefined ? undefined : Number(section.cashPaid),

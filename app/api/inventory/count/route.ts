@@ -5,6 +5,7 @@ import { getCountProducts } from "@/lib/stock-counts"
 import { assignStockCountOrders, getStockCountOrders } from "@/lib/stock-count-order"
 import { saveDailyStockCount } from "@/lib/save-daily-stock-count"
 import { saveProductShelfAssignment } from "@/lib/save-product-shelf"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(req: Request) {
   try {
@@ -74,8 +75,10 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const denied = await requireStaffPermission("stockCount")
+    if (denied) return denied
     const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    if (session?.user?.role !== "admin" && session?.user?.role !== "staff") return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 })
     const body = await req.json()
     const id = String(body.id || "")
     if (!id || !Array.isArray(body.lines) || body.lines.length === 0) return NextResponse.json({ error: "Count id and lines are required" }, { status: 400 })
@@ -128,8 +131,10 @@ export async function PUT(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const denied = await requireStaffPermission("stockCount")
+    if (denied) return denied
     const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    if (session?.user?.role !== "admin" && session?.user?.role !== "staff") return NextResponse.json({ error: "Admin or staff access required" }, { status: 403 })
     const body = await req.json()
     const { date, shelfId, shelfName, note, lines } = body
 

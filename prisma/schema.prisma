@@ -17,6 +17,7 @@ model User {
   password                  String? // Optional — OAuth users (Google, etc.) have no password
   providerid                String?
   role                      String                     @default("customer") // customer, wholesaler, admin, staff; legacy professional accounts are treated as customers
+  staffPermissions          String[]                   @default([])
   professionalType          String? // pharmacist, doctor, nurse
   regNumber                 String? // professional registration number
   licenseImage              String? // practice licence image URL
@@ -320,59 +321,61 @@ model BulkPrice {
 }
 
 model Cart {
-  id                String     @id @default(auto()) @map("_id") @db.ObjectId
-  user              User       @relation(fields: [userId], references: [id])
-  userId            String     @db.ObjectId
-  name              String?
-  products          CartItem[]
-  total             Float
-  channel           String     @default("online")
-  customerName      String?
-  staffName         String?
-  saleDate          DateTime?
-  rangeFrom         DateTime?
-  rangeTo           DateTime?
-  paymentMethod     String?
-  cashPaid          Float?
-  posPayment        Float?
-  change            Float?
-  localSyncId       String?    @unique
-  deliveryFee       Float?     @default(0)
-  deliveryAddressId String?    @db.ObjectId
-  payment           Payment?
-  status            String     @default("pending")
-  refund            Refund?
-  prescriptionUrl   String?
-  pharmacistSummary String?
+  id                       String     @id @default(auto()) @map("_id") @db.ObjectId
+  user                     User       @relation(fields: [userId], references: [id])
+  userId                   String     @db.ObjectId
+  name                     String?
+  products                 CartItem[]
+  total                    Float
+  channel                  String     @default("online")
+  customerName             String?
+  staffName                String?
+  staffId                  String?    @db.ObjectId
+  staffActionAt            DateTime?
+  saleDate                 DateTime?
+  rangeFrom                DateTime?
+  rangeTo                  DateTime?
+  paymentMethod            String?
+  cashPaid                 Float?
+  posPayment               Float?
+  change                   Float?
+  localSyncId              String?    @unique
+  deliveryFee              Float?     @default(0)
+  deliveryAddressId        String?    @db.ObjectId
+  payment                  Payment?
+  status                   String     @default("pending")
+  refund                   Refund?
+  prescriptionUrl          String?
+  pharmacistSummary        String?
   pharmacyReviewNotifiedAt DateTime?
-  couponCode        String?
-  discountAmount    Float?     @default(0)
-  affiliateId       String?
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  couponCode               String?
+  discountAmount           Float?     @default(0)
+  affiliateId              String?
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
 
   @@index([channel, saleDate])
   @@index([status, channel])
 }
 
 model CartItem {
-  id               String   @id @default(auto()) @map("_id") @db.ObjectId
-  cart             Cart     @relation(fields: [cartId], references: [id])
-  cartId           String   @db.ObjectId
-  product          Product? @relation(fields: [productId], references: [id])
-  productId        String?  @db.ObjectId
-  customName       String?
-  customPrice      Float?
-  quantity         Int
-  bulkPriceId      String?  @db.ObjectId
-  isSpecial        Boolean  @default(false)
-  unitPrice        Float?
-  costPrice        Float?
-  total            Float?
-  inventoryDetails Json?
-  pharmacyApprovalStatus String @default("not_required")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                     String   @id @default(auto()) @map("_id") @db.ObjectId
+  cart                   Cart     @relation(fields: [cartId], references: [id])
+  cartId                 String   @db.ObjectId
+  product                Product? @relation(fields: [productId], references: [id])
+  productId              String?  @db.ObjectId
+  customName             String?
+  customPrice            Float?
+  quantity               Int
+  bulkPriceId            String?  @db.ObjectId
+  isSpecial              Boolean  @default(false)
+  unitPrice              Float?
+  costPrice              Float?
+  total                  Float?
+  inventoryDetails       Json?
+  pharmacyApprovalStatus String   @default("not_required")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 }
 
 model Payment {
@@ -411,21 +414,21 @@ model DeliveryFee {
 }
 
 model ShippingAddress {
-  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
-  user               User     @relation(fields: [userId], references: [id])
-  userId             String   @db.ObjectId
-  address            String?
-  formattedAddress   String?
-  placeId            String?
-  latitude           Float?
-  longitude          Float?
-  city               String?
-  state              String?
-  zip                String?
-  country            String?
-  phone              String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  user             User     @relation(fields: [userId], references: [id])
+  userId           String   @db.ObjectId
+  address          String?
+  formattedAddress String?
+  placeId          String?
+  latitude         Float?
+  longitude        Float?
+  city             String?
+  state            String?
+  zip              String?
+  country          String?
+  phone            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 //one to one relation with cart, not d unique to avoid error

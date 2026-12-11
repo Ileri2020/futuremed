@@ -2,11 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { getCountProducts } from "@/lib/stock-counts"
-
-async function requireAdmin() {
-  const session = await auth()
-  return session?.user?.role === "admin" ? session : null
-}
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,8 +26,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await requireAdmin()
-  if (!session) return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+  const denied = await requireStaffPermission("stockCount")
+  if (denied) return denied
+  const session = await auth()
+  if (!session?.user?.id) return NextResponse.json({ error: "Authentication required" }, { status: 401 })
   try {
     const { id } = await params
     const body = await request.json()

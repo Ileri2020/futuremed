@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 const optionalDate = (value: unknown) => value ? new Date(String(value)) : undefined
 
@@ -24,6 +25,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireStaffPermission("enterExpenses")
+  if (denied) return denied
   try {
     const body = await request.json()
     const rows = Array.isArray(body.rows)
@@ -53,5 +56,56 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: "Unable to save expenses" }, { status: 500 })
+  }
+}
+
+export async function PUT(request: Request) {
+  const denied = await requireStaffPermission("editExpenses")
+  if (denied) return denied
+  try {
+    const body = await request.json()
+    const id = typeof body.id === "string" ? body.id : ""
+    const rows = Array.isArray(body.rows)
+      ? body.rows.filter((row: any) => String(row.name || "").trim() && Number(row.amount) >= 0)
+      : []
+    if (!id || !rows.length) return NextResponse.json({ error: "Expense id and at least one valid item are required" }, { status: 400 })
+    const date = body.date ? new Date(`${String(body.date).slice(0, 10)}T00:00:00`) : undefined
+    if (date && Number.isNaN(date.getTime())) return NextResponse.json({ error: "Invalid expense date" }, { status: 400 })
+    const items = rows.map((row: any) => ({
+      name: String(row.name).trim(),
+      amount: Number(row.amount),
+      span: Boolean(row.span),
+      spanFrom: row.span ? optionalDate(row.spanFrom) : undefined,
+      spanTo: row.span ? optionalDate(row.spanTo) : undefined,
+    }))
+    const expense = await prisma.expense.update({
+      where: { id },
+      data: {
+        ...(date ? { date } : {}),
+        total: items.reduce((sum, item) => sum + item.amount, 0),
+        items: { deleteMany: {}, create: items },
+      },
+      include: { items: true },
+    })
+    return NextResponse.json(expense)
+  } catch (error) {
+    console.error("Unable to update expenses", error)
+    return NextResponse.json({ error: "Unable to update expenses" }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: Request) {
+  const denied = await requireStaffPermission("editExpenses")
+  if (denied) return denied
+  try {
+    const body = await request.json()
+    const id = typeof body.id === "string" ? body.id : ""
+    if (!id) return NextResponse.json({ error: "Expense id is required" }, { status: 400 })
+    await prisma.expenseItem.deleteMany({ where: { expenseId: id } })
+    await prisma.expense.delete({ where: { id } })
+    return NextResponse.json({ deleted: true })
+  } catch (error) {
+    console.error("Unable to delete expenses", error)
+    return NextResponse.json({ error: "Unable to delete expenses" }, { status: 500 })
   }
 }

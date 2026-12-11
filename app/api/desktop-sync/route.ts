@@ -1,6 +1,7 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { NextRequest, NextResponse } from "next/server"
+import { requireStaffPermission, type StaffPermission } from "@/lib/staff-permissions"
 
 type SyncModel = {
   label: string
@@ -10,6 +11,20 @@ type SyncModel = {
   userRecord?: boolean
   publicAccess?: boolean
   publicSelect?: Record<string, boolean>
+  writePermission?: StaffPermission | "stockCount"
+}
+
+type ManagedPermission = StaffPermission | "stockCount"
+
+const syncPermissions: Record<string, { create: ManagedPermission; edit: ManagedPermission }> = {
+  stock: { create: "inputStock", edit: "editStock" },
+  inventory: { create: "inputStock", edit: "editStock" },
+  expense: { create: "enterExpenses", edit: "editExpenses" },
+  expenseItem: { create: "enterExpenses", edit: "editExpenses" },
+  stockCount: { create: "stockCount", edit: "stockCount" },
+  stockCountLine: { create: "stockCount", edit: "stockCount" },
+  shelf: { create: "editStock", edit: "editStock" },
+  productShelf: { create: "editStock", edit: "editStock" },
 }
 
 const syncModels: Record<string, SyncModel> = {
@@ -47,15 +62,15 @@ const syncModels: Record<string, SyncModel> = {
       version: true,
     },
   },
-  stock: { label: "Stock", delegate: prisma.stock },
-  inventory: { label: "Inventory records", delegate: prisma.inventory, staffAccess: true },
+  stock: { label: "Stock", delegate: prisma.stock, staffAccess: true, writePermission: "inputStock" },
+  inventory: { label: "Inventory records", delegate: prisma.inventory, staffAccess: true, writePermission: "inputStock" },
   vitalReading: { label: "Vital readings", delegate: prisma.vitalReading, staffAccess: true },
-  productShelf: { label: "Product shelf assignments", delegate: prisma.productShelf, staffAccess: true },
-  shelf: { label: "Shelves", delegate: prisma.shelf, staffAccess: true },
-  stockCount: { label: "Stock counts", delegate: prisma.stockCount, staffAccess: true },
-  stockCountLine: { label: "Stock count lines", delegate: prisma.stockCountLine, staffAccess: true },
-  expense: { label: "Expenses", delegate: prisma.expense, staffAccess: true },
-  expenseItem: { label: "Expense items", delegate: prisma.expenseItem, staffAccess: true },
+  productShelf: { label: "Product shelf assignments", delegate: prisma.productShelf, staffAccess: true, writePermission: "editStock" },
+  shelf: { label: "Shelves", delegate: prisma.shelf, staffAccess: true, writePermission: "editStock" },
+  stockCount: { label: "Stock counts", delegate: prisma.stockCount, staffAccess: true, writePermission: "stockCount" },
+  stockCountLine: { label: "Stock count lines", delegate: prisma.stockCountLine, staffAccess: true, writePermission: "stockCount" },
+  expense: { label: "Expenses", delegate: prisma.expense, staffAccess: true, writePermission: "enterExpenses" },
+  expenseItem: { label: "Expense items", delegate: prisma.expenseItem, staffAccess: true, writePermission: "enterExpenses" },
   bulkPrice: {
     label: "Bulk prices",
     delegate: prisma.bulkPrice,
@@ -113,18 +128,33 @@ const syncModels: Record<string, SyncModel> = {
 async function getAuthorizedModels() {
   const session = await auth()
   const role = session?.user?.role
+  const user = role === "staff" && session?.user?.id
+    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { staffPermissions: true } })
+    : null
+  const permissions = user?.staffPermissions ?? []
   return {
     role,
+    permissions,
     models: Object.entries(syncModels).filter(([, model]) =>
       role === "admin" || model.publicAccess || (role === "staff" && model.staffAccess),
     ),
   }
 }
 
+function canWriteSyncModel(modelName: string, model: SyncModel, role: string | undefined, permissions: string[]) {
+  if (role === "admin") return true
+  if (role !== "staff" || model.readOnly || !model.staffAccess) return false
+  const permissionPair = syncPermissions[modelName]
+  if (permissionPair) {
+    return permissions.includes(permissionPair.create) || permissions.includes(permissionPair.edit)
+  }
+  return true
+}
+
 export async function GET(request: NextRequest) {
   try {
     const authorization = await getAuthorizedModels()
-    const { role, models } = authorization
+    const { role, models, permissions } = authorization
 
     const { searchParams } = new URL(request.url)
     const modelName = searchParams.get("model")
@@ -133,8 +163,7 @@ export async function GET(request: NextRequest) {
         models: models.map(([name, model]) => ({
           name,
           label: model.label,
-          canWrite: !model.readOnly
-            && (role === "admin" || (role === "staff" && model.staffAccess === true)),
+          canWrite: canWriteSyncModel(name, model, role, permissions),
         })),
       })
     }
@@ -206,6 +235,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "This model cannot be written by this account" }, { status: 403 })
     }
     if (!recordId) return NextResponse.json({ error: "A record ID is required" }, { status: 400 })
+    const requiredPermission = syncPermissions[modelName]?.edit
+    if (requiredPermission) {
+      const denied = await requireStaffPermission(requiredPermission)
+      if (denied) return denied
+    }
 
     await model.delegate.delete({ where: { id: recordId } })
     return NextResponse.json({ deleted: recordId })
@@ -232,6 +266,27 @@ export async function POST(request: NextRequest) {
     }
     if (!Array.isArray(body.records) || body.records.length > 100) {
       return NextResponse.json({ error: "A batch of up to 100 records is required" }, { status: 400 })
+    }
+
+    const permissionPair = syncPermissions[modelName]
+    if (permissionPair) {
+      const ids = body.records.map((record: { id: string }) => record.id)
+      const existing = await model.delegate.findMany({
+        where: { id: { in: ids } },
+        select: { id: true },
+      })
+      const existingIds = new Set(existing.map((record: { id: string }) => record.id))
+      const requiredPermissions = new Set<ManagedPermission>()
+      body.records.forEach((record: { id: string }) => {
+        requiredPermissions.add(existingIds.has(record.id) ? permissionPair.edit : permissionPair.create)
+      })
+      for (const permission of requiredPermissions) {
+        const denied = await requireStaffPermission(permission)
+        if (denied) return denied
+      }
+    } else if (model.writePermission && role !== "admin") {
+      const denied = await requireStaffPermission(model.writePermission)
+      if (denied) return denied
     }
 
     const records = []

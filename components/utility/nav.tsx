@@ -25,10 +25,16 @@ const inventoryLinks = [
   { path: "/stock/products", name: "Products", title: "Products" },
   { path: "/expenses", name: "Expenses", title: "Expenses" },
   { path: "/vitals", name: "Vitals", title: "Blood pressure tracker" },
+  { path: "/staff/orders", name: "Orders", title: "Active orders" },
+  { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity" },
   { path: "/staff", name: "Staff signup", title: "Register a customer" },
   { path: "/sales/all", name: "All sales", title: "All sales" },
   { path: "/inventory/analytics", name: "Analytics", title: "Inventory analytics" },
   { path: "/stock/all", name: "All stock", title: "All stock" },
+]
+const staffWorkspaceLinks = [
+  { path: "/staff/orders", name: "Orders", title: "Active orders" },
+  { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity" },
 ]
 
 const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard" }
@@ -48,8 +54,8 @@ const Nav = () => {
   const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff"
   const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff"
   const navigationLinks = inventoryMode
-    ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
-    : [...Links.Links, ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
+    ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
+    : [...Links.Links, ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])]
   const maxVisibleLinks = inventoryMode ? 6 : 7
   const visibleLinks = navigationLinks.slice(0, maxVisibleLinks)
   const overflowLinks = navigationLinks.slice(maxVisibleLinks)

@@ -7,7 +7,7 @@ import { ModeToggle } from '@/components/ui/mode-toggle'
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from "react"
 import axios from "axios"
-import { Archive, ChevronRight, ClipboardCheck, ClipboardList, DollarSign, HeartPulse, LayoutGrid, Package, Stethoscope, ShoppingCart, MessageSquare, Camera, LogOut, UserPlus } from "lucide-react"
+import { Activity, Archive, ChevronRight, ClipboardCheck, ClipboardList, DollarSign, HeartPulse, LayoutGrid, Package, Stethoscope, ShoppingCart, MessageSquare, Camera, LogOut, UserPlus } from "lucide-react"
 import { Cart } from "../myComponents/subs/cart"
 import { Button } from "../ui/button";
 import { SnapPrescription } from "../myComponents/subs/SnapPrescription";
@@ -23,10 +23,16 @@ const inventoryLinks = [
     { path: "/stock/products", name: "Products", title: "Products", icon: LayoutGrid },
     { path: "/expenses", name: "Expenses", title: "Expenses", icon: DollarSign },
     { path: "/vitals", name: "Vitals", title: "Blood pressure tracker", icon: HeartPulse },
+    { path: "/staff/orders", name: "Orders", title: "Active orders", icon: ShoppingCart },
+    { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity", icon: Activity },
     { path: "/staff", name: "Staff signup", title: "Register a customer", icon: UserPlus },
     { path: "/sales/all", name: "All sales", title: "All sales", icon: ClipboardList },
     { path: "/inventory/analytics", name: "Analytics", title: "Analytics", icon: LayoutGrid },
     { path: "/stock/all", name: "All stock", title: "All stock", icon: Archive },
+];
+const staffWorkspaceLinks = [
+    { path: "/staff/orders", name: "Orders", title: "Active orders", icon: ShoppingCart },
+    { path: "/staff/performance", name: "Staff performance", title: "Staff sales and activity", icon: Activity },
 ];
 
 const adminDashboardLink = { path: "/admin/analytics", name: "Analytics dashboard", title: "Analytics dashboard", icon: LayoutGrid };
@@ -47,8 +53,8 @@ const Sidenav = () => {
     const canAccessInventory = session?.user?.role === "admin" || session?.user?.role === "staff";
     const canManageUsers = session?.user?.role === "admin" || session?.user?.role === "staff";
     const navigationLinks = inventoryMode
-        ? [...inventoryLinks.filter((link) => (link.path !== "/staff" || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
-        : [...Links.Links, ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])];
+        ? [...inventoryLinks.filter((link) => (!link.path.startsWith("/staff") || canManageUsers) && (link.path !== "/inventory/analytics" || canAccessInventory)), ...(isAdmin ? [adminDashboardLink, adminDatabaseMigrationLink, adminPageLink] : [])]
+        : [...Links.Links, ...(canManageUsers ? staffWorkspaceLinks : []), ...(isAdmin ? [...adminAnalyticsLinks, adminPageLink] : [])];
     const [concerns, setConcerns] = useState<string[]>([]);
     const [open, setOpen] = useState(false);
     const [showAllConcerns, setShowAllConcerns] = useState(false);

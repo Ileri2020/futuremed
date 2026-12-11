@@ -2,8 +2,11 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { createStoreSaleCart } from "@/lib/store-sales"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireStaffPermission("enterSales")
+  if (denied) return denied
   const { id } = await params
   if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid sales id" }, { status: 400 })
   const cart = await prisma.cart.findUnique({ where: { id }, include: { products: { include: { product: true } } } })
@@ -33,8 +36,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const denied = await requireStaffPermission("editSales")
+    if (denied) return denied
     const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    const staffName = session?.user?.name?.trim() || session?.user?.email || "Staff"
+    const staffId = session?.user?.id
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid sales id" }, { status: 400 })
     const body = await request.json()
@@ -53,7 +59,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       rows,
       date: body.date,
       customerName: body.customerName,
-      staffName: payment.staffName,
+      staffName,
+      staffId,
       paymentMethod: payment.paymentMethod,
       cashPaid: payment.cashPaid === undefined ? undefined : Number(payment.cashPaid),
       posPayment: payment.posPayment === undefined ? undefined : Number(payment.posPayment),
@@ -69,8 +76,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await auth()
-    if (session?.user?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    const denied = await requireStaffPermission("editSales")
+    if (denied) return denied
     const { id } = await params
     if (!/^[a-f\d]{24}$/i.test(id)) return NextResponse.json({ error: "Invalid sales id" }, { status: 400 })
 

@@ -20,6 +20,7 @@ export async function createStoreSaleCart({
   rows,
   date,
   staffName,
+  staffId,
   customerName,
   paymentMethod,
   cashPaid,
@@ -30,6 +31,7 @@ export async function createStoreSaleCart({
   rows: Record<string, unknown>[];
   date?: { date?: string; from?: string; to?: string };
   staffName?: string;
+  staffId?: string;
   customerName?: string;
   paymentMethod?: string;
   cashPaid?: number;
@@ -89,6 +91,8 @@ export async function createStoreSaleCart({
       channel: "store",
       customerName: customerName || undefined,
       staffName: staffName || undefined,
+      staffId: staffId || undefined,
+      staffActionAt: staffId ? new Date() : undefined,
       saleDate: date?.date
         ? new Date(date.date)
         : date?.to

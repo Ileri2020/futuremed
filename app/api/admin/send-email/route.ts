@@ -12,10 +12,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    const { cartId, message } = await req.json();
+    const staffId = session?.user?.id;
+    const body = await req.json();
+    const cartId = typeof body.cartId === "string" ? body.cartId : "";
+    const message = typeof body.message === "string" ? body.message.trim() : "";
 
-    if (!cartId || !message) {
+    if (!staffId || !cartId || !message) {
       return NextResponse.json({ error: "Cart ID and message are required" }, { status: 400 });
+    }
+    if (message.length > 2000) {
+      return NextResponse.json({ error: "Message must be 2000 characters or fewer" }, { status: 400 });
     }
 
     const cart = await prisma.cart.findUnique({
@@ -29,9 +35,18 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    if (!cart || !cart.user?.email) {
+    if (!cart || !cart.user?.email || cart.user.role === "deleted") {
       return NextResponse.json({ error: "Cart or user email not found" }, { status: 404 });
     }
+
+    const customerMessage = `Order #${cart.id.slice(-8).toUpperCase()}: ${message}`;
+    const chatMessage = await prisma.message.create({
+      data: {
+        content: customerMessage,
+        senderId: staffId,
+        receiverId: cart.userId,
+      },
+    });
 
     const emailProducts = cart.products.filter((item) =>
       !item.isSpecial &&
@@ -42,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     const result = await sendAdminCustomEmail(cart.user.email, {
       customerName: cart.user.name || "Customer",
-      message: message,
+      message: customerMessage,
       cartId: cart.id,
       tx_ref: cart.payment?.tx_ref || "N/A",
       products: emailProducts,
@@ -50,10 +65,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (result) {
-      return NextResponse.json({ success: true, message: "Email sent successfully" });
-    } else {
-      return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
+      return NextResponse.json({ success: true, message: "Email and pharmacist-page message sent successfully" });
     }
+    try {
+      await prisma.message.delete({ where: { id: chatMessage.id } });
+    } catch (cleanupError) {
+      console.error("Could not remove chat message after email delivery failed", cleanupError);
+    }
+    return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
   } catch (error) {
     console.error("Admin Email API Error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

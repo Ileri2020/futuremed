@@ -80,6 +80,7 @@ export function CartDetailsDialog({
                             {cart.status}
                         </Badge>
                     </div>
+                    {cart.staffName ? <p className="mt-2 text-xs text-muted-foreground">Handled by {cart.staffName}</p> : null}
                 </DialogHeader>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
@@ -195,6 +196,7 @@ export function CartDetailsDialog({
                             placeholder="Type a message to the customer (e.g., 'We have received your payment and are processing it', 'Your order is out for delivery')..."
                             value={emailMessage}
                             onChange={(e) => setEmailMessage(e.target.value)}
+                            maxLength={2000}
                             className="bg-background min-h-[100px] resize-none border-dashed"
                         />
                         <Button 

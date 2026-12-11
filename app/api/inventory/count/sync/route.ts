@@ -3,12 +3,15 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { saveDailyStockCount } from "@/lib/save-daily-stock-count"
 import { saveProductShelfAssignment } from "@/lib/save-product-shelf"
+import { requireStaffPermission } from "@/lib/staff-permissions"
 
 export async function POST(request: Request) {
   try {
+    const denied = await requireStaffPermission("stockCount")
+    if (denied) return denied
     const session = await auth()
-    if (session?.user?.role !== "admin") {
-      return NextResponse.json({ error: "Admin access required to sync stock counts" }, { status: 403 })
+    if (session?.user?.role !== "admin" && session?.user?.role !== "staff") {
+      return NextResponse.json({ error: "Admin or staff access required to sync stock counts" }, { status: 403 })
     }
 
     const body = await request.json()
