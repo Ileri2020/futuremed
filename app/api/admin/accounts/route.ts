@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server"
+import bcrypt from "bcryptjs"
 import { auth } from "@/auth"
 import { appSlug } from "@/data/env"
 import { prisma } from "@/lib/prisma"
 import { STAFF_PERMISSION_KEYS } from "@/lib/staff-permissions"
+import { normalizeAccountEmail, normalizeAccountPhone } from "@/lib/account-identity"
 
 const isValidRole = (role: unknown): role is "customer" | "wholesaler" | "staff" | "admin" =>
   typeof role === "string" && ["customer", "wholesaler", "staff", "admin"].includes(role)
@@ -10,6 +12,91 @@ const isValidRole = (role: unknown): role is "customer" | "wholesaler" | "staff"
 async function requireAdmin() {
   const session = await auth()
   return session?.user?.role === "admin" && session.user.id ? session : null
+}
+
+export async function POST(request: Request) {
+  if (!(await requireAdmin())) return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+
+  let payload: unknown
+  try {
+    payload = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 })
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return NextResponse.json({ error: "Request body must be an object." }, { status: 400 })
+  }
+  const body = payload as Record<string, unknown>
+
+  try {
+    const name = typeof body.name === "string" ? body.name.replace(/\s+/g, " ").trim() : ""
+    const rawEmail = typeof body.email === "string" ? body.email.trim() : ""
+    const rawPhone = typeof body.phone === "string" ? body.phone.trim() : ""
+    const email = rawEmail ? normalizeAccountEmail(rawEmail) : null
+    const phone = rawPhone ? normalizeAccountPhone(rawPhone) : null
+    const password = typeof body.password === "string" ? body.password : ""
+    const role = body.role
+    const permissions = body.staffPermissions
+
+    if (name.length < 2 || name.length > 120) {
+      return NextResponse.json({ error: "Enter a name between 2 and 120 characters." }, { status: 400 })
+    }
+    if (!email && !phone) {
+      return NextResponse.json({ error: "Provide an email address or phone number." }, { status: 400 })
+    }
+    if ((rawEmail && !email) || (rawPhone && !phone)) {
+      return NextResponse.json({ error: "Enter a valid email address and phone number." }, { status: 400 })
+    }
+    if (password.length < 8 || password.length > 128) {
+      return NextResponse.json({ error: "Password must be between 8 and 128 characters." }, { status: 400 })
+    }
+    if (!isValidRole(role)) {
+      return NextResponse.json({ error: "Choose a valid account role." }, { status: 400 })
+    }
+    if (permissions !== undefined && (!Array.isArray(permissions) || permissions.some((permission) =>
+      typeof permission !== "string" || !STAFF_PERMISSION_KEYS.includes(permission as typeof STAFF_PERMISSION_KEYS[number])
+    ))) {
+      return NextResponse.json({ error: "Invalid staff permissions." }, { status: 400 })
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: { OR: [...(email ? [{ email }] : []), ...(phone ? [{ phone }] : [])] },
+      select: { id: true },
+    })
+    if (existing) {
+      return NextResponse.json({ error: "An account with this email or phone number already exists." }, { status: 409 })
+    }
+
+    const account = await prisma.user.create({
+      data: {
+        name,
+        email,
+        phone,
+        contact: phone ?? undefined,
+        password: await bcrypt.hash(password, 12),
+        role,
+        staffPermissions: role === "staff" && Array.isArray(permissions) ? [...new Set(permissions)] : [],
+        verificationStatus: "verified",
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        avatarUrl: true,
+        role: true,
+        staffPermissions: true,
+        createdAt: true,
+      },
+    })
+    return NextResponse.json(account, { status: 201 })
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "An account with this email or phone number already exists." }, { status: 409 })
+    }
+    console.error("Unable to create account", error)
+    return NextResponse.json({ error: "Unable to create account." }, { status: 500 })
+  }
 }
 
 export async function GET() {
@@ -46,11 +133,15 @@ export async function PATCH(request: Request) {
     const id = typeof body.id === "string" ? body.id : ""
     const role = body.role
     const permissions = body.staffPermissions
+    const verificationStatus = body.verificationStatus
     if (!id || !isValidRole(role)) return NextResponse.json({ error: "A valid account and role are required" }, { status: 400 })
     if (permissions !== undefined && (!Array.isArray(permissions) || permissions.some((permission) =>
       typeof permission !== "string" || !STAFF_PERMISSION_KEYS.includes(permission as typeof STAFF_PERMISSION_KEYS[number])
     ))) {
       return NextResponse.json({ error: "Invalid staff permissions" }, { status: 400 })
+    }
+    if (verificationStatus !== undefined && !["unverified", "pending", "verified", "rejected"].includes(verificationStatus)) {
+      return NextResponse.json({ error: "Invalid verification status" }, { status: 400 })
     }
 
     const current = await prisma.user.findUnique({ where: { id }, select: { id: true, role: true } })
@@ -68,6 +159,7 @@ export async function PATCH(request: Request) {
       data: {
         role,
         staffPermissions: role === "staff" && Array.isArray(permissions) ? [...new Set(permissions)] : [],
+        ...(verificationStatus !== undefined ? { verificationStatus } : {}),
       },
       select: { id: true, name: true, email: true, phone: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
     })

@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Loader2, Trash2, Users } from "lucide-react"
+import { Loader2, Plus, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { STAFF_PERMISSION_KEYS, type StaffPermission } from "@/lib/staff-permissions"
 
@@ -35,6 +35,14 @@ const universalPermissions = [
   { key: "stockCount", label: "Stock count" },
 ] as const
 
+const emptyDraft = {
+  name: "",
+  email: "",
+  phone: "",
+  password: "",
+  role: "staff",
+}
+
 export function AdminAccountsTable() {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [loading, setLoading] = useState(true)
@@ -46,6 +54,10 @@ export function AdminAccountsTable() {
   const [roleFilter, setRoleFilter] = useState("all")
   const [createdFrom, setCreatedFrom] = useState("")
   const [createdTo, setCreatedTo] = useState("")
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [draft, setDraft] = useState(emptyDraft)
+  const [createPermissions, setCreatePermissions] = useState<StaffPermission[]>([])
 
   const loadAccounts = useCallback(async () => {
     setLoading(true)
@@ -120,6 +132,42 @@ export function AdminAccountsTable() {
       : current.filter((value) => value !== permission))
   }
 
+  const toggleCreatePermission = (permission: StaffPermission, checked: boolean) => {
+    setCreatePermissions((current) => checked
+      ? [...new Set([...current, permission])]
+      : current.filter((value) => value !== permission))
+  }
+
+  const createAccount = async () => {
+    if (draft.name.trim().length < 2 || (!draft.email.trim() && !draft.phone.trim()) || draft.password.length < 8) {
+      toast.error("Enter a name, an email or phone number, and a password of at least 8 characters.")
+      return
+    }
+
+    setCreating(true)
+    try {
+      const response = await fetch("/api/admin/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...draft,
+          staffPermissions: draft.role === "staff" ? createPermissions : [],
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to create account")
+      setAccounts((current) => [result, ...current])
+      setCreateOpen(false)
+      setDraft(emptyDraft)
+      setCreatePermissions([])
+      toast.success(`${result.role} account created`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to create account")
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const filteredAccounts = useMemo(() => accounts.filter((account) => {
     const nameMatches = (account.name || "").toLowerCase().includes(nameFilter.trim().toLowerCase())
     const accountRole = account.role === "professional" ? "customer" : account.role
@@ -138,12 +186,18 @@ export function AdminAccountsTable() {
 
   return (
     <section className="mt-8 rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 p-6 text-card-foreground shadow-md shadow-accent/35">
-      <div className="mb-5 flex items-center gap-3">
-        <Users className="h-6 w-6 text-primary" />
-        <div>
-          <h3 className="text-2xl font-black tracking-tight">Accounts</h3>
-          <p className="text-sm text-muted-foreground">Manage account roles and staff permissions</p>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Users className="h-6 w-6 text-primary" />
+          <div>
+            <h3 className="text-2xl font-black tracking-tight">Accounts</h3>
+            <p className="text-sm text-muted-foreground">Manage accounts, credentials, roles, and staff permissions</p>
+          </div>
         </div>
+        <Button type="button" className="shrink-0 gap-2" onClick={() => { setDraft(emptyDraft); setCreatePermissions([]); setCreateOpen(true) }}>
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">Create account</span>
+        </Button>
       </div>
 
       <div className="mb-4 grid gap-3 rounded-xl border border-accent/20 bg-background/50 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(180px,1fr)_160px_170px_170px_auto]">
@@ -191,7 +245,12 @@ export function AdminAccountsTable() {
                     <span className="font-medium">{account.name || "—"}</span>
                   </div>
                 </td>
-                <td className="p-3">{account.email || account.phone || "—"}</td>
+                <td className="p-3">
+                  <div className="flex flex-col">
+                    <span>{account.email || "—"}</span>
+                    {account.phone && <span className="text-xs text-muted-foreground">{account.phone}</span>}
+                  </div>
+                </td>
                 <td className="p-3">
                   <Button variant="ghost" className="h-auto p-0" onClick={() => openRoleDialog(account)} aria-label={`Change role for ${account.name || account.email || account.phone || "account"}`}>
                     <Badge variant={account.role === "admin" ? "destructive" : account.role === "staff" ? "default" : "secondary"} className="capitalize">
@@ -212,6 +271,53 @@ export function AdminAccountsTable() {
           </tbody>
         </table>
       </div>
+
+      <Dialog open={createOpen} onOpenChange={(open) => { if (!creating) setCreateOpen(open) }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Create account</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input autoComplete="name" placeholder="Full name" value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
+            <Input autoComplete="email" placeholder="Email address (optional)" type="email" value={draft.email} onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))} />
+            <Input autoComplete="tel" placeholder="Phone number (optional)" type="tel" value={draft.phone} onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))} />
+            <Input autoComplete="new-password" placeholder="Set password (at least 8 characters)" type="password" value={draft.password} onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))} />
+            <select aria-label="New account role" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={draft.role} onChange={(event) => setDraft((current) => ({ ...current, role: event.target.value }))}>
+              <option value="customer">Customer</option>
+              <option value="wholesaler">Wholesaler</option>
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+            {draft.role === "staff" && (
+              <div className="space-y-3 rounded-xl border p-4">
+                <div>
+                  <p className="font-semibold">Staff permissions</p>
+                  <p className="text-xs text-muted-foreground">Sales entry and stock counts are available to all staff.</p>
+                </div>
+                {universalPermissions.map(({ key, label }) => (
+                  <label key={key} className="flex items-center gap-3 text-sm text-muted-foreground">
+                    <Checkbox checked disabled aria-label={`${label} available to all staff`} />
+                    <span>{label} <span className="text-xs">(all staff)</span></span>
+                  </label>
+                ))}
+                {STAFF_PERMISSION_KEYS.map((permission) => (
+                  <label key={permission} className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox checked={createPermissions.includes(permission)} onCheckedChange={(checked) => toggleCreatePermission(permission, checked === true)} />
+                    <span>{permissionLabels[permission]}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={creating} onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="button" disabled={creating} onClick={() => void createAccount()}>
+              {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Create account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open && !saving) setSelected(null) }}>
         <DialogContent className="sm:max-w-lg">
