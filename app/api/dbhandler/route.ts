@@ -8,6 +8,7 @@ import cloudinary from "cloudinary";
 import { auth } from "@/auth";
 import { appLogoUrl } from "@/data/env";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
+import { normalizeAccountEmail, normalizeAccountPhone } from "@/lib/account-identity";
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -85,6 +86,26 @@ const modelMap: Record<string, any> = {
 function parseId(id: string | null, model: string) {
   if (!id) return null;
   return id;
+}
+
+function normalizeUserIdentity(payload: Record<string, any>): string | null {
+  const rawEmail = typeof payload.email === "string" ? payload.email.trim() : "";
+  const rawPhone = typeof payload.phone === "string"
+    ? payload.phone.trim()
+    : typeof payload.contact === "string"
+      ? payload.contact.trim()
+      : "";
+  const email = rawEmail ? normalizeAccountEmail(rawEmail) : null;
+  const phone = rawPhone ? normalizeAccountPhone(rawPhone) : null;
+
+  if (rawEmail && !email) return "Enter a valid email address.";
+  if (rawPhone && !phone && !email) return "Enter a valid phone number.";
+  if (!email && !phone) return "An email address or phone number is required.";
+
+  payload.email = email;
+  payload.phone = phone;
+  if (phone && typeof payload.contact === "string") payload.contact = phone;
+  return null;
 }
 
 function parseHealthPackInput(payload: Record<string, unknown>) {
@@ -402,6 +423,7 @@ export async function GET(req: NextRequest) {
         id: true,
         name: true,
         email: true,
+        phone: true,
         contact: true,
         role: true,
         verificationStatus: true,
@@ -422,7 +444,7 @@ export async function GET(req: NextRequest) {
         }
         const user = await prisma.user.findUnique({ where: { id }, select });
         if (!user) return NextResponse.json({ error: "Document not found" }, { status: 404 });
-        return NextResponse.json(user);
+        return NextResponse.json({ ...user, email: user.email ?? "", phone: user.phone ?? "" });
       }
       if (!sessionUser?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       const users = await prisma.user.findMany({
@@ -432,7 +454,11 @@ export async function GET(req: NextRequest) {
         skip: offset,
         orderBy: { createdAt: "desc" },
       });
-      return NextResponse.json(users);
+      return NextResponse.json(users.map((user) => ({
+        ...user,
+        email: user.email ?? "",
+        phone: user.phone ?? "",
+      })));
     }
 
     if (model === "message" && !id) {
@@ -932,6 +958,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (model === "user") {
+    const identityError = normalizeUserIdentity(body);
+    if (identityError) return NextResponse.json({ error: identityError }, { status: 400 });
     if (body.role === "professional") {
       return NextResponse.json({ error: "The professional account role is no longer supported." }, { status: 400 });
     }
@@ -1329,6 +1357,10 @@ export async function PUT(req: NextRequest) {
   if (!id) return NextResponse.json({ error: "Missing ID" }, { status: 400 });
 
   const { id: _, ...updatedData } = body;
+  if (model === "user") {
+    const identityError = normalizeUserIdentity(updatedData);
+    if (identityError) return NextResponse.json({ error: identityError }, { status: 400 });
+  }
   const sessionUser = session?.user as { id?: string; role?: string; name?: string | null; email?: string | null } | undefined;
   const isStaff = role === "admin" || role === "staff";
   if (model === "cart" && isStaff && (updatedData.status !== undefined || updatedData.staffName !== undefined)) {

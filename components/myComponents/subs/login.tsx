@@ -28,7 +28,7 @@ import { toast } from "sonner"
 export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => {
   const { setUser } = useAppContext();
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
 
@@ -88,10 +88,14 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
   const handleSendVerificationCode = async () => {
     setErrorMessage('');
     setSuccessMessage('');
+    if (!formData.identifier.includes("@")) {
+      setErrorMessage("Email verification is only available for accounts with an email address.");
+      return;
+    }
     setIsLoading(true);
 
     try {
-      await axios.post('/api/auth/send-verification-code', { email: formData.email });
+      await axios.post('/api/auth/send-verification-code', { email: formData.identifier });
       setSuccessMessage('Verification code sent to your email!');
       setVerificationStep('setPassword');
     } catch (error: any) {
@@ -120,7 +124,7 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
 
     try {
       const res = await axios.post('/api/auth/verify-code-set-password', {
-        email: formData.email,
+        email: formData.identifier,
         code: verificationCode,
         password: newPassword,
       });
@@ -138,7 +142,7 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
   };
 
   const resetForm = () => {
-    setFormData({ email: '', password: '' });
+    setFormData({ identifier: '', password: '' });
     setVerificationCode('');
     setNewPassword('');
     setConfirmPassword('');
@@ -179,15 +183,16 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
       {verificationStep === 'login' && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6 bg-secondary rounded-xl w-full">
           <div className="space-y-2">
-            <Label htmlFor="email" className="font-bold">Email</Label>
+            <Label htmlFor="identifier" className="font-bold">Email or phone</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                id="email"
-                type="email"
-                placeholder="Email address"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                id="identifier"
+                type="text"
+                autoComplete="username"
+                placeholder="Email address or phone number"
+                value={formData.identifier}
+                onChange={(e) => setFormData({ ...formData, identifier: e.target.value })}
                 className="pl-10"
                 required
               />
@@ -234,7 +239,7 @@ export const LoginForm = ({ onSignupClick }: { onSignupClick?: () => void }) => 
             <p className="text-sm text-muted-foreground">
               Your account was created using Google. To login with email and password, please verify your email first.
             </p>
-            <p className="text-sm font-semibold">Email: {formData.email}</p>
+            <p className="text-sm font-semibold">Email: {formData.identifier}</p>
           </div>
 
           <DrawerFooter className="flex flex-row w-full gap-2 mt-4 px-0">

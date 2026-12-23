@@ -22,12 +22,13 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
+        phone: true,
         avatarUrl: true,
         role: true,
         staffPermissions: true,
         createdAt: true,
       },
-      orderBy: [{ name: "asc" }, { email: "asc" }],
+      orderBy: [{ name: "asc" }],
     })
     return NextResponse.json(accounts)
   } catch (error) {
@@ -68,7 +69,7 @@ export async function PATCH(request: Request) {
         role,
         staffPermissions: role === "staff" && Array.isArray(permissions) ? [...new Set(permissions)] : [],
       },
-      select: { id: true, name: true, email: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, avatarUrl: true, role: true, staffPermissions: true, createdAt: true },
     })
     return NextResponse.json(account)
   } catch (error) {

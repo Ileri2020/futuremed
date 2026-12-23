@@ -38,7 +38,6 @@ export function Footer({ className }: { className?: string }) {
   ];
   
   const pageLinks = [
-    { href: "/home", label: "Home" },
     { href: "/about", label: "About Us" },
     { href: "/store", label: "Store" },
     { href: "/account", label: "User Account" },

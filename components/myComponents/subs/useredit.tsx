@@ -61,7 +61,7 @@ const EditUser = () => {
       setFormData({
         email: user.email || "",
         name: user.name || "",
-        contact: user.contact || "",
+        contact: user.contact || user.phone || "",
         avatarUrl: user.avatarUrl || user.image || "",
         facilityName: user.facilityName || "",
         facilityAddress: user.facilityAddress || "",
@@ -86,6 +86,7 @@ const EditUser = () => {
       // Update user profile
       const userRes = await axios.put(`/api/dbhandler?model=user&id=${editId}`, {
         ...formData,
+        phone: formData.contact,
         id: editId,
       });
 

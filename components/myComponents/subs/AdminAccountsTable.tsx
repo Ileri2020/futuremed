@@ -14,7 +14,8 @@ import { STAFF_PERMISSION_KEYS, type StaffPermission } from "@/lib/staff-permiss
 type Account = {
   id: string
   name: string | null
-  email: string
+  email: string | null
+  phone: string | null
   avatarUrl: string | null
   role: string
   staffPermissions: string[]
@@ -95,7 +96,7 @@ export function AdminAccountsTable() {
 
   const deleteAccount = async (account: Account) => {
     const confirmed = window.confirm(
-      `Delete ${account.name || account.email}'s account? Their profile and personal account data will be removed. Existing sales orders will be retained without identifying customer details.`
+      `Delete ${account.name || account.email || account.phone || "this account"}? Their profile and personal account data will be removed. Existing sales orders will be retained without identifying customer details.`
     )
     if (!confirmed) return
     try {
@@ -170,7 +171,7 @@ export function AdminAccountsTable() {
           <thead>
             <tr className="border-b text-left text-muted-foreground">
               <th className="p-3 font-semibold">Account</th>
-              <th className="p-3 font-semibold">Email</th>
+              <th className="p-3 font-semibold">Email / phone</th>
               <th className="p-3 font-semibold">Role</th>
               <th className="p-3 font-semibold">Created</th>
               <th className="p-3 text-right font-semibold">Actions</th>
@@ -185,14 +186,14 @@ export function AdminAccountsTable() {
                   <div className="flex items-center gap-3">
                     <Avatar className="h-9 w-9">
                       <AvatarImage src={account.avatarUrl || undefined} alt="" />
-                      <AvatarFallback>{(account.name || account.email || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback>{(account.name || account.email || account.phone || "?").slice(0, 1).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <span className="font-medium">{account.name || "—"}</span>
                   </div>
                 </td>
-                <td className="p-3">{account.email}</td>
+                <td className="p-3">{account.email || account.phone || "—"}</td>
                 <td className="p-3">
-                  <Button variant="ghost" className="h-auto p-0" onClick={() => openRoleDialog(account)} aria-label={`Change role for ${account.name || account.email}`}>
+                  <Button variant="ghost" className="h-auto p-0" onClick={() => openRoleDialog(account)} aria-label={`Change role for ${account.name || account.email || account.phone || "account"}`}>
                     <Badge variant={account.role === "admin" ? "destructive" : account.role === "staff" ? "default" : "secondary"} className="capitalize">
                       {account.role === "professional" ? "customer" : account.role || "customer"}
                     </Badge>
@@ -200,7 +201,7 @@ export function AdminAccountsTable() {
                 </td>
                 <td className="p-3 text-muted-foreground">{new Date(account.createdAt).toLocaleDateString()}</td>
                 <td className="p-3 text-right">
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => void deleteAccount(account)} aria-label={`Delete ${account.name || account.email}`}>
+                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => void deleteAccount(account)} aria-label={`Delete ${account.name || account.email || account.phone || "account"}`}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </td>
@@ -219,7 +220,7 @@ export function AdminAccountsTable() {
           </DialogHeader>
           {selected && (
             <div className="space-y-5">
-              <p className="text-sm text-muted-foreground">{selected.name || "—"} · {selected.email}</p>
+              <p className="text-sm text-muted-foreground">{selected.name || "—"} · {selected.email || selected.phone || "No contact"}</p>
               <label className="block space-y-2 text-sm font-medium">
                 <span>Role</span>
                 <select className="w-full rounded-md border bg-background p-2" value={role} onChange={(event) => setRole(event.target.value)}>

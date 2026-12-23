@@ -30,6 +30,7 @@ interface SignupProps {
 export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
   const [formData, setFormData] = useState({
     email: '',
+    phone: '',
     password: '',
     name: '',
     avatarUrl: '',
@@ -41,6 +42,7 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
   const resetForm = () => {
     setFormData({
       email: '',
+      phone: '',
       password: '',
       name: '',
       avatarUrl: '',
@@ -51,6 +53,10 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
 
   const handleSubmit = async (e: any) => {
     e.preventDefault();
+    if (!formData.email.trim() && !formData.phone.trim()) {
+      toast.error("Enter an email address or phone number.");
+      return;
+    }
     setIsSubmitting(true);
     try {
       if (editId) {
@@ -90,11 +96,16 @@ export const SignupForm = ({ onLoginClick }: { onLoginClick?: () => void }) => {
           required
         />
         <Input
-          type="email"
-          placeholder="Email address"
+          type="text"
+          placeholder="Email address (optional)"
           value={formData.email}
           onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          required
+        />
+        <Input
+          type="tel"
+          placeholder="Phone number (optional)"
+          value={formData.phone}
+          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
         />
         <Input
           type="password"

@@ -8,6 +8,7 @@ declare module "next-auth" {
     user: {
       id?: string
       role?: string
+      phone?: string
       avatarUrl?: string
       professionalType?: string
       verificationStatus?: string
@@ -28,6 +29,7 @@ declare module "next-auth" {
   interface User {
     id?: string
     role?: string
+    phone?: string
     avatarUrl?: string
     professionalType?: string
     verificationStatus?: string
@@ -51,6 +53,7 @@ declare module "next-auth/jwt" {
     /** OpenID ID Token */
     id?: string
     role?: string
+    phone?: string
     avatarUrl?: string
     professionalType?: string
     verificationStatus?: string

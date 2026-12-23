@@ -35,8 +35,8 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    if (!cart || !cart.user?.email || cart.user.role === "deleted") {
-      return NextResponse.json({ error: "Cart or user email not found" }, { status: 404 });
+    if (!cart || cart.user.role === "deleted") {
+      return NextResponse.json({ error: "Cart or user not found" }, { status: 404 });
     }
 
     const customerMessage = `Order #${cart.id.slice(-8).toUpperCase()}: ${message}`;
@@ -47,6 +47,14 @@ export async function POST(req: NextRequest) {
         receiverId: cart.userId,
       },
     });
+
+    if (!cart.user.email) {
+      return NextResponse.json({
+        success: true,
+        emailSent: false,
+        message: "Message sent to the customer page; this account has no email address.",
+      });
+    }
 
     const emailProducts = cart.products.filter((item) =>
       !item.isSpecial &&

@@ -13,7 +13,8 @@ datasource db {
 model User {
   id                        String                     @id @default(auto()) @map("_id") @db.ObjectId
   name                      String?
-  email                     String                     @unique
+  email                     String?                    @unique
+  phone                     String?                    @unique
   password                  String? // Optional — OAuth users (Google, etc.) have no password
   providerid                String?
   role                      String                     @default("customer") // customer, wholesaler, admin, staff; legacy professional accounts are treated as customers

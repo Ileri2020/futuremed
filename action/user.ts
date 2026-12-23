@@ -12,14 +12,14 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 const login = async (formData: FormData) => {
-  const email = formData.get("email") as string;
+  const identifier = (formData.get("identifier") || formData.get("email")) as string;
   const password = formData.get("password") as string;
 
   try {
     await signIn("credentials", {
       redirect: false,
       callbackUrl: "/",
-      email,
+      identifier,
       password,
     });
   } catch (error) {

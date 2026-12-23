@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt, { compare } from "bcryptjs";
 import { PrismaClient } from '@prisma/client';
+import { normalizeAccountIdentifier } from "@/lib/account-identity";
 
 const prisma = new PrismaClient();
 
@@ -18,25 +19,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "email" },
+        identifier: { label: "Email or phone", type: "text" },
         password: { label: "Password", type: "password" },
       },
 
       authorize: async (credentials) => {
-        const email = credentials.email as string;
+        const identifier = typeof credentials.identifier === "string" ? credentials.identifier : "";
         const password = credentials.password as string;
+        const identity = normalizeAccountIdentifier(identifier);
 
-        if (!email || !password) {
-          throw new CredentialsSignin("Please provide both email & password");
+        if (!identity || !password) {
+          throw new CredentialsSignin("Please provide a valid email or phone number and password");
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email },
+        const user = await prisma.user.findFirst({
+          where: identity.email ? { email: identity.email } : { phone: identity.phone },
           include: { addresses: true },
         });
 
         if (!user) {
-          throw new Error("Invalid email or password");
+          throw new Error("Invalid email or phone number or password");
         }
 
         if (!user.password) {
@@ -52,7 +54,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const userData = {
           id: user.id,
           name: user.name,
-          email: user.email,
+          email: user.email ?? "",
+          phone: user.phone,
           contact: user.contact,
           role: user.role,
           avatarUrl: user.avatarUrl || undefined,
@@ -76,6 +79,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       if (token?.role) {
         session.user.role = token.role as string;
+      }
+      if (token?.phone) {
+        session.user.phone = token.phone as string;
       }
       if (token?.avatarUrl) {
         session.user.avatarUrl = token.avatarUrl as string;
@@ -118,6 +124,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (dbUser) {
             token.id = dbUser.id;
             token.role = dbUser.role ?? "customer";
+            token.phone = dbUser.phone ?? undefined;
             token.avatarUrl = dbUser.avatarUrl;
             token.professionalType = dbUser.professionalType ?? undefined;
             token.verificationStatus = dbUser.verificationStatus;
@@ -142,6 +149,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const u = user as any;
         token.id = u.id;
         token.role = u.role;
+        token.phone = u.phone;
         token.avatarUrl = u.avatarUrl;
         token.professionalType = u.professionalType;
         token.verificationStatus = u.verificationStatus;
