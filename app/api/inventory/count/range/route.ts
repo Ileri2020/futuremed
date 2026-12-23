@@ -25,6 +25,7 @@ export async function GET(req: Request) {
         select: {
           id: true,
           date: true,
+          note: true,
           shelfName: true,
           normalized: true,
           normalizedAt: true,

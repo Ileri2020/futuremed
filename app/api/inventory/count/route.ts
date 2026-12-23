@@ -40,7 +40,9 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       products: filteredProducts.map((product) => ({
+        productId: product.productId,
         productName: product.productName,
+        productKey: product.productKey,
         availablePieces: product.expectedPcs,
         shortestExpiry: product.expiry,
         shelfId: null,
@@ -141,6 +143,61 @@ export async function POST(req: Request) {
     if (!Array.isArray(lines) || lines.length === 0) {
       return NextResponse.json({ error: "No count lines provided" }, { status: 400 })
     }
+    if (body.individualTable === true) {
+      const tableName = String(body.tableName || "").trim()
+      const dateText = String(date || new Date().toISOString().slice(0, 10)).slice(0, 10)
+      if (!tableName) return NextResponse.json({ error: "A count table name is required" }, { status: 400 })
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return NextResponse.json({ error: "Invalid count date" }, { status: 400 })
+      const countDate = new Date(`${dateText}T00:00:00.000Z`)
+      if (Number.isNaN(countDate.getTime()) || countDate.toISOString().slice(0, 10) !== dateText) {
+        return NextResponse.json({ error: "Invalid count date" }, { status: 400 })
+      }
+      const asOfDate = new Date(countDate.getTime() - 1)
+      const products = await getCountProducts(asOfDate)
+      const productsByKey = new Map(products.map((product) => [product.productKey, product]))
+      const seenProducts = new Set<string>()
+      const countLines = []
+      for (const [index, line] of lines.entries()) {
+        const productName = String(line.productName || "").replace(/\s+/g, " ").trim()
+        const key = productName.toLowerCase()
+        const product = productsByKey.get(key)
+        if (!product) {
+          return NextResponse.json({ error: `Product "${productName}" is not available in the stock-count catalog` }, { status: 400 })
+        }
+        if (seenProducts.has(key)) return NextResponse.json({ error: `Product "${productName}" is listed more than once` }, { status: 400 })
+        seenProducts.add(key)
+        const countedPcs = line.countedPcs == null || line.countedPcs === "" ? null : Number(line.countedPcs)
+        if (countedPcs !== null && (!Number.isSafeInteger(countedPcs) || countedPcs < 0)) {
+          return NextResponse.json({ error: `Count for "${productName}" must be a non-negative whole number` }, { status: 400 })
+        }
+        countLines.push({
+          productId: product.productId,
+          productName: product.productName,
+          shelfName: product.shelfName || undefined,
+          countOrder: index + 1,
+          expectedPcs: Math.round(product.expectedPcs),
+          countedPcs,
+          countedPacks: null,
+          differencePcs: countedPcs == null ? null : countedPcs - Math.round(product.expectedPcs),
+          expiry: product.expiry,
+          packsPerCarton: product.packsPerCarton || undefined,
+          piecesPerPack: product.pcsCount || undefined,
+        })
+      }
+
+      const created = await prisma.stockCount.create({
+        data: {
+          date: countDate,
+          note: tableName,
+          createdById: session.user.id,
+          staffName: session.user.name || undefined,
+          lines: { create: countLines },
+        },
+        include: { lines: true, shelf: true },
+      })
+      return NextResponse.json(created)
+    }
+
     const result = await saveDailyStockCount({
       date: date ? String(date) : new Date().toISOString().slice(0, 10),
       shelfId: shelfId || undefined,
