@@ -44,7 +44,7 @@ export async function createStoreSaleCart({
   const names = Array.from(new Set(rowNames));
 
   const products = await prisma.product.findMany({
-    where: { OR: names.map((name) => ({ name: { equals: name, mode: "insensitive" as const } })) },
+    where: { name: { in: names } },
     select: { id: true, name: true },
   });
   const groupedProducts = new Map<string, typeof products>();
