@@ -12,7 +12,16 @@ import {
   Truck,
   ArrowRight,
 } from "lucide-react";
-import { companyName, name } from "@/data/env";
+import {
+  companyName,
+  name,
+  pharmacyAddress,
+  pharmacyDeliveryCoverage,
+  pharmacyMapUrl,
+  pharmacyOpeningHours,
+  pharmacyPhoneNumbers,
+  supportEmail,
+} from "@/data/env";
 
 const TRUST_STRIP_ITEMS = [
   {
@@ -127,9 +136,14 @@ export function HomeTrustAndInfoSection() {
                     Physical Pharmacy Address
                   </h3>
                 </div>
-                <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  22 Akinagbe, Alapere, Ketu, Lagos State, Nigeria
-                </p>
+                <a
+                  href={pharmacyMapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs leading-relaxed text-foreground/75 hover:text-primary sm:text-sm"
+                >
+                  {pharmacyAddress}
+                </a>
               </div>
 
               <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20">
@@ -139,11 +153,41 @@ export function HomeTrustAndInfoSection() {
                     Operating Hours
                   </h3>
                 </div>
-                <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  Online Storefront: Open 24/7 for browsing &amp; orders.
-                  <br />
-                  Pharmacy Support: Reach our team directly by phone or WhatsApp before in-person pickup.
-                </p>
+                <div className="space-y-1 text-xs leading-relaxed text-foreground/75 sm:text-sm">
+                  {pharmacyOpeningHours.map(({ days, hours }) => (
+                    <p key={days}>
+                      <span className="font-semibold">{days}:</span> {hours}
+                    </p>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20">
+                <div className="mb-2 flex items-center gap-2 text-primary">
+                  <Headset className="h-4 w-4 shrink-0" />
+                  <h3 className="text-sm font-bold text-foreground">Contact</h3>
+                </div>
+                <div className="space-y-1 text-xs leading-relaxed text-foreground/75 sm:text-sm">
+                  {pharmacyPhoneNumbers.map((phone) => (
+                    <p key={phone.tel}>
+                      <a href={`tel:${phone.tel}`} className="hover:text-primary">
+                        {phone.display}
+                      </a>
+                      {" · "}
+                      <a
+                        href={`https://wa.me/${phone.whatsapp}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-primary"
+                      >
+                        WhatsApp
+                      </a>
+                    </p>
+                  ))}
+                  <a href={`mailto:${supportEmail}`} className="break-all hover:text-primary">
+                    {supportEmail}
+                  </a>
+                </div>
               </div>
 
               <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20 sm:col-span-2">
@@ -154,7 +198,7 @@ export function HomeTrustAndInfoSection() {
                   </h3>
                 </div>
                 <p className="text-xs leading-relaxed text-foreground/75 sm:text-sm">
-                  Doorstep delivery across Lagos State (including Alapere, Ketu, Mainland &amp; Island routes) with scheduled dispatch nationwide across Nigeria.
+                  {pharmacyDeliveryCoverage}
                 </p>
               </div>
             </div>

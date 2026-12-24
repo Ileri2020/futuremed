@@ -43,6 +43,8 @@ export const pharmacyOpeningHours = [
   { days: "Monday to Saturday", hours: "8am to 10pm" },
   { days: "Sunday", hours: "2pm to 9pm" },
 ] as const
+export const pharmacyDeliveryCoverage =
+  "Doorstep delivery across Lagos State (including Alapere, Ketu, Mainland & Island routes) with scheduled dispatch nationwide across Nigeria."
 export const instagramUrl = "https://www.instagram.com/healthclique_specialties?utm_source=qr"
 export const socials = [
   { icon: "linkedin", path: "https://www.linkedin.com/in/ololade-adepoju-0501b9284" },
