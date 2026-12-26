@@ -12,6 +12,8 @@ export const runtime = "nodejs";
 const PAGE_SIZE_MAX = 30;
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 const DEFAULT_PRODUCT_LINK_SIMILARITY_THRESHOLD = 40;
+const isObjectId = (value: unknown): value is string =>
+  typeof value === "string" && OBJECT_ID_PATTERN.test(value);
 
 type ProductTransferOptions = {
   includeImages: boolean;
@@ -186,7 +188,13 @@ async function findLegacyProductMatches(
 
 async function requireAdmin() {
   const session = await auth();
-  return (session?.user as { role?: string } | undefined)?.role === "admin";
+  return (session?.user as { role?: string } | undefined)?.role?.trim().toLowerCase() === "admin";
+}
+
+async function requireStaff() {
+  const session = await auth();
+  const role = (session?.user as { role?: string } | undefined)?.role?.trim().toLowerCase();
+  return role === "admin" || role === "staff";
 }
 
 async function ensureCategory(name: string, details?: { description?: string | null; image?: string | null }) {
@@ -303,6 +311,54 @@ async function getSectionData(searchParams: URLSearchParams) {
       }),
     ]);
     return { categories, legacyCategories };
+  }
+
+  if (section === "legacy-image-search") {
+    if (query.length < 2) {
+      throw new Error("Enter at least two letters to search the old database.");
+    }
+    const sourceDb = getLegacyPrisma();
+    const { page, limit, skip } = getPagination(searchParams);
+    const [products, total] = await Promise.all([
+      sourceDb.product.findMany({
+        where: {
+          name: { contains: query, mode: "insensitive" },
+          images: { isEmpty: false },
+        },
+        orderBy: { name: "asc" },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          name: true,
+          images: true,
+          description: true,
+          price: true,
+          barcode: true,
+          minimumQuantity: true,
+          inventorySize: true,
+          scarce: true,
+          for: true,
+          regulatoryClassification: true,
+          requiresPrescription: true,
+          weight: true,
+          numberPcs: true,
+          form: true,
+        },
+      }),
+      sourceDb.product.count({
+        where: {
+          name: { contains: query, mode: "insensitive" },
+          images: { isEmpty: false },
+        },
+      }),
+    ]);
+    return {
+      products: products.filter((product) => product.images.some((image) => image.trim().length > 0)),
+      total,
+      page,
+      limit,
+    };
   }
 
   if (section === "linkage") {
@@ -1143,7 +1199,14 @@ async function importShopkiteSalesCsv(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  if (!(await requireAdmin())) {
+  const section = req.nextUrl.searchParams.get("section");
+  if (section === "legacy-image-search" && (req.nextUrl.searchParams.get("q")?.trim().length ?? 0) < 2) {
+    return NextResponse.json({ error: "Enter at least two letters to search the old database." }, { status: 400 });
+  }
+  const isAuthorized = section === "legacy-image-search"
+    ? await requireStaff()
+    : await requireAdmin();
+  if (!isAuthorized) {
     return NextResponse.json({ error: "Unauthorized access." }, { status: 403 });
   }
 
@@ -1160,12 +1223,110 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await requireAdmin())) {
+  const section = req.nextUrl.searchParams.get("section");
+  const isAuthorized = section === "legacy-image"
+    ? await requireStaff()
+    : await requireAdmin();
+  if (!isAuthorized) {
     return NextResponse.json({ error: "Unauthorized access." }, { status: 403 });
   }
 
   try {
-    const section = req.nextUrl.searchParams.get("section");
+    if (section === "legacy-image") {
+      const body = await req.json() as {
+        productId?: unknown;
+        sourceProductId?: unknown;
+        includeProperties?: unknown;
+      };
+      if (!isObjectId(body.productId) || !isObjectId(body.sourceProductId)) {
+        return NextResponse.json({ error: "A valid current and old product must be selected." }, { status: 400 });
+      }
+      const productId = body.productId;
+      const sourceProductId = body.sourceProductId;
+
+      const [target, source] = await Promise.all([
+        prisma.product.findUnique({
+          where: { id: productId },
+          select: { id: true, name: true, images: true },
+        }),
+        getLegacyPrisma().product.findUnique({
+          where: { id: sourceProductId },
+          select: {
+            name: true,
+            images: true,
+            description: true,
+            price: true,
+            barcode: true,
+            minimumQuantity: true,
+            inventorySize: true,
+            scarce: true,
+            for: true,
+            regulatoryClassification: true,
+            requiresPrescription: true,
+            weight: true,
+            numberPcs: true,
+            form: true,
+            brand: { select: { name: true } },
+            activeIngredients: { select: { name: true } },
+            healthConcerns: { select: { name: true } },
+          },
+        }),
+      ]);
+      if (!target) {
+        return NextResponse.json({ error: "The selected current product no longer exists." }, { status: 404 });
+      }
+      if (!source || !source.images.some((image) => image.trim().length > 0)) {
+        return NextResponse.json({ error: "The selected old product has no image to attach." }, { status: 404 });
+      }
+
+      const images = [...new Set([...target.images, ...source.images].map((image) => image.trim()).filter(Boolean))];
+      const data: Prisma.ProductUpdateInput = { images };
+      if (body.includeProperties === true) {
+        if (source.description?.trim()) data.description = source.description;
+        if (source.price >= 0) data.price = source.price;
+        if (source.barcode) data.barcode = source.barcode;
+        if (source.minimumQuantity != null) data.minimumQuantity = source.minimumQuantity;
+        if (source.inventorySize) data.inventorySize = source.inventorySize;
+        if (source.scarce != null) data.scarce = source.scarce;
+        if (source.for.length) data.for = source.for;
+        if (source.regulatoryClassification) data.regulatoryClassification = source.regulatoryClassification;
+        if (source.requiresPrescription != null) data.requiresPrescription = source.requiresPrescription;
+        if (source.weight) data.weight = source.weight;
+        if (source.numberPcs) data.numberPcs = source.numberPcs;
+        if (source.form) data.form = source.form;
+        if (source.brand?.name) {
+          data.brand = {
+            connectOrCreate: {
+              where: { name: source.brand.name },
+              create: { name: source.brand.name },
+            },
+          };
+        }
+        if (source.activeIngredients.length) {
+          data.activeIngredients = {
+            connectOrCreate: source.activeIngredients.map(({ name }) => ({
+              where: { name },
+              create: { name },
+            })),
+          };
+        }
+        if (source.healthConcerns.length) {
+          data.healthConcerns = {
+            connectOrCreate: source.healthConcerns.map(({ name }) => ({
+              where: { name },
+              create: { name },
+            })),
+          };
+        }
+      }
+
+      const product = await prisma.product.update({
+        where: { id: target.id },
+        data,
+        select: { id: true, name: true, images: true },
+      });
+      return NextResponse.json({ product });
+    }
     if (section === "shopkite") {
       return await importShopkiteCsv(req);
     }
