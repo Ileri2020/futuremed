@@ -3,6 +3,7 @@ import { MapProviderError, getOpenMapDeliveryQuote } from "@/lib/open-maps";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { prisma } from "@/lib/prisma";
 import { getProductPrice } from "@/lib/stock-pricing";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
     }
     const cart = await prisma.cart.findFirst({
       where: { id: body.cartId, userId },
-      include: { products: { include: { product: { include: { stock: true } } } } },
+      include: { products: { include: { product: { include: { stock: { where: APPROVED_STOCK_WHERE } } } } } },
     });
     if (!cart || !cart.products.length) {
       return NextResponse.json({ error: "The order could not be found." }, { status: 404 });

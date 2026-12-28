@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_INVENTORY_WHERE } from "@/lib/stock-approval"
 
 export const dynamic = "force-dynamic"
 
@@ -134,7 +135,7 @@ export async function GET(request: Request) {
         products: { select: { productId: true, quantity: true } },
       },
     }), prisma.inventory.findMany({
-      where: { type: "stock" },
+      where: { type: "stock", ...APPROVED_INVENTORY_WHERE },
       include: { stocks: { include: { product: { select: { id: true, name: true, price: true } } } } },
       orderBy: { date: "asc" },
     }), prisma.stock.findMany({

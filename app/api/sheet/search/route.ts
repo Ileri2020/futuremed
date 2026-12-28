@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 
 // Unified Model Map for the entire Sheet System
@@ -79,7 +80,7 @@ function getIncludesForModel(model: string) {
         category: { select: { id: true, name: true } },
         brand: { select: { id: true, name: true } },
         activeIngredients: { select: { id: true, name: true } },
-        stock: { select: { id: true, addedQuantity: true } },
+        stock: { where: APPROVED_STOCK_WHERE, select: { id: true, addedQuantity: true } },
         bulkPrices: { select: { id: true, name: true, price: true } },
       };
     case 'stock':

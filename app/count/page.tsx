@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/table"
 import { Check, Calendar as CalendarIcon, Loader2, Plus, Search, Layers, X, GitMerge } from "lucide-react"
 import { toast } from "sonner"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { CountStockIntake } from "@/components/inventory/CountStockIntake"
 
 const ADD_TO_SHELF_OPTION = "__add_to_shelf__"
 const ALL_PRODUCTS_OPTION = "__all_products__"
@@ -98,6 +100,8 @@ export default function StockCountPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get("edit")
+  const [countMode, setCountMode] = useState<"quick" | "multi">("quick")
+  const [stockSourceMode, setStockSourceMode] = useState(false)
   const [products, setProducts] = useState<ProductCountItem[]>([])
   const [shelves, setShelves] = useState<ShelfItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -142,6 +146,7 @@ export default function StockCountPage() {
   const tableTopRef = useRef<HTMLDivElement>(null)
   const nextCountOrderRef = useRef(0)
 
+  useEffect(() => { if (editId) setCountMode("multi") }, [editId])
   useEffect(() => { void loadCountData() }, [editId, countDate, selectedShelfFilter])
 
   const loadCountData = async () => {
@@ -422,7 +427,10 @@ export default function StockCountPage() {
     setSaving(true)
     setSaveState("saving")
     try {
-      const lines = products.filter((p) =>
+      const countScopeProducts = countMode === "quick"
+        ? products.filter((product) => countProductKey(product.productName) === countProductKey(searchTerm))
+        : products
+      const lines = countScopeProducts.filter((p) =>
         p.countedPcs !== "" && p.countedPcs !== undefined && p.countedPcs !== null
         || (p.expiryInput || "") !== (p.shortestExpiry ? p.shortestExpiry.split("T")[0] : "")
       ).map((p) => {
@@ -527,6 +535,11 @@ export default function StockCountPage() {
   const filteredProducts = useMemo(() => {
     let list = [...products]
 
+    if (countMode === "quick") {
+      const selectedName = countProductKey(searchTerm)
+      list = selectedName ? list.filter((product) => countProductKey(product.productName) === selectedName) : []
+    }
+
     const query = normalizeProductSearch(searchTerm)
     if (query) {
       list = list.filter((p) => normalizeProductSearch(p.productName).includes(query))
@@ -573,7 +586,7 @@ export default function StockCountPage() {
     })
 
     return list
-  }, [products, searchTerm, selectedShelfFilter, sortBy])
+  }, [products, searchTerm, selectedShelfFilter, sortBy, countMode])
 
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * productsPerPage
@@ -610,8 +623,26 @@ export default function StockCountPage() {
         </div>
       </div>
 
+      <Tabs value={countMode} onValueChange={(value) => {
+        setCountMode(value as "quick" | "multi")
+        setStockSourceMode(false)
+      }}>
+        <TabsList aria-label="Stock count mode" className="grid w-full max-w-sm grid-cols-2">
+          <TabsTrigger value="quick" disabled={Boolean(editId)}>Quick Count</TabsTrigger>
+          <TabsTrigger value="multi" disabled={Boolean(editId)}>Multi Count</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {countMode === "quick" && !editId ? (
+        <CountStockIntake
+          date={format(countDate, "yyyy-MM-dd")}
+          enabled={stockSourceMode}
+          onEnabledChange={setStockSourceMode}
+        />
+      ) : null}
+
       {/* Top Search & Filter Bar */}
-      <div className="grid gap-3 grid-cols-1 md:grid-cols-4 items-end rounded-lg border bg-card p-4">
+      {!stockSourceMode ? <div className="grid gap-3 grid-cols-1 md:grid-cols-4 items-end rounded-lg border bg-card p-4">
         <div className="relative md:col-span-2">
           <Label htmlFor="top-search" className="text-sm font-semibold">Search product</Label>
           <div className="relative mt-1">
@@ -667,7 +698,7 @@ export default function StockCountPage() {
             <option className="bg-background text-foreground" value="status">Difference status</option>
           </select>
         </div>
-      </div>
+      </div> : null}
 
       {/* Action & Date Controls */}
       <div className="sticky top-2 z-30 flex flex-col gap-3 rounded-lg border bg-card/95 p-4 shadow-md backdrop-blur">
@@ -705,7 +736,7 @@ export default function StockCountPage() {
       </div>
 
       {/* Main Table */}
-      {selectedShelfFilter ? (
+      {!stockSourceMode && selectedShelfFilter ? (
         <div ref={tableTopRef} className="w-full max-w-full overflow-x-auto touch-pan-x touch-pan-y scrollbar-thin [webkit-overflow-scrolling:touch] [overscroll-behavior-x:contain] rounded-lg border">
           <Table className="bg-foreground/10 min-w-[1100px]">
           <TableHeader>
@@ -736,7 +767,7 @@ export default function StockCountPage() {
             ) : filteredProducts.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={canMergeProducts ? (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 8 : 10) : (selectedShelfFilter === ADD_TO_SHELF_OPTION ? 7 : 9)} className="py-8 justify-center items-center text-center text-muted-foreground">
-                  No stock products found for audit.
+                  {countMode === "quick" ? "Search for a product and choose a suggestion to count it." : "No stock products found for audit."}
                 </TableCell>
               </TableRow>
             ) : (
@@ -870,7 +901,7 @@ export default function StockCountPage() {
         </div>
       ) : null}
 
-      <div className="fixed bottom-5 right-5 z-40 flex gap-2">
+      {!stockSourceMode ? <div className="fixed bottom-5 right-5 z-40 flex gap-2">
         {dailyCountSaved && !editingSavedCount ? (
           <Button type="button" onClick={() => { setEditingSavedCount(true); setSaveState("idle") }} className="h-12 gap-2 rounded-full px-6 shadow-xl">
             <Check className="h-4 w-4" />Edit count for this day
@@ -878,9 +909,9 @@ export default function StockCountPage() {
         ) : <Button type="button" onClick={() => void handleSaveStockCount()} disabled={saving || saveState === "saved"} className="h-12 gap-2 rounded-full px-6 shadow-xl">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{editingSavedCount ? "Save count edits" : "Save count"}
         </Button>}
-      </div>
+      </div> : null}
 
-      {selectedShelfFilter && !loading && paginatedProducts.length > 0 && totalPages > 1 ? (
+      {!stockSourceMode && selectedShelfFilter && !loading && paginatedProducts.length > 0 && totalPages > 1 ? (
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button variant="outline" onClick={() => { setCurrentPage((page) => Math.max(1, page - 1)); tableTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }) }} disabled={currentPage === 1}>Previous</Button>
           {pageNumbers.map((page) => (

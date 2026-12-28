@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 export async function PATCH(req: Request) {
   try {
@@ -28,7 +29,7 @@ export async function PATCH(req: Request) {
     }
 
     const latestStock = await prisma.stock.findFirst({
-      where: { productId: product.id },
+      where: { productId: product.id, ...APPROVED_STOCK_WHERE },
       orderBy: { createdAt: "desc" },
     })
 

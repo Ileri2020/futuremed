@@ -5,8 +5,12 @@ const optionalNumber = (value: unknown) =>
 
 const normalizeName = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase()
 
-export async function resolveStockProducts(names: string[]): Promise<Map<string, { id: string; name: string }>> {
+export async function resolveStockProducts(
+  names: string[],
+  createMissing = false,
+): Promise<Map<string, { id: string; name: string }>> {
   const normalizedNames = [...new Set(names.map(normalizeName).filter(Boolean))]
+  if (normalizedNames.length === 0) return new Map()
   const products = await prisma.product.findMany({
     where: { OR: normalizedNames.map((name) => ({ name: { equals: name, mode: "insensitive" as const } })) },
     select: { id: true, name: true },
@@ -17,7 +21,36 @@ export async function resolveStockProducts(names: string[]): Promise<Map<string,
   if (ambiguous.length) throw new Error(`Products have duplicate catalog names: ${ambiguous.join(", ")}`)
   const productByName = new Map<string, { id: string; name: string }>()
   products.forEach((product) => productByName.set(normalizeName(product.name), product))
-  const missing = normalizedNames.filter((name) => !productByName.has(name))
+  let missing = normalizedNames.filter((name) => !productByName.has(name))
+  if (createMissing && missing.length) {
+    const category = await prisma.category.upsert({
+      where: { name: "Uncategorized" },
+      create: { name: "Uncategorized" },
+      update: {},
+      select: { id: true },
+    })
+    const originalNameByKey = new Map(
+      names
+        .map((name) => [normalizeName(name), name.replace(/\s+/g, " ").trim()] as const)
+        .filter(([key]) => Boolean(key)),
+    )
+    for (const name of missing) {
+      const product = await prisma.product.create({
+        data: {
+          name: originalNameByKey.get(name) || name,
+          categoryId: category.id,
+          price: 0,
+          images: [],
+          activeIngredientIds: [],
+          healthConcernIds: [],
+          for: [],
+        },
+        select: { id: true, name: true },
+      })
+      productByName.set(name, product)
+    }
+    missing = normalizedNames.filter((name) => !productByName.has(name))
+  }
   if (missing.length) throw new Error(`Products not found in the shared catalog: ${missing.join(", ")}`)
   return productByName
 }

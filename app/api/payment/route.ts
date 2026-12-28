@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { notifyPaidPrescriptionOrder } from "@/lib/pharmacy-review";
 import { getOpenMapDeliveryQuote, MapProviderError } from "@/lib/open-maps";
 import { getProductPrice } from "@/lib/stock-pricing";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 
 function generateTxRef() {
@@ -293,7 +294,7 @@ export async function POST(req: NextRequest) {
     }
     const products = await prisma.product.findMany({
       where: { id: { in: regularItems.map((item: any) => item.productId).filter(Boolean) } },
-      include: { stock: true },
+      include: { stock: { where: APPROVED_STOCK_WHERE } },
     });
     const productsById = new Map<string, (typeof products)[number]>(
       products.map((product) => [product.id, product])

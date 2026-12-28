@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 export async function GET(request: Request) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     if (!product) return NextResponse.json({ stocks: [], sales: [] })
     const [stocks, sales] = await Promise.all([
       prisma.stock.findMany({
-        where: { productId: product.id },
+        where: { productId: product.id, ...APPROVED_STOCK_WHERE },
         orderBy: { createdAt: "desc" },
         include: { inventory: true, product: { select: { name: true } } },
       }),

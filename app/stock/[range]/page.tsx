@@ -8,11 +8,16 @@ import Link from "next/link"
 import { Trash2 } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
-type Stock = Record<string, string | number | boolean | null | undefined> & { date?: string; rangeFrom?: string; rangeTo?: string }
+type Stock = Record<string, string | number | boolean | null | undefined> & {
+  date?: string
+  rangeFrom?: string
+  rangeTo?: string
+  approvalStatus?: string
+}
 
 export default function StockHistoryPage({ params }: { params: Promise<{ range: string }> }) {
   const { data: session } = useSession()
-  const isAdmin = session?.user?.role === "admin"
+  const isAdmin = session?.user?.role?.toLowerCase() === "admin"
   const [stocks, setStocks] = useState<Stock[]>([])
   const [loading, setLoading] = useState(true)
   const token = use(params).range
@@ -41,6 +46,20 @@ export default function StockHistoryPage({ params }: { params: Promise<{ range: 
     setStocks((current) => current.filter((stock) => String(stock.id) !== id))
   }
 
+  const approvePurchase = async (id: string) => {
+    if (!isAdmin) return
+    try {
+      const response = await fetch(`/api/inventory/stock/${id}/approve`, { method: "POST" })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || "Unable to approve this stock purchase.")
+      setStocks((current) => current.map((stock) =>
+        String(stock.id) === id ? { ...stock, approvalStatus: "approved" } : stock,
+      ))
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Unable to approve this stock purchase.")
+    }
+  }
+
   const heading = token === "all"
     ? "All stock purchases"
     : from === to
@@ -55,10 +74,11 @@ export default function StockHistoryPage({ params }: { params: Promise<{ range: 
       </div>
       <div className="overflow-x-auto rounded-lg border">
         <Table>
-          <TableHeader><TableRow><TableHead><div className="flex items-center justify-center text-center">Date</div></TableHead><TableHead className="min-w-[200px]"><div className="flex items-center justify-center text-center">Company name</div></TableHead><TableHead className="min-w-[200px]"><div className="flex items-center justify-center text-center">Rep name</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Total</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Amount paid</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Balance</div></TableHead>{isAdmin ? <TableHead><div className="flex items-center justify-center text-center">Delete</div></TableHead> : null}</TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead><div className="flex items-center justify-center text-center">Date</div></TableHead><TableHead className="min-w-[200px]"><div className="flex items-center justify-center text-center">Company name</div></TableHead><TableHead className="min-w-[200px]"><div className="flex items-center justify-center text-center">Rep name</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Total</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Amount paid</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Balance</div></TableHead><TableHead><div className="flex items-center justify-center text-center">Approval</div></TableHead>{isAdmin ? <TableHead><div className="flex items-center justify-center text-center">Actions</div></TableHead> : null}</TableRow></TableHeader>
           <TableBody>
-            {loading ? <TableRow><TableCell colSpan={isAdmin ? 7 : 6}>Loading stocks...</TableCell></TableRow> : stocks.length === 0 ? <TableRow><TableCell colSpan={isAdmin ? 7 : 6}>No stock purchases found.</TableCell></TableRow> : stocks.map((stock, index) => {
+            {loading ? <TableRow><TableCell colSpan={isAdmin ? 8 : 7}>Loading stocks...</TableCell></TableRow> : stocks.length === 0 ? <TableRow><TableCell colSpan={isAdmin ? 8 : 7}>No stock purchases found.</TableCell></TableRow> : stocks.map((stock, index) => {
               const id = String(stock.id)
+              const isPending = stock.approvalStatus === "pending"
               return <TableRow key={`${id}-${index}`} className="hover:bg-muted/50">
                 <TableCell><Link className="block py-1" href={`/stock/purchase/${id}`}>{stock.date ? format(new Date(stock.date), "PPP") : "-"}</Link></TableCell>
                 <TableCell className="min-w-[200px]"><Link className="block py-1" href={`/stock/purchase/${id}`}>{stock.companyName || "-"}</Link></TableCell>
@@ -66,7 +86,8 @@ export default function StockHistoryPage({ params }: { params: Promise<{ range: 
                 <TableCell><Link className="block py-1" href={`/stock/purchase/${id}`}>₦{Number(stock.total || 0).toLocaleString()}</Link></TableCell>
                 <TableCell><Link className="block py-1" href={`/stock/purchase/${id}`}>₦{Number(stock.amountPaid || 0).toLocaleString()}</Link></TableCell>
                 <TableCell><Link className="block py-1" href={`/stock/purchase/${id}`}>{Number(stock.amountPaid || 0) >= Number(stock.total || 0) ? "✓" : `₦${Number(stock.balance || 0).toLocaleString()}`}</Link></TableCell>
-                {isAdmin ? <TableCell><button type="button" title="Delete stock purchase" className="rounded p-2 text-destructive hover:bg-destructive/10" onClick={() => deletePurchase(id)}><Trash2 className="h-4 w-4" /></button></TableCell> : null}
+                <TableCell><span className={isPending ? "rounded-full bg-amber-500/15 px-2 py-1 text-xs font-medium text-amber-700" : "rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-700"}>{isPending ? "Pending" : "Approved"}</span></TableCell>
+                {isAdmin ? <TableCell><div className="flex items-center justify-center gap-2">{isPending ? <Button type="button" variant="outline" size="sm" onClick={() => void approvePurchase(id)}>Approve</Button> : null}<button type="button" title="Delete stock purchase" className="rounded p-2 text-destructive hover:bg-destructive/10" onClick={() => void deletePurchase(id)}><Trash2 className="h-4 w-4" /></button></div></TableCell> : null}
               </TableRow>
             })}
           </TableBody>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 type CatalogPricing = {
   costPrice?: number
@@ -25,6 +26,7 @@ export async function GET() {
     const [products, inventoryStocks] = await Promise.all([
       prisma.product.findMany({ select: { name: true }, orderBy: { name: "asc" } }),
       prisma.stock.findMany({
+        where: APPROVED_STOCK_WHERE,
         orderBy: { createdAt: "desc" },
         select: {
           product: { select: { name: true } },

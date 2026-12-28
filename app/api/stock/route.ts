@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 async function hasStaffAccess() {
   const session = await auth();
@@ -20,7 +21,7 @@ export async function GET() {
   try {
     const products = await prisma.product.findMany({
       include: {
-        stock: true,
+        stock: { where: APPROVED_STOCK_WHERE },
         cartItems: {
           include: { cart: { select: { status: true, channel: true } } },
         },

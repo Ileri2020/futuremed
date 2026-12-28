@@ -178,6 +178,10 @@ model Inventory {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
   localSyncId   String?   @unique
   staffName     String?
+  createdById    String?
+  approvalStatus String?   @default("approved")
+  approvedById   String?
+  approvedAt     DateTime?
   type          String
   date          DateTime?
   rangeFrom     DateTime?

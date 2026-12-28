@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 const normalize = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase()
 const piecesOf = (row: any) => Number(row.totalPcs ?? row.qty ?? (
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
 
     const [stocks, carts] = await Promise.all([
       prisma.stock.findMany({
+        where: APPROVED_STOCK_WHERE,
         include: { product: { select: { name: true } }, inventory: { select: { date: true, createdAt: true } } },
       }),
       prisma.cart.findMany({

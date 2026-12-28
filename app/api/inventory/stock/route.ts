@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { resolveStockProducts, stockCreateData } from "@/lib/stock-input"
 import { requireStaffPermission } from "@/lib/staff-permissions"
+import { auth } from "@/auth"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 const productKey = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase()
 
@@ -38,10 +40,12 @@ export async function GET(req: Request) {
         total: inventory.total,
         amountPaid: inventory.amountPaid,
         balance: Math.max(inventory.total - inventory.amountPaid, 0),
+        approvalStatus: inventory.approvalStatus ?? "approved",
       })))
     }
 
     const stocks = await prisma.stock.findMany({
+      where: APPROVED_STOCK_WHERE,
       orderBy: { createdAt: "desc" },
       include: { product: { select: { name: true } } },
     })
@@ -104,10 +108,12 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const denied = await requireStaffPermission("inputStock")
-  if (denied) return denied
   try {
     const body = await req.json()
+    const source = body.source === "count" ? "count" : "stock"
+    const denied = await requireStaffPermission(source === "count" ? "stockCount" : "inputStock")
+    if (denied) return denied
+    const session = await auth()
     const { date, rows } = body
     const localSyncId = typeof body.localSyncId === "string" ? body.localSyncId : undefined
     if (localSyncId) {
@@ -118,13 +124,78 @@ export async function POST(req: Request) {
 
     const names = rows.map((row: any) => String(row.productName || "").trim())
     if (names.some((name: string) => !name)) return NextResponse.json({ error: "Every stock row must select a product" }, { status: 400 })
-    const products = await resolveStockProducts(names)
+    if (source === "count") {
+      const amountPaidValue = body.amountPaid === "" || body.amountPaid == null ? 0 : Number(body.amountPaid)
+      if (!Number.isFinite(amountPaidValue) || amountPaidValue < 0) {
+        return NextResponse.json({ error: "Amount paid must be a non-negative number" }, { status: 400 })
+      }
+      for (const row of rows) {
+        const carton = Boolean(row.carton)
+        const pack = Boolean(row.pack)
+        const cartonQty = carton ? Number(row.cartonQty) : 0
+        const packsPerCarton = carton ? Number(row.packsPerCarton) : 1
+        const packQty = pack ? Number(row.packQty) : 0
+        const pcsCount = carton || pack ? Number(row.pcsCount) : 1
+        const pcsQty = row.pcsQty === "" || row.pcsQty == null ? 0 : Number(row.pcsQty)
+        const totalPcs = cartonQty * packsPerCarton * pcsCount + packQty * pcsCount + pcsQty
+        const costPrice = Number(row.costPrice)
+        const validPositiveInteger = (value: number) => Number.isSafeInteger(value) && value > 0
+        const validOptionalPrice = (value: unknown) =>
+          value === "" || value == null || (Number.isFinite(Number(value)) && Number(value) >= 0)
+        const hasSalesPrice = [
+          carton && Number(row.cartonSalesPrice) > 0,
+          pack && Number(row.packSalesPrice) > 0,
+          Number(row.pcsSalesPrice) > 0,
+        ].some(Boolean)
+        const expiry = typeof row.expiry === "string" && row.expiry ? new Date(row.expiry) : null
+        if (
+          !Number.isSafeInteger(totalPcs) || totalPcs <= 0
+          || (carton && (!validPositiveInteger(cartonQty) || !validPositiveInteger(packsPerCarton) || !validPositiveInteger(pcsCount)))
+          || (pack && (!validPositiveInteger(packQty) || !validPositiveInteger(pcsCount)))
+          || !Number.isSafeInteger(pcsQty) || pcsQty < 0
+          || !Number.isFinite(costPrice) || costPrice < 0
+          || !validOptionalPrice(row.cartonSalesPrice)
+          || !validOptionalPrice(row.packSalesPrice)
+          || !validOptionalPrice(row.pcsSalesPrice)
+          || !hasSalesPrice
+          || (expiry && Number.isNaN(expiry.getTime()))
+        ) {
+          return NextResponse.json({ error: `Stock details are invalid for "${row.productName}"` }, { status: 400 })
+        }
+      }
+      const existingProducts = await prisma.product.findMany({
+        where: { OR: names.map((name: string) => ({ name: { equals: name, mode: "insensitive" as const } })) },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          stock: { take: 1, select: { id: true } },
+        },
+      })
+      const existingByName = new Map<string, typeof existingProducts>()
+      existingProducts.forEach((product) => {
+        const key = productKey(product.name)
+        existingByName.set(key, [...(existingByName.get(key) ?? []), product])
+      })
+      for (const name of names) {
+        const matches = existingByName.get(productKey(name)) ?? []
+        if (matches.length > 1) throw new Error(`Products have duplicate catalog names: ${name}`)
+        const product = matches[0]
+        if (product && (product.price > 0 || product.stock.length > 0)) {
+          throw new Error(`"${product.name}" is not an unstocked, pending-price import or a new product`)
+        }
+      }
+    }
+    const products = await resolveStockProducts(names, source === "count")
     const amountPaid = Number(body.amountPaid) || 0
     const total = rows.reduce((sum: number, row: any) => sum + (Number(row.costPrice) || 0), 0)
     const inventory = await prisma.inventory.create({
       data: {
         type: "stock",
         ...(localSyncId ? { localSyncId } : {}),
+        approvalStatus: source === "count" && session?.user?.role?.trim().toLowerCase() !== "admin" ? "pending" : "approved",
+        createdById: session?.user?.id ?? undefined,
+        staffName: session?.user?.name ?? undefined,
         date: date?.date ? new Date(date.date) : typeof date === "string" ? new Date(date) : undefined,
         rangeFrom: date?.from ? new Date(date.from) : undefined,
         rangeTo: date?.to ? new Date(date.to) : undefined,
@@ -143,12 +214,13 @@ export async function POST(req: Request) {
     })
     return NextResponse.json({
       ...inventory,
+      approvalStatus: inventory.approvalStatus ?? "approved",
       stocks: inventory.stocks.map((stock) => ({ ...stock, productName: stock.product.name })),
     })
   } catch (error) {
     console.error(error)
     const message = error instanceof Error ? error.message : ""
-    const status = message.includes("Products not found") || message.includes("duplicate catalog") ? 400 : 500
+    const status = message.includes("Products not found") || message.includes("duplicate catalog") || message.includes("not an unstocked") ? 400 : 500
     return NextResponse.json({ error: status === 400 ? message : "Unable to save stock" }, { status })
   }
 }

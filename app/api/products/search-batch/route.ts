@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 
 export async function POST(req: NextRequest) {
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
           },
           include: {
             category: true,
-            stock: true,
+            stock: { where: APPROVED_STOCK_WHERE },
             brand: true,
             activeIngredients: true,
           },

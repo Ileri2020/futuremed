@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 
 export async function GET(req: NextRequest) {
     const session = await auth();
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
                     category: { select: { name: true } },
                     brand: { select: { name: true } },
                     activeIngredients: { select: { name: true } },
-                    stock: { select: { addedQuantity: true } },
+                    stock: { where: APPROVED_STOCK_WHERE, select: { addedQuantity: true } },
                     bulkPrices: { select: { name: true, quantity: true, price: true } }
                 },
                 take: limit,
@@ -86,6 +87,7 @@ export async function GET(req: NextRequest) {
 
         if (model === "stock") {
             const stocks = await prisma.stock.findMany({
+                where: APPROVED_STOCK_WHERE,
                 select: {
                     id: true,
                     addedQuantity: true,
@@ -105,7 +107,7 @@ export async function GET(req: NextRequest) {
                 costPrice: s.costPerProduct,
                 sellingPrice: (s as any).pricePerProduct,
             }));
-            const total = await prisma.stock.count();
+            const total = await prisma.stock.count({ where: APPROVED_STOCK_WHERE });
             return NextResponse.json({ data: data, total, page, limit });
         }
 

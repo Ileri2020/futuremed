@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval";
 import { prisma } from "@/lib/prisma";
 
 // Unified Model Map for the entire Sheet System
@@ -109,6 +110,7 @@ export async function GET(req: NextRequest) {
       // Computed fields removed - now handled by client browsers to improve performance
     } else if (model === "stock") {
       data = await prisma.stock.findMany({
+        where: APPROVED_STOCK_WHERE,
         include: { product: { select: { id: true, name: true } } },
         orderBy: { createdAt: 'desc' },
         take: limit,

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 export async function GET() {
   try {
     const stocks = await prisma.stock.findMany({
+      where: APPROVED_STOCK_WHERE,
       select: {
         companyName: true,
         repName: true,

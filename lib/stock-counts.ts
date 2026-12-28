@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { APPROVED_STOCK_WHERE } from "@/lib/stock-approval"
 
 type Packaging = {
   totalPcs?: number | null
@@ -35,6 +36,7 @@ const cartEventDate = (cart: { saleDate: Date | null; rangeFrom: Date | null; cr
 export async function getCountProducts(asOfDate?: Date) {
   const [stocks, sales, normalizedLines, shelfLines, productShelves] = await Promise.all([
     prisma.stock.findMany({
+      where: APPROVED_STOCK_WHERE,
       include: {
         product: { select: { id: true, name: true } },
         inventory: { select: { date: true, rangeFrom: true, createdAt: true } },
