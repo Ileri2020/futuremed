@@ -2,20 +2,16 @@
 import React from "react";
 import { Facebook, Instagram, Linkedin, Twitter, Users } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button";
 import { AffiliateDialog } from "./AffiliateDialog";
 import { appNameLower, instagramUrl, SEO_CONFIG, supportEmail } from "@/data/env";
+import Image from "next/image";
 
 export function Footer({ className }: { className?: string }) {
-  const pathname = usePathname();
   const [categories, setCategories] = React.useState<{ id: string, name: string }[]>([]);
 
-  const inventoryMode = pathname.startsWith("/stock") || pathname.startsWith("/sales") || pathname.startsWith("/multisales") || pathname.startsWith("/expenses");
-
   React.useEffect(() => {
-    if (inventoryMode) return;
     const fetchCategories = async () => {
       try {
         const res = await fetch("/api/dbhandler?model=category");
@@ -26,9 +22,7 @@ export function Footer({ className }: { className?: string }) {
       }
     };
     fetchCategories();
-  }, [inventoryMode]);
-
-  if (inventoryMode) return null;
+  }, []);
 
   const socialMediaLinks = [
     { href: "#", icon: <Facebook className="h-4 w-4" />, label: "Facebook" },
@@ -114,8 +108,8 @@ export function Footer({ className }: { className?: string }) {
                 variant="ghost"
                 asChild
               >
-                <Link href={instagramUrl} target="_blank">
-                  <Instagram className="h-5 w-5" />
+                <Link href={instagramUrl} target="_blank" aria-label="Instagram">
+                  <Image src="/contact-icons/instagram.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-contain" />
                 </Link>
               </Button>
               <Button
@@ -124,8 +118,8 @@ export function Footer({ className }: { className?: string }) {
                 variant="ghost"
                 asChild
               >
-                <Link href={`mailto:${supportEmail}`}>
-                  <Facebook className="h-5 w-5" />
+                <Link href={`mailto:${supportEmail}`} aria-label={`Email ${supportEmail}`}>
+                  <Image src="/contact-icons/gmail.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
                 </Link>
               </Button>
           </div>
