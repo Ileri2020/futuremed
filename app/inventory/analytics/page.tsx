@@ -48,6 +48,7 @@ import {
   YAxis,
 } from "recharts"
 import { toast } from "sonner"
+import { VisitAnalysisChart } from "@/components/analytics/charts/VisitAnalysisChart"
 
 type DailyPoint = {
   date: string
@@ -213,6 +214,7 @@ export default function InventoryAnalyticsPage() {
   const [draftFrom, setDraftFrom] = useState(() => toDateInput(startOfMonth(new Date())))
   const [draftTo, setDraftTo] = useState(() => toDateInput(new Date()))
   const [data, setData] = useState<AnalyticsData | null>(null)
+  const [dailyVisits, setDailyVisits] = useState<Array<{ date: string; count: number }>>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
@@ -261,6 +263,14 @@ export default function InventoryAnalyticsPage() {
     fetchAnalytics(controller.signal)
     return () => controller.abort()
   }, [fetchAnalytics])
+
+  useEffect(() => {
+    if (!from || !to) return
+    fetch(`/api/visit?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => setDailyVisits(Array.isArray(result?.dailyVisits) ? result.dailyVisits : []))
+      .catch(() => setDailyVisits([]))
+  }, [from, to])
 
   // Fetch product names and prices for merge autocomplete
   useEffect(() => {
@@ -577,6 +587,10 @@ export default function InventoryAnalyticsPage() {
       {loading && !data ? <p className="mb-4 text-sm text-muted-foreground">Loading analytics…</p> : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <ChartPanel title="Daily site visits" description="Unique browser visits in each day. One browser is counted once per day even if it visits multiple pages.">
+          <VisitAnalysisChart data={dailyVisits} isLoading={loading} />
+        </ChartPanel>
+
         <ChartPanel title="Daily customers" description="Unique customer numbers recorded each day in the selected range.">
           {chartData.length ? (
             <div className="h-[280px] w-full">
