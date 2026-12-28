@@ -120,6 +120,32 @@ const StockPage = () => {
   const [quickPurchaseRows, setQuickPurchaseRows] = useState<TableRow[]>([])
   const [quickProductImages, setQuickProductImages] = useState<Record<string, string>>({})
   const visibleRows = entryMode === "quick" ? quickPurchaseRows : tableRows
+  const quickPurchaseColumns = useMemo<TableColumn[]>(() => [
+    ...stockColumns,
+    {
+      key: "removeLine",
+      label: "Remove",
+      type: "text",
+      className: "w-14 min-w-14",
+      renderCell: (_row, rowIndex) => (
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={`Remove purchase line ${rowIndex + 1}`}
+          onClick={() => {
+            const rows = quickPurchaseRows
+              .filter((_, index) => index !== rowIndex)
+              .map((row, index) => ({ ...row, sn: index + 1 }))
+            setQuickPurchaseRows(rows)
+            setTableRows(rows)
+          }}
+        >
+          <X className="h-4 w-4 text-destructive" />
+        </Button>
+      ),
+    },
+  ], [quickPurchaseRows])
 
   useEffect(() => {
     if (editId) setEntryMode("multi")
@@ -694,7 +720,23 @@ const StockPage = () => {
             {quickPurchaseRows.length > 0 ? (
               <section className="space-y-3 rounded-lg border bg-background/70 p-4">
                 <h2 className="font-semibold">Products in this purchase</h2>
-                <Tables columns={stockColumns} rows={quickPurchaseRows} onRowsChange={(rows) => { setQuickPurchaseRows(rows); setTableRows(rows) }} showTotals minWidth="1050px" />
+                <Tables
+                  columns={quickPurchaseColumns}
+                  rows={quickPurchaseRows}
+                  onRowsChange={(rows) => { setQuickPurchaseRows(rows); setTableRows(rows) }}
+                  onRowClick={(row, rowIndex) => {
+                    setQuickSelectedProduct(String(row.productName || ""))
+                    setQuickProductSearch("")
+                    setQuickDraftRows([{ ...createBlankStockRow(), ...row }])
+                    const rows = quickPurchaseRows
+                      .filter((_, index) => index !== rowIndex)
+                      .map((item, index) => ({ ...item, sn: index + 1 }))
+                    setQuickPurchaseRows(rows)
+                    setTableRows(rows)
+                  }}
+                  showTotals
+                  minWidth="1050px"
+                />
               </section>
             ) : null}
           </div>
