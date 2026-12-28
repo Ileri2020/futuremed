@@ -97,7 +97,7 @@ const createCustomerSection = (): SalesCustomerSection => ({
   groupPayments: [{ paymentMethod: "", cashPaid: "", posPayment: "", change: "" }],
 })
 
-const MultiSalesPage = () => {
+const MultiSalesContent = () => {
   const { data: session, status } = useSession()
   const isAdmin = session?.user?.role === "admin"
   const canMergeProducts = isAdmin
@@ -874,4 +874,4 @@ const MultiSalesPage = () => {
   )
 }
 
-export default MultiSalesPage
+export default MultiSalesContent

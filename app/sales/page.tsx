@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatReceiptMoney, openSalesReceiptPrintWindow, type SalesReceipt } from "@/lib/sales-receipts"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import MultiSalesPage from "../multisales/page"
 
 type CatalogPricing = {
   costPrice?: number
@@ -54,7 +56,7 @@ const parseNonNegativeNumber = (value: string) => {
   return Number.isFinite(num) && num >= 0 ? num : 0
 }
 
-export default function QuickSalesPage() {
+function QuickSalesContent({ onOpenMulti }: { onOpenMulti: () => void }) {
   const router = useRouter()
 
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date())
@@ -544,9 +546,7 @@ export default function QuickSalesPage() {
           </p>
         </div>
         <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/multisales" className="border-accent/30 bg-background/70 hover:bg-accent/10">Multisales</Link>
-          </Button>
+          <Button variant="outline" onClick={onOpenMulti} className="border-accent/30 bg-background/70 hover:bg-accent/10">Multi sales</Button>
           <Button
             variant="outline"
             onClick={() => router.push(`/sales/${format(selectedDate, "yyyy-MM-dd")}`)}
@@ -1164,5 +1164,23 @@ export default function QuickSalesPage() {
         </Card>
       )}
     </div>
+  )
+}
+
+export default function SalesPage() {
+  const [salesMode, setSalesMode] = useState<"quick" | "multi">("quick")
+  return (
+    <Tabs value={salesMode} onValueChange={(value) => setSalesMode(value as "quick" | "multi")} className="space-y-4">
+      <TabsList className="grid w-full max-w-md grid-cols-2">
+        <TabsTrigger value="quick">Quick Sales</TabsTrigger>
+        <TabsTrigger value="multi">Multi Sales</TabsTrigger>
+      </TabsList>
+      <TabsContent value="quick" forceMount className="data-[state=inactive]:hidden">
+        <QuickSalesContent onOpenMulti={() => setSalesMode("multi")} />
+      </TabsContent>
+      <TabsContent value="multi" forceMount className="data-[state=inactive]:hidden">
+        <MultiSalesPage />
+      </TabsContent>
+    </Tabs>
   )
 }

@@ -19,6 +19,7 @@ import { toast } from "sonner"
 import Papa from "papaparse"
 import { AdminUserManager } from "@/components/myComponents/subs/AdminUserManager"
 import { AdminBulkManager } from "@/components/myComponents/subs/AdminBulkManager"
+import { AdminAccountsTable } from "@/components/myComponents/subs/AdminAccountsTable"
 import { AffiliateDialog } from "@/components/myComponents/subs/AffiliateDialog"
 import { ProfileSkeleton, TableSkeleton } from "@/components/skeletons"
 import { appOrigin, appSlug, localHttpsUrl, name } from "@/data/env"
@@ -507,6 +508,7 @@ const Account = () => {
         {/* Admin tools */}
         {user.role === "admin" ? (
           <>
+            <AdminAccountsTable />
             <AdminBulkManager />
             <AdminUserManager />
             <div className="rounded-xl border bg-card shadow-sm overflow-hidden">

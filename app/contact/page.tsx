@@ -4,15 +4,13 @@ import contact from "@/data/cont"
 import Social from "@/components/utility/social"
 import ContactForm from "@/components/utility/contactForm"
 import Link from "next/link"
-import { ArrowRight, Clock3, Mail, MapPin, MessageCircle, Phone } from "lucide-react"
+import Image from "next/image"
+import { ArrowRight, MessageCircle } from "lucide-react"
 import { ContactAssistanceSection } from "@/components/myComponents/subs/HomeAssistanceSection"
 import {
   pharmacyAddress,
   pharmacyMapEmbedUrl,
   pharmacyMapUrl,
-  pharmacyOpeningHours,
-  pharmacyPhoneNumbers,
-  supportEmail,
 } from "@/data/env"
 
 const Contact = () => {
@@ -79,17 +77,18 @@ const Contact = () => {
       >
         <div className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-md shadow-accent/20 sm:p-6">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="flex items-center gap-4">
               <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in Awoyaya</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{pharmacyAddress}</p>
             </div>
             <a
               href={pharmacyMapUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-fit items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+              aria-label={`Open pharmacy address in Google Maps: ${pharmacyAddress}`}
+              title={`Open pharmacy address in Google Maps: ${pharmacyAddress}`}
+              className="rounded-lg p-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Open in Google Maps
+              <Image src="/contact-icons/address.svg" alt="" width={36} height={40} className="h-10 w-9 object-contain" />
             </a>
           </div>
           <div className="relative h-[320px] overflow-hidden rounded-xl border border-border/60 sm:h-[400px]">

@@ -1,13 +1,14 @@
 "use client"
-import { FaLinkedin, FaFacebook, FaWhatsapp, FaInstagram, FaEnvelope } from "react-icons/fa"
+import { FaLinkedin } from "react-icons/fa"
 import { socials } from "@/data/env"
+import Image from "next/image"
 
 export const socialIcons = {
   linkedin: <FaLinkedin />,
-  facebook: <FaFacebook />,
-  whatsapp: <FaWhatsapp />,
-  instagram: <FaInstagram />,
-  email: <FaEnvelope />,
+  facebook: <Image src="/contact-icons/facebook.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-contain" />,
+  whatsapp: <Image src="/contact-icons/whatsapp.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-contain" />,
+  instagram: <Image src="/contact-icons/instagram.webp" alt="" width={20} height={20} className="h-5 w-5 rounded-full object-contain" />,
+  email: <Image src="/contact-icons/gmail.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />,
 }
 
 const Social = ( prop: { containerStyles : string, iconStyles: string} ) => {

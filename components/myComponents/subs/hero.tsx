@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Phone, MessageCircle, Clock, ShieldCheck, HeartPulse, Camera, ArrowRight } from "lucide-react";
+import { MessageCircle, Clock, ShieldCheck, HeartPulse, Camera, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -168,9 +168,13 @@ const Hero = () => {
 
       {/* Quick Action Floating Widget */}
       <div className="fixed left-6 bottom-24 z-50 flex flex-col gap-2">
-        <a href={`tel:${pharmacyPhoneNumbers[0].tel}`} className="bg-primary text-white p-3 rounded-full shadow-2xl hover:scale-110 transition-transform flex items-center gap-2 group">
-          <Phone className="w-6 h-6" />
-          <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 font-medium whitespace-nowrap">Call to Order</span>
+        <a
+          href={`tel:${pharmacyPhoneNumbers[0].tel}`}
+          aria-label={`Call ${pharmacyPhoneNumbers[0].display}`}
+          title={`Call ${pharmacyPhoneNumbers[0].display}`}
+          className="bg-primary p-3 rounded-full shadow-2xl transition-transform hover:scale-110"
+        >
+          <Image src="/contact-icons/phone.webp" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
         </a>
       </div>
 
