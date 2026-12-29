@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import Image from "next/image";
+import { ContactDetails } from "@/components/utility/ContactDetails";
 import {
   Activity,
   Clock3,
@@ -17,11 +17,7 @@ import {
   companyName,
   formerBusinessName,
   name,
-  pharmacyAddress,
-  pharmacyMapUrl,
   pharmacyOpeningHours,
-  pharmacyPhoneNumbers,
-  supportEmail,
 } from "@/data/env";
 
 const services = [
@@ -157,48 +153,7 @@ export default function About() {
             <p className="mt-2 text-muted-foreground">We look forward to welcoming you to our Awoyaya pharmacy.</p>
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={pharmacyMapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`View pharmacy address on a map: ${pharmacyAddress}`}
-                title={`View pharmacy address on a map: ${pharmacyAddress}`}
-                className="rounded-xl border border-border/60 bg-muted/40 p-2 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Image src="/contact-icons/address.svg" alt="" width={36} height={40} className="h-10 w-9 object-contain" />
-              </a>
-              <a
-                href={`mailto:${supportEmail}`}
-                aria-label={`Email ${supportEmail}`}
-                title={`Email ${supportEmail}`}
-                className="rounded-xl border border-border/60 bg-muted/40 p-2 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Image src="/contact-icons/gmail.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
-              </a>
-              {pharmacyPhoneNumbers.flatMap((phone) => [
-                <a
-                  key={`${phone.tel}-call`}
-                  href={`tel:${phone.tel}`}
-                  aria-label={`Call ${phone.display}`}
-                  title={`Call ${phone.display}`}
-                  className="rounded-xl border border-border/60 bg-muted/40 p-2 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Image src="/contact-icons/phone.webp" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
-                </a>,
-                <a
-                  key={`${phone.tel}-whatsapp`}
-                  href={`https://wa.me/${phone.whatsapp}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`WhatsApp ${phone.display}`}
-                  title={`WhatsApp ${phone.display}`}
-                  className="rounded-xl border border-border/60 bg-muted/40 p-2 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Image src="/contact-icons/whatsapp.webp" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
-                </a>,
-              ])}
-            </div>
+            <ContactDetails className="rounded-xl bg-muted/40 p-4" />
             <div className="rounded-xl bg-muted/50 p-4">
               <div className="mb-3 flex items-center gap-2 font-semibold">
                 <Clock3 className="h-5 w-5 text-primary" />

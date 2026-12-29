@@ -166,32 +166,55 @@ export function ContactAssistanceSection() {
               {selectedTopic.description}
             </p>
 
-            <div className="relative z-10 mt-6 grid grid-cols-3 gap-3 md:gap-4">
+            <div className="relative z-10 mt-6 grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5 md:gap-3">
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`WhatsApp ${pharmacyPhoneNumbers[0].display}`}
                 title={`WhatsApp ${pharmacyPhoneNumbers[0].display}`}
-                className="group inline-flex h-20 items-center justify-center rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 px-2 py-2 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Image src="/contact-icons/whatsapp.webp" alt="" width={48} height={48} className="h-12 w-12 object-contain transition-transform group-hover:scale-110" />
+                <Image src="/contact-icons/whatsapp.webp" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain transition-transform group-hover:scale-110" />
+                <span className="min-w-0 break-all text-xs font-semibold">{pharmacyPhoneNumbers[0].display}</span>
               </a>
               <a
                 href={`tel:${pharmacyPhoneNumbers[0].tel}`}
                 aria-label={`Call ${pharmacyPhoneNumbers[0].display}`}
                 title={`Call ${pharmacyPhoneNumbers[0].display}`}
-                className="group inline-flex h-20 items-center justify-center rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 px-2 py-2 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Image src="/contact-icons/phone.webp" alt="" width={48} height={48} className="h-12 w-12 object-contain transition-transform group-hover:scale-110" />
+                <Image src="/contact-icons/phone.webp" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain transition-transform group-hover:scale-110" />
+                <span className="min-w-0 break-all text-xs font-semibold">{pharmacyPhoneNumbers[0].display}</span>
+              </a>
+              <a
+                href={`https://wa.me/${pharmacyPhoneNumbers[1].whatsapp}?text=${encodeURIComponent(selectedTopic.prefill)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`WhatsApp ${pharmacyPhoneNumbers[1].display}`}
+                title={`WhatsApp ${pharmacyPhoneNumbers[1].display}`}
+                className="group inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 px-2 py-2 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Image src="/contact-icons/whatsapp.webp" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain transition-transform group-hover:scale-110" />
+                <span className="min-w-0 break-all text-xs font-semibold">{pharmacyPhoneNumbers[1].display}</span>
+              </a>
+              <a
+                href={`tel:${pharmacyPhoneNumbers[1].tel}`}
+                aria-label={`Call ${pharmacyPhoneNumbers[1].display}`}
+                title={`Call ${pharmacyPhoneNumbers[1].display}`}
+                className="group inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 px-2 py-2 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Image src="/contact-icons/phone.webp" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain transition-transform group-hover:scale-110" />
+                <span className="min-w-0 break-all text-xs font-semibold">{pharmacyPhoneNumbers[1].display}</span>
               </a>
               <a
                 href={mailtoUrl}
                 aria-label={`Email ${supportEmail}`}
                 title={`Email ${supportEmail}`}
-                className="group inline-flex h-20 items-center justify-center rounded-2xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group col-span-2 inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-xl border border-accent/30 bg-gradient-to-br from-background/5 via-accent/15 to-accent/30 px-2 py-2 shadow-md shadow-accent/35 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:col-span-3 lg:col-span-1"
               >
-                <Image src="/contact-icons/gmail.png" alt="" width={48} height={48} className="h-12 w-12 object-contain transition-transform group-hover:scale-110" />
+                <Image src="/contact-icons/gmail.png" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 object-contain transition-transform group-hover:scale-110" />
+                <span className="min-w-0 break-all text-xs font-semibold">{supportEmail}</span>
               </a>
             </div>
 

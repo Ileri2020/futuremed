@@ -113,13 +113,13 @@ export function Footer({ className }: { className?: string }) {
                 </Link>
               </Button>
               <Button
-                className="h-9 w-9 rounded-xl bg-secondary hover:bg-secondary/80 text-secondary-foreground"
-                size="icon"
+                className="h-9 max-w-full justify-start gap-2 rounded-xl bg-secondary px-3 text-secondary-foreground hover:bg-secondary/80"
                 variant="ghost"
                 asChild
               >
-                <Link href={`mailto:${supportEmail}`} aria-label={`Email ${supportEmail}`}>
+                <Link href={`mailto:${supportEmail}`} aria-label={`Email ${supportEmail}`} className="min-w-0">
                   <Image src="/contact-icons/gmail.png" alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+                  <span className="truncate text-xs">{supportEmail}</span>
                 </Link>
               </Button>
           </div>

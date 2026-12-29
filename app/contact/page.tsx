@@ -77,8 +77,12 @@ const Contact = () => {
       >
         <div className="overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-md shadow-accent/20 sm:p-6">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
-              <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in Awoyaya</h2>
+            <div className="flex min-w-0 items-center gap-3">
+              <Image src="/contact-icons/address.svg" alt="" width={24} height={27} className="h-7 w-6 shrink-0 object-contain" />
+              <div className="min-w-0">
+                <h2 id="pharmacy-map-heading" className="text-xl font-bold">Find us in Awoyaya</h2>
+                <p className="break-words text-sm text-muted-foreground">{pharmacyAddress}</p>
+              </div>
             </div>
             <a
               href={pharmacyMapUrl}
@@ -88,7 +92,7 @@ const Contact = () => {
               title={`Open pharmacy address in Google Maps: ${pharmacyAddress}`}
               className="rounded-lg p-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Image src="/contact-icons/address.svg" alt="" width={36} height={40} className="h-10 w-9 object-contain" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
           <div className="relative h-[320px] overflow-hidden rounded-xl border border-border/60 sm:h-[400px]">

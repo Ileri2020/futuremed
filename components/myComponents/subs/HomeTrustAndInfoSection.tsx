@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Building2,
   Clock,
@@ -15,13 +14,10 @@ import {
 import {
   companyName,
   name,
-  pharmacyAddress,
   pharmacyDeliveryCoverage,
-  pharmacyMapUrl,
   pharmacyOpeningHours,
-  pharmacyPhoneNumbers,
-  supportEmail,
 } from "@/data/env";
+import { ContactDetails } from "@/components/utility/ContactDetails";
 
 const TRUST_STRIP_ITEMS = [
   {
@@ -129,17 +125,8 @@ export function HomeTrustAndInfoSection() {
 
             {/* Physical Address, Operating Hours & Delivery Coverage */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-6">
-              <div className="flex min-h-24 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20">
-                <a
-                  href={pharmacyMapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`View pharmacy address on a map: ${pharmacyAddress}`}
-                  title={`View pharmacy address on a map: ${pharmacyAddress}`}
-                  className="rounded-lg p-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Image src="/contact-icons/address.svg" alt="" width={42} height={46} className="h-11 w-10 object-contain" />
-                </a>
+              <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20 sm:col-span-2">
+                <ContactDetails />
               </div>
 
               <div className="rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-4 shadow-sm shadow-accent/20">
@@ -155,41 +142,6 @@ export function HomeTrustAndInfoSection() {
                       <span className="font-semibold">{days}:</span> {hours}
                     </p>
                   ))}
-                </div>
-              </div>
-
-              <div className="flex min-h-24 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-background/5 via-accent/10 to-accent/25 p-3 shadow-sm shadow-accent/20">
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  {pharmacyPhoneNumbers.map((phone) => (
-                    <React.Fragment key={phone.tel}>
-                      <a
-                        href={`tel:${phone.tel}`}
-                        aria-label={`Call ${phone.display}`}
-                        title={`Call ${phone.display}`}
-                        className="rounded-lg p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Image src="/contact-icons/phone.webp" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-                      </a>
-                      <a
-                        href={`https://wa.me/${phone.whatsapp}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`WhatsApp ${phone.display}`}
-                        title={`WhatsApp ${phone.display}`}
-                        className="rounded-lg p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Image src="/contact-icons/whatsapp.webp" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-                      </a>
-                    </React.Fragment>
-                  ))}
-                  <a
-                    href={`mailto:${supportEmail}`}
-                    aria-label={`Email ${supportEmail}`}
-                    title={`Email ${supportEmail}`}
-                    className="rounded-lg p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Image src="/contact-icons/gmail.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-                  </a>
                 </div>
               </div>
 
