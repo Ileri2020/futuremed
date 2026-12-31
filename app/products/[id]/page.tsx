@@ -80,10 +80,13 @@ const Description = () => {
         toast.error("This product cannot be purchased until a price is set.");
         return;
       }
-      addItem({
+      if (!addItem({
         ...product,
         price: basePrice,
-      }, 1);
+      }, 1)) {
+        toast.error("Supermarket products are temporarily unavailable.");
+        return;
+      }
       toast.success(`${product.name} added to cart`);
     }
   };
@@ -329,7 +332,10 @@ const Description = () => {
                     categoryName: simProd.category?.name || "General"
                   }}
                   onAddToCart={() => {
-                    addItem(simProd, 1);
+                    if (!addItem(simProd, 1)) {
+                      toast.error("Supermarket products are temporarily unavailable.");
+                      return;
+                    }
                     toast.success(`${simProd.name} added to cart`);
                   }}
                 />
@@ -363,7 +369,10 @@ const Description = () => {
                  categoryName: simProd.category?.name || "General"
                }}
                onAddToCart={() => {
-                 addItem(simProd, 1);
+                 if (!addItem(simProd, 1)) {
+                   toast.error("Supermarket products are temporarily unavailable.");
+                   return;
+                 }
                  toast.success(`${simProd.name} added to cart`);
                }}
              />

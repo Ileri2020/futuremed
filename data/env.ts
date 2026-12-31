@@ -7,6 +7,7 @@ export const companyName = "FutureMed Pharmacy LTD"
 export const formerBusinessName = "Feature Stack Pharmacy"
 export const preferredSocialHandle = "@futuremedpharmacy"
 export const pharmacyTagline = "Your neighbourhood pharmacy"
+export const supermarketEnabled = false
 export const appNameUpper = name.toUpperCase()
 export const appNameLower = name.toLowerCase()
 export const appSlug = appNameLower.replace(/[^a-z0-9]+/g, "")
@@ -29,16 +30,17 @@ export const localHostnames = ["localhost", "127.0.0.1", "::1", "[::1]"]
 
 // Contact & Social
 export const supportEmail = "futuremedpharmacy@gmail.com"
-export const pharmacyAddress = "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
+export const pharmacyAddress = "Shop 4 Nitel estate gate, beside KRD fuel station, along awolowo Rd ikorodu Lagos"
 export const pharmacyMapUrl = `https://maps.google.com/?q=${encodeURIComponent(pharmacyAddress)}`
 export const pharmacyMapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(pharmacyAddress)}&output=embed`
 export const productPriceMarkup = 1.3
 export const deliveryPricePerKm = 70
+export const pharmacyWhatsappNumber = "2348054685586"
 export const pharmacyPhoneNumbers = [
-  { display: "0806 957 6788", tel: "+2348069576788", whatsapp: "2348069576788" },
-  { display: "0912 291 2923", tel: "+2349122912923", whatsapp: "2349122912923" },
-] as const
-export const pharmacyWhatsappNumber = pharmacyPhoneNumbers[0].whatsapp
+  { display: "0805 468 5586", tel: "+2348054685586", whatsapp: pharmacyWhatsappNumber },
+  { display: "0703 381 8380", tel: "+2347033818380", whatsapp: undefined },
+  { display: "0806 834 1592", tel: "+2348068341592", whatsapp: undefined },
+] as const satisfies readonly { display: string; tel: string; whatsapp?: string }[]
 export const pharmacyOpeningHours = [
   { days: "Monday to Saturday", hours: "8am to 10pm" },
   { days: "Sunday", hours: "2pm to 9pm" },

@@ -30,12 +30,13 @@ import FeaturedProductForm from "@/prisma/forms/FeaturedProductForm";
 import { ProductCard } from "./productCard";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 import { appLogoUrl } from "@/data/env";
+import { isSupermarketCategory } from "@/lib/supermarket";
 
 async function getCategories() {
   const res = await fetch(`/api/dbhandler?model=category`);
   if (!res.ok) return [];
   const categories = await res.json();
-  return categories.map((cat: any) => {
+  return categories.filter((cat: any) => !isSupermarketCategory(cat.name)).map((cat: any) => {
     const productImages = cat.products?.flatMap((p: any) => p.images || []).filter(Boolean).slice(0, 3) || [];
     const images = productImages.length > 0 ? productImages : [cat.image || appLogoUrl];
 
@@ -361,7 +362,10 @@ export function HomeOffersSection() {
   }, []);
 
   const handleAddToCart = (product: any) => {
-    addItem(product, 1);
+    if (!addItem(product, 1)) {
+      toast.error("Supermarket products are temporarily unavailable.");
+      return;
+    }
     toast.success(`${product.name} added to cart`);
   };
 

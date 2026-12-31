@@ -35,17 +35,19 @@ export function ContactDetails({ className }: { className?: string }) {
             <Image src="/contact-icons/phone.webp" alt="" width={18} height={18} className="h-[18px] w-[18px] shrink-0 object-contain" />
             <span>{phone.display}</span>
           </a>
-          <a
-            href={`https://wa.me/${phone.whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`WhatsApp ${phone.display}`}
-            title={`WhatsApp ${phone.display}`}
-            className={linkClass}
-          >
-            <Image src="/contact-icons/whatsapp.webp" alt="" width={18} height={18} className="h-[18px] w-[18px] shrink-0 object-contain" />
-            <span>{phone.display}</span>
-          </a>
+          {phone.whatsapp && (
+            <a
+              href={`https://wa.me/${phone.whatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`WhatsApp ${phone.display}`}
+              title={`WhatsApp ${phone.display}`}
+              className={linkClass}
+            >
+              <Image src="/contact-icons/whatsapp.webp" alt="" width={18} height={18} className="h-[18px] w-[18px] shrink-0 object-contain" />
+              <span>{phone.display}</span>
+            </a>
+          )}
         </div>
       ))}
       <a

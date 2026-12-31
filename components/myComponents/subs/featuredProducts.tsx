@@ -92,7 +92,10 @@ const FeaturedProducts = () => {
   }, []);
 
   const handleAddToCart = (product: any) => {
-    addItem(product, 1);
+    if (!addItem(product, 1)) {
+      toast.error("Supermarket products are temporarily unavailable.");
+      return;
+    }
     toast.success(`${product.name} added to cart`);
   };
 

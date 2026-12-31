@@ -20,6 +20,7 @@ import Link from "next/link";
 import { useCart } from "@/hooks/use-cart";
 import { toast } from "sonner";
 import { appNameUpper, deliveryPricePerKm } from "@/data/env";
+import { isSupermarketProduct } from "@/lib/supermarket";
 
 interface CartDetailsProps {
     cartId: string;
@@ -415,8 +416,16 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
     const handleMakeCurrent = () => {
         if (!cart) return;
         if (confirm("This will replace your current active cart with the items from this order. Continue?")) {
+            const availableProducts = validProducts.filter((item) => {
+                const product: any = (item as any).product || item;
+                return !isSupermarketProduct(product);
+            });
+            if (availableProducts.length < validProducts.length) {
+                toast.error("Supermarket products are temporarily unavailable.");
+            }
+            if (availableProducts.length === 0) return;
             clearCart();
-            validProducts.forEach(item => {
+            availableProducts.forEach(item => {
                 const product: any = (item as any).product || item;
                 addItem({
                     id: product.id,
@@ -432,7 +441,14 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
 
     const handleAddToCurrent = () => {
         if (!cart) return;
-        validProducts.forEach(item => {
+        const availableProducts = validProducts.filter((item) => {
+            const product: any = (item as any).product || item;
+            return !isSupermarketProduct(product);
+        });
+        if (availableProducts.length < validProducts.length) {
+            toast.error("Supermarket products are temporarily unavailable.");
+        }
+        availableProducts.forEach(item => {
             const product = (item as any).product || item;
             addItem({
                 id: product.id,
@@ -442,7 +458,7 @@ export function CartDetails({ cartId, onPaymentSuccess }: CartDetailsProps) {
                 category: product.category || "General"
             }, item.quantity);
         });
-        toast.success("Items added to your active cart!");
+        if (availableProducts.length > 0) toast.success("Items added to your active cart!");
     };
 
     if (loading) {
