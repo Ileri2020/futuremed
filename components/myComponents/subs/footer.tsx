@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button";
 import { AffiliateDialog } from "./AffiliateDialog";
 import { appNameLower, instagramUrl, SEO_CONFIG, supportEmail } from "@/data/env";
-import { isSupermarketCategory } from "@/lib/supermarket";
 import Image from "next/image";
 
 export function Footer({ className }: { className?: string }) {
@@ -17,10 +16,7 @@ export function Footer({ className }: { className?: string }) {
       try {
         const res = await fetch("/api/dbhandler?model=category");
         const data = await res.json();
-        const availableCategories = Array.isArray(data)
-          ? data.filter((category: { name?: unknown }) => !isSupermarketCategory(category.name))
-          : [];
-        setCategories(availableCategories.slice(0, 5));
+        setCategories(data.slice(0, 5)); // Take first 5 for footer
       } catch (err) {
         console.error("Footer: Failed to fetch categories", err);
       }

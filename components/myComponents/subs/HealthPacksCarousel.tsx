@@ -36,7 +36,6 @@ import { formatPrice, getProductPrice, type ProductWithStock } from "@/lib/stock
 import { HealthPackEditor } from "./HealthPackEditor";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
 import { appLogoUrl } from "@/data/env";
-import { isSupermarketProduct } from "@/lib/supermarket";
 
 interface PackProduct extends ProductWithStock {
   images?: string[];
@@ -304,14 +303,8 @@ export function HealthPacksCarousel() {
   const handleAddPack = (pack: HealthPackRecord) => {
     if (!pack.products || pack.products.length === 0) return;
     const multiplier = pack.discount > 0 ? 1 - pack.discount / 100 : 1;
-    const availableProducts = pack.products.filter((product) => !isSupermarketProduct(product));
 
-    if (availableProducts.length < pack.products.length) {
-      toast.error("Supermarket products are temporarily unavailable.");
-    }
-    if (availableProducts.length === 0) return;
-
-    for (const product of availableProducts) {
+    for (const product of pack.products) {
       addItem(
         {
           id: product.id,
@@ -324,7 +317,7 @@ export function HealthPacksCarousel() {
       );
     }
 
-    toast.success(`${pack.name} (${availableProducts.length} products) added to cart!`);
+    toast.success(`${pack.name} (${pack.products.length} products) added to cart!`);
   };
 
   const handleDeletePack = async (pack: HealthPackRecord) => {

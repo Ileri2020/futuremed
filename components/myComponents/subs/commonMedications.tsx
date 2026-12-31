@@ -76,10 +76,7 @@ const CommonMedications = () => {
   }, [fetchData]);
 
   const handleAddToCart = (product: any) => {
-    if (!addItem(product, 1)) {
-      toast.error("Supermarket products are temporarily unavailable.");
-      return;
-    }
+    addItem(product, 1);
     toast.success(`${product.name} added to cart`);
   };
 

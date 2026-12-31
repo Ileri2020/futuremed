@@ -1,37 +1,38 @@
 import { FaEnvelope } from "react-icons/fa"
 import { CiLocationOn } from "react-icons/ci";
 import { MdOutlineMessage, MdOutlinePhone } from "react-icons/md";
-import {
-    pharmacyAddress,
-    pharmacyPhoneNumbers,
-    supportEmail,
-} from "@/data/env";
+import { supportEmail } from "@/data/env";
 
 
  
 export default {
     title : "contact",
-    description : "Visit our pharmacy in Ikorodu, call or WhatsApp our team, or email us for friendly, professional pharmacy support.",
+    description : "Visit our Awoyaya pharmacy, call or WhatsApp our team, or email us for friendly, professional pharmacy support.",
     contact : [
         {
             icon: <FaEnvelope/>,
             text: "Email",
             value: supportEmail
         },
-        ...pharmacyPhoneNumbers.map((phone) => ({
-            icon: <MdOutlinePhone />,
+        {
+            icon : <MdOutlinePhone/>,
             text: "Phone",
-            value: phone.display,
-        })),
+            value: "0806 957 6788"
+        },
+        {
+            icon : <MdOutlinePhone/>,
+            text: "Phone",
+            value: "0912 291 2923"
+        },
         {
             icon : <MdOutlineMessage/>,
             text: "WhatsApp",
-            value: pharmacyPhoneNumbers[0].display
+            value: "0806 957 6788"
         },
         {
             icon : <CiLocationOn/>,
             text: "address",
-            value: pharmacyAddress
+            value: "122a Hon. Idowu Eletu Street, Awoyaya, Lekki 105101, Lagos"
         },
     ],
     team : [

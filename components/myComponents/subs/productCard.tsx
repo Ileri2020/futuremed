@@ -35,7 +35,6 @@ import {
 import ProductForm from "@/prisma/forms/ProductForm";
 import axios from "axios";
 import { AppLogoFallbackImage } from "./AppLogoFallbackImage";
-import { isSupermarketProduct } from "@/lib/supermarket";
 
 type ProductCardProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -84,10 +83,6 @@ export function ProductCard({
     e.stopPropagation();
     if (!hasBasePrice) {
       toast.error("This product cannot be purchased until a price is set.");
-      return;
-    }
-    if (isSupermarketProduct(product)) {
-      toast.error("Supermarket products are temporarily unavailable.");
       return;
     }
     if (onAddToCart) {
@@ -144,7 +139,6 @@ export function ProductCard({
   const currentPrice = getProductPrice(product);
   const inStock = typeof product.inStock === 'boolean' ? product.inStock : isProductInStock(product);
   const categoryName = product?.category?.name || product?.categoryName || "Pharmacy";
-  const isDisabledSupermarketProduct = isSupermarketProduct(product);
   const image = product?.images?.[0] || appLogoUrl;
   const regClass = product?.regulatoryClassification || "OTC";
   const isPrescription = regClass === "Prescription Medicine";
@@ -414,7 +408,7 @@ export function ProductCard({
                   <div className="w-full flex gap-2">
                     <Button
                       className="flex-1 gap-2 transition-all"
-                      disabled={isDisabledSupermarketProduct || isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
+                      disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
                       onClick={(e) => {
                         if (isControlled) {
                           e.preventDefault();
@@ -457,7 +451,7 @@ export function ProductCard({
                       isAddingToCart && "opacity-70",
                       isControlled && "bg-accent hover:bg-accent/90"
                     )}
-                    disabled={isDisabledSupermarketProduct || isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
+                    disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
                     onClick={(e) => {
                       if (isControlled) {
                         e.preventDefault();
@@ -503,8 +497,8 @@ export function ProductCard({
                   </div>
                   <Button
                     className="h-8 w-8 rounded-full"
-                    disabled={isDisabledSupermarketProduct || isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
-                    title={isDisabledSupermarketProduct ? "Supermarket products are temporarily unavailable" : !isControlled && !hasBasePrice ? "Price unavailable" : "Add to cart"}
+                    disabled={isAddingToCart || (!isControlled && (!onAddToCart || !hasBasePrice))}
+                    title={!isControlled && !hasBasePrice ? "Price unavailable" : "Add to cart"}
                     onClick={(e) => {
                       if (isControlled) {
                         e.preventDefault();

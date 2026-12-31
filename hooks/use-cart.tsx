@@ -5,7 +5,6 @@ import * as React from "react";
 import { useAppContext } from "./useAppContext";
 import { toast } from "sonner";
 import { usePathname } from "next/navigation";
-import { isSupermarketProduct } from "@/lib/supermarket";
 
 //import type { CartItem } from "~/ui/components/cart";
 
@@ -14,7 +13,7 @@ import { isSupermarketProduct } from "@/lib/supermarket";
 /* -------------------------------------------------------------------------- */
 
 export interface CartContextType {
-  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => boolean;
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   clearCart: () => void;
   itemCount: number;
   items: CartItem[];
@@ -43,7 +42,7 @@ const loadCartFromStorage = (): CartItem[] => {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
-      return (parsed as CartItem[]).filter((item) => !isSupermarketProduct(item));
+      return parsed as CartItem[];
     }
   } catch (err) {
     console.error("Failed to load cart:", err);
@@ -93,12 +92,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
         for (const cart of newCarts) {
           for (const cartItem of cart.products || []) {
             const product = cartItem.product;
-            if (
-              !product
-              || !Number.isFinite(product.price)
-              || cartItem.quantity < 1
-              || isSupermarketProduct(product)
-            ) continue;
+            if (!product || !Number.isFinite(product.price) || cartItem.quantity < 1) continue;
 
             const existingIndex = nextItems.findIndex(
               (item) => item.id === product.id && !item.bulkPriceId,
@@ -185,7 +179,7 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   /* ----------------------------- Actions -------------------------------- */
   const addItem = React.useCallback(
     (newItem: Omit<CartItem, "quantity">, qty = 1) => {
-      if (qty <= 0 || isSupermarketProduct(newItem)) return false;
+      if (qty <= 0) return;
       setItems((prev) => {
         const existing = prev.find((i) => i.id === newItem.id && i.bulkPriceId === newItem.bulkPriceId);
         if (existing) {
@@ -195,7 +189,6 @@ export function CartProvider({ children }: React.PropsWithChildren) {
         }
         return [...prev, { ...newItem, quantity: qty }];
       });
-      return true;
     },
     [],
   );
